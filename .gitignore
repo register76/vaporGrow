@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+
+# Database
+*.db
+*.db-*
+
+# Credentials
+.env
+secrets.h
+
+# Temporary files
+*.bak
+*.log
+
+# Editor settings
+.vscode/
+.idea/

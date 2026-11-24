@@ -1,0 +1,84 @@
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+from datetime import datetime, timezone
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+
+app = FastAPI(title="VaporGrow API", version="0.3")
+
+DB_PATH = Path(__file__).parent / "vaporgrow.db"
+
+
+class SensorReading(BaseModel):
+    sensor_id: str = Field(min_length=1, max_length=64)
+    temperature_f: float = Field(ge=-40, le=185)
+    humidity: float = Field(ge=0, le=100)
+    pressure_hpa: float = Field(ge=300, le=1100)
+
+
+def init_db():
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS readings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sensor_id TEXT NOT NULL,
+                timestamp TEXT NOT NULL,
+                temperature_f REAL NOT NULL,
+                humidity REAL NOT NULL,
+                pressure_hpa REAL NOT NULL
+            )
+        """)
+        conn.commit()
+
+
+init_db()
+
+
+@app.get("/")
+def home():
+    return {
+        "project": "VaporGrow",
+        "version": "0.3",
+        "status": "online",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@app.post("/api/readings")
+def receive_reading(reading: SensorReading):
+    timestamp = datetime.now(timezone.utc).isoformat()
+
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        cursor = conn.execute("""
+            INSERT INTO readings (
+                sensor_id, timestamp, temperature_f,
+                humidity, pressure_hpa
+            ) VALUES (?, ?, ?, ?, ?)
+        """, (
+            reading.sensor_id,
+            timestamp,
+            reading.temperature_f,
+            reading.humidity,
+            reading.pressure_hpa
+        ))
+        conn.commit()
+        reading_id = cursor.lastrowid
+
+    print(f"Stored reading: {reading}", flush=True)
+
+    return {"status": "stored", "id": reading_id}
+
+
+@app.get("/api/readings")
+def get_readings():
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("""
+            SELECT * FROM readings
+            ORDER BY id DESC
+            LIMIT 100
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
