@@ -82,3 +82,27 @@ def get_readings():
 
     return [dict(row) for row in rows]
 
+@app.get("/api/history")
+def get_history(
+    hours: int = 24,
+    sensor_id: str = "vg-001"
+):
+    hours = max(1, min(hours, 168))
+
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+
+        rows = conn.execute("""
+            SELECT *
+            FROM readings
+            WHERE sensor_id = ?
+            AND julianday(timestamp) >=
+                julianday('now', ?)
+            AND id > 1
+            ORDER BY timestamp ASC
+        """, (
+            sensor_id,
+            f"-{hours} hours"
+        )).fetchall()
+
+    return [dict(row) for row in rows]
