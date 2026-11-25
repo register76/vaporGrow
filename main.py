@@ -106,3 +106,20 @@ def get_history(
         )).fetchall()
 
     return [dict(row) for row in rows]
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+app.mount(
+    "/static",
+    StaticFiles(directory=STATIC_DIR),
+    name="static"
+)
+
+@app.get("/dashboard")
+def dashboard():
+    return FileResponse(STATIC_DIR / "index.html")
+
