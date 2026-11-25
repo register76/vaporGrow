@@ -123,3 +123,39 @@ app.mount(
 def dashboard():
     return FileResponse(STATIC_DIR / "index.html")
 
+@app.get("/api/sensors")
+def get_sensors():
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+
+        rows = conn.execute("""
+            SELECT r.*
+            FROM readings r
+            INNER JOIN (
+                SELECT sensor_id, MAX(id) AS latest_id
+                FROM readings
+                WHERE id > 1
+                GROUP BY sensor_id
+            ) latest
+            ON r.id = latest.latest_id
+            ORDER BY r.sensor_id
+        """).fetchall()
+
+    now = datetime.now(timezone.utc)
+    sensors = []
+
+    for row in rows:
+        sensor = dict(row)
+
+        last_seen = datetime.fromisoformat(
+            sensor["timestamp"]
+        )
+
+        age = (now - last_seen).total_seconds()
+
+        sensor["age_seconds"] = round(age, 1)
+        sensor["online"] = 0 <= age < 90
+
+        sensors.append(sensor)
+
+    return sensors
