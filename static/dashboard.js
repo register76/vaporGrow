@@ -88,35 +88,89 @@ function updateChart(chart, readings, field, hours) {
     chart.update();
 }
 
+function updateSensorSelector(sensors) {
+    const selector = document.getElementById("sensor");
+    const selected = selector.value;
+
+    selector.replaceChildren();
+
+    sensors.forEach(sensor => {
+        const option = document.createElement("option");
+
+        option.value = sensor.sensor_id;
+        option.textContent = sensor.sensor_id.toUpperCase();
+
+        selector.appendChild(option);
+    });
+
+    if (sensors.some(s => s.sensor_id === selected)) {
+        selector.value = selected;
+    }
+}
+
+function clearMetrics() {
+    ["temperature", "humidity", "pressure"].forEach(id => {
+        document.getElementById(id).textContent = "--";
+    });
+
+    document.getElementById("updated").textContent =
+        "Waiting for data...";
+}
+
+let refreshPending = false;
+
 async function refreshDashboard() {
-    if (refreshing) return;
+    if (refreshing) {
+        refreshPending = true;
+        return;
+    }
+
     refreshing = true;
 
     const status = document.getElementById("status");
+    const selector = document.getElementById("sensor");
+    const hoursSelector = document.getElementById("hours");
 
     try {
-        const hours = Number(
-            document.getElementById("hours").value
-        );
+        const sensorResponse = await fetch("/api/sensors");
 
-        const [historyResponse, latestResponse] =
-            await Promise.all([
-                fetch(`/api/history?hours=${hours}`),
-                fetch("/api/readings")
-            ]);
-
-        if (!historyResponse.ok || !latestResponse.ok) {
-            throw new Error("API request failed");
+        if (!sensorResponse.ok) {
+            throw new Error("Sensor API request failed");
         }
 
-        const readings = await historyResponse.json();
-        const recent = await latestResponse.json();
+        const sensors = await sensorResponse.json();
 
-        const latest = recent
-            .filter(r => r.sensor_id === "vg-001" && r.id > 1)
-            .sort((a, b) =>
-                Date.parse(b.timestamp) - Date.parse(a.timestamp)
-            )[0];
+        updateSensorSelector(sensors);
+
+        const sensorId = selector.value;
+        const hours = Number(hoursSelector.value);
+
+        const latest = sensors.find(
+            s => s.sensor_id === sensorId
+        );
+
+        let readings = [];
+
+        if (latest) {
+            const historyResponse = await fetch(
+                `/api/history?hours=${hours}` +
+                `&sensor_id=${encodeURIComponent(sensorId)}`
+            );
+
+            if (!historyResponse.ok) {
+                throw new Error("History API request failed");
+            }
+
+            readings = await historyResponse.json();
+        }
+
+        // Prevent stale results if selection changes
+        // while an API request is in progress.
+        if (selector.value !== sensorId ||
+            Number(hoursSelector.value) !== hours) {
+            refreshPending = true;
+            return;
+        }
 
         if (latest) {
             document.getElementById("temperature").textContent =
@@ -128,19 +182,20 @@ async function refreshDashboard() {
             document.getElementById("pressure").textContent =
                 latest.pressure_hpa.toFixed(1);
 
-            const age = Date.now() - Date.parse(latest.timestamp);
-            const online = age < 90000;
-
-            status.textContent = online
+            status.textContent = latest.online
                 ? "● Online"
                 : "● Offline / Stale";
 
-            status.className = online ? "online" : "offline";
+            status.className = latest.online
+                ? "online"
+                : "offline";
 
             document.getElementById("updated").textContent =
                 "Last reading: " +
                 new Date(latest.timestamp).toLocaleString();
+
         } else {
+            clearMetrics();
             status.textContent = "● No data";
             status.className = "offline";
         }
@@ -155,13 +210,37 @@ async function refreshDashboard() {
                     "pressure_hpa", hours);
 
     } catch (error) {
+        clearMetrics();
+
+        const hours = Number(hoursSelector.value);
+
+        updateChart(charts.temperature, [],
+                    "temperature_f", hours);
+
+        updateChart(charts.humidity, [],
+                    "humidity", hours);
+
+        updateChart(charts.pressure, [],
+                    "pressure_hpa", hours);
+
         status.textContent = "● Server unavailable";
         status.className = "offline";
+
         console.error(error);
+
     } finally {
         refreshing = false;
+
+        if (refreshPending) {
+            refreshPending = false;
+            refreshDashboard();
+        }
     }
 }
+
+document.getElementById("sensor").addEventListener(
+    "change", refreshDashboard
+);
 
 document.getElementById("hours").addEventListener(
     "change", refreshDashboard
@@ -169,3 +248,4 @@ document.getElementById("hours").addEventListener(
 
 refreshDashboard();
 setInterval(refreshDashboard, 30000);
+
