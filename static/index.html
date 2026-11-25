@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <title>VaporGrow | VaporWare Labs</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>🌱 VaporGrow</h1>
+    <p>VAPORWARE LABS | v0.4</p>
+</header>
+
+<main>
+    <div class="status-bar">
+        <span>Sensor: VG-001</span>
+        <span id="status">Connecting...</span>
+    </div>
+
+    <div class="metrics">
+        <div class="card">
+            <h2>Temperature</h2>
+            <div class="value" id="temperature">--</div>
+            <p>Degrees Fahrenheit</p>
+        </div>
+
+        <div class="card">
+            <h2>Humidity</h2>
+            <div class="value" id="humidity">--</div>
+            <p>Relative Humidity</p>
+        </div>
+
+        <div class="card">
+            <h2>Pressure</h2>
+            <div class="value" id="pressure">--</div>
+            <p>hPa</p>
+        </div>
+    </div>
+
+    <div class="controls">
+        <label for="hours">History:</label>
+        <select id="hours">
+            <option value="1">1 Hour</option>
+            <option value="6">6 Hours</option>
+            <option value="24" selected>24 Hours</option>
+            <option value="168">7 Days</option>
+        </select>
+    </div>
+
+    <div class="card chart-card">
+        <h2>Temperature History</h2>
+        <div class="chart">
+            <canvas id="temperatureChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <h2>Humidity History</h2>
+        <div class="chart">
+            <canvas id="humidityChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <h2>Pressure History</h2>
+        <div class="chart">
+            <canvas id="pressureChart"></canvas>
+        </div>
+    </div>
+
+    <footer>
+        <p id="updated">Waiting for data...</p>
+        <p>VaporWare for Everyone | VW4E</p>
+    </footer>
+</main>
+
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
