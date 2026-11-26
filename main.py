@@ -9,6 +9,12 @@ app = FastAPI(title="VaporGrow API", version="0.3")
 
 DB_PATH = Path(__file__).parent / "vaporgrow.db"
 
+# Sensor reporting intervals
+DEFAULT_REPORTING_INTERVAL = 30
+
+SENSOR_REPORTING_INTERVALS = {
+    "vg-001": 300,
+}
 
 class SensorReading(BaseModel):
     sensor_id: str = Field(min_length=1, max_length=64)
@@ -154,7 +160,13 @@ def get_sensors():
         age = (now - last_seen).total_seconds()
 
         sensor["age_seconds"] = round(age, 1)
-        sensor["online"] = 0 <= age < 90
+        interval = SENSOR_REPORTING_INTERVALS.get(
+            sensor["sensor_id"],
+            DEFAULT_REPORTING_INTERVAL
+        )
+
+        sensor["reporting_interval_seconds"] = interval
+        sensor["online"] = 0 <= age < interval * 3
 
         sensors.append(sensor)
 
