@@ -264,3 +264,45 @@ def zambretti_forecast(
         "slope_hpa_hr": slope_hpa_hr,
         "experimental": True,
     }
+
+def condensation_risk(
+    temp_c: float,
+    relative_humidity: float,
+) -> dict:
+    """
+    Estimate near-saturation risk from
+    air temperature and relative humidity.
+
+    All temperatures are in degrees Celsius.
+    """
+
+    if not math.isfinite(temp_c):
+        raise ValueError("Temperature must be finite")
+
+    if not math.isfinite(relative_humidity):
+        raise ValueError("Humidity must be finite")
+
+    if not -40 <= temp_c <= 85:
+        raise ValueError("Temperature outside sensor range")
+
+    dp = dew_point(temp_c, relative_humidity)
+    spread = max(0.0, temp_c - dp)
+
+    if spread <= 1.0:
+        risk = "high"
+    elif spread <= 2.0:
+        risk = "elevated"
+    elif spread <= 3.0:
+        risk = "moderate"
+    else:
+        risk = "low"
+
+    return {
+        "temperature_c": temp_c,
+        "dew_point_c": dp,
+        "dew_point_spread_c": spread,
+        "relative_humidity": relative_humidity,
+        "risk": risk,
+        "near_saturation_alert": risk == "high",
+        "experimental": True,
+    }
