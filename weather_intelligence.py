@@ -306,3 +306,59 @@ def condensation_risk(
         "near_saturation_alert": risk == "high",
         "experimental": True,
     }
+
+def evaluate_fog_risk(
+    temp_c: float,
+    relative_humidity: float,
+    spread_trend_c_hr: float = 0.0,
+) -> dict:
+    """
+    Estimate local fog and saturation potential.
+
+    spread_trend_c_hr:
+        Rate of change of dew point depression.
+        Negative means approaching saturation.
+    """
+
+    if not all(math.isfinite(v) for v in (
+        temp_c,
+        relative_humidity,
+        spread_trend_c_hr,
+    )):
+        raise ValueError("Inputs must be finite")
+
+    dp_c = dew_point(temp_c, relative_humidity)
+
+    spread_c = max(0.0, temp_c - dp_c)
+    spread_f = spread_c * 9.0 / 5.0
+
+    if spread_f <= 0.5:
+        risk = "near_saturation"
+    elif spread_f <= 2.0:
+        risk = "high"
+    elif spread_f <= 5.0:
+        risk = "elevated"
+    else:
+        risk = "low"
+
+    hours_to_saturation = None
+
+    if spread_c == 0:
+        hours_to_saturation = 0.0
+    elif spread_trend_c_hr < -0.05:
+        hours_to_saturation = (
+            spread_c / -spread_trend_c_hr
+        )
+
+    return {
+        "risk": risk,
+        "dew_point_c": dp_c,
+        "dew_point_f": dp_c * 9 / 5 + 32,
+        "spread_c": spread_c,
+        "spread_f": spread_f,
+        "approaching_saturation": (
+            spread_trend_c_hr < -0.05
+        ),
+        "hours_to_saturation": hours_to_saturation,
+        "experimental": True,
+    }
