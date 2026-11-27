@@ -904,3 +904,683 @@ def analyze_saturation(
     result["data_valid"] = True
 
     return result
+
+def atmospheric_tide_basis(
+    elapsed_hours: float,
+) -> list[float]:
+    """
+    Generate the regression basis for atmospheric
+    pressure tide modeling.
+
+    Basis components:
+        Constant pressure
+        Linear pressure trend
+        24-hour cosine
+        24-hour sine
+        12-hour cosine
+        12-hour sine
+    """
+
+    if not math.isfinite(elapsed_hours):
+        raise ValueError("Elapsed time must be finite")
+
+    omega_24 = 2.0 * math.pi / 24.0
+    omega_12 = 2.0 * math.pi / 12.0
+
+    return [
+        1.0,
+        elapsed_hours,
+        math.cos(omega_24 * elapsed_hours),
+        math.sin(omega_24 * elapsed_hours),
+        math.cos(omega_12 * elapsed_hours),
+        math.sin(omega_12 * elapsed_hours),
+    ]
+
+def least_squares_qr(
+    matrix: list[list[float]],
+    observations: list[float],
+    tolerance: float = 1e-12,
+) -> list[float]:
+    """
+    Solve an overdetermined linear least-squares
+    problem using Householder QR decomposition.
+
+    Returns the fitted coefficient vector.
+
+    The original input matrix and observations
+    are not modified.
+    """
+
+    if not math.isfinite(tolerance) or tolerance <= 0:
+        raise ValueError("Invalid tolerance")
+
+    if not matrix or not matrix[0]:
+        raise ValueError("Matrix cannot be empty")
+
+    rows = len(matrix)
+    cols = len(matrix[0])
+
+    if rows < cols:
+        raise ValueError("Underdetermined system")
+
+    if len(observations) != rows:
+        raise ValueError("Observation count mismatch")
+
+    if any(len(row) != cols for row in matrix):
+        raise ValueError("Inconsistent matrix dimensions")
+
+    if not all(
+        math.isfinite(value)
+        for row in matrix
+        for value in row
+    ):
+        raise ValueError("Matrix must contain finite values")
+
+    if not all(math.isfinite(v) for v in observations):
+        raise ValueError("Observations must be finite")
+
+    # Preserve original inputs.
+    a = [list(map(float, row)) for row in matrix]
+    y = list(map(float, observations))
+
+    scale = max(
+        math.hypot(*(a[i][j] for i in range(rows)))
+        for j in range(cols)
+    )
+
+    rank_threshold = tolerance * scale
+
+    # Householder transformations.
+    for k in range(cols):
+
+        vector = [a[i][k] for i in range(k, rows)]
+
+        norm = math.hypot(*vector)
+
+        if norm <= rank_threshold:
+            raise ValueError("Rank-deficient matrix")
+
+        alpha = -math.copysign(norm, vector[0])
+
+        vector[0] -= alpha
+
+        vector_norm = math.hypot(*vector)
+
+        vector = [
+            value / vector_norm
+            for value in vector
+        ]
+
+        # Apply transformation to matrix.
+        for j in range(k, cols):
+
+            projection = 2.0 * math.fsum(
+                vector[i - k] * a[i][j]
+                for i in range(k, rows)
+            )
+
+            for i in range(k, rows):
+                a[i][j] -= projection * vector[i - k]
+
+        # Apply transformation to observations.
+        projection = 2.0 * math.fsum(
+            vector[i - k] * y[i]
+            for i in range(k, rows)
+        )
+
+        for i in range(k, rows):
+            y[i] -= projection * vector[i - k]
+
+        a[k][k] = alpha
+
+        for i in range(k + 1, rows):
+            a[i][k] = 0.0
+
+    # Backward substitution.
+    coefficients = [0.0] * cols
+
+    for i in range(cols - 1, -1, -1):
+
+        if abs(a[i][i]) <= rank_threshold:
+            raise ValueError("Rank-deficient matrix")
+
+        residual = y[i] - math.fsum(
+            a[i][j] * coefficients[j]
+            for j in range(i + 1, cols)
+        )
+
+        coefficients[i] = residual / a[i][i]
+
+    return coefficients
+
+def fit_atmospheric_tides(
+    readings: list[tuple[float, float]],
+    minimum_training_hours: float = 168.0,
+) -> dict:
+    """
+    Fit a linear pressure trend and 24-hour
+    and 12-hour atmospheric harmonics.
+
+    Readings contain:
+        Unix timestamp in seconds
+        Station pressure in hPa
+
+    The linear time component is centered
+    and scaled for numerical conditioning.
+    """
+
+    if (
+        not math.isfinite(minimum_training_hours)
+        or minimum_training_hours <= 0
+    ):
+        raise ValueError("Invalid training duration")
+
+    if len(readings) < 6:
+        raise ValueError("Insufficient measurements")
+
+    if not all(
+        math.isfinite(t) and math.isfinite(p)
+        for t, p in readings
+    ):
+        raise ValueError("Measurements must be finite")
+
+    if any(
+        not 300.0 <= p <= 1100.0
+        for _, p in readings
+    ):
+        raise ValueError("Pressure outside sensor range")
+
+    selected = sorted(readings)
+
+    timestamps = [t for t, _ in selected]
+
+    if len(set(timestamps)) != len(timestamps):
+        raise ValueError("Duplicate timestamps")
+
+    first_timestamp = timestamps[0]
+    last_timestamp = timestamps[-1]
+
+    duration_hours = (
+        last_timestamp - first_timestamp
+    ) / 3600.0
+
+    if duration_hours < minimum_training_hours:
+        raise ValueError("Insufficient training duration")
+
+    reference_timestamp = (
+        first_timestamp
+        + (last_timestamp - first_timestamp) / 2.0
+    )
+
+    time_scale_hours = duration_hours / 2.0
+
+    matrix = []
+    observations = []
+
+    for timestamp, pressure in selected:
+
+        elapsed_hours = (
+            timestamp - reference_timestamp
+        ) / 3600.0
+
+        basis = atmospheric_tide_basis(
+            elapsed_hours
+        )
+
+        basis[1] /= time_scale_hours
+
+        matrix.append(basis)
+        observations.append(pressure)
+
+    coefficients = least_squares_qr(
+        matrix,
+        observations,
+    )
+
+    return {
+        "reference_timestamp": reference_timestamp,
+        "time_scale_hours": time_scale_hours,
+        "training_start_timestamp": first_timestamp,
+        "training_end_timestamp": last_timestamp,
+        "training_duration_hours": duration_hours,
+        "sample_count": len(selected),
+        "baseline_pressure_hpa": coefficients[0],
+        "pressure_trend_hpa_hr": (
+            coefficients[1] / time_scale_hours
+        ),
+        "cosine_24h": coefficients[2],
+        "sine_24h": coefficients[3],
+        "cosine_12h": coefficients[4],
+        "sine_12h": coefficients[5],
+        "experimental": True,
+    }
+
+def characterize_harmonic(
+    cosine_coefficient: float,
+    sine_coefficient: float,
+    period_hours: float,
+) -> dict:
+    """
+    Convert harmonic regression coefficients
+    into amplitude and phase characteristics.
+
+    Peak timing is relative to the model's
+    reference timestamp.
+    """
+
+    values = (
+        cosine_coefficient,
+        sine_coefficient,
+        period_hours,
+    )
+
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("Inputs must be finite")
+
+    if period_hours <= 0:
+        raise ValueError("Period must be positive")
+
+    amplitude = math.hypot(
+        cosine_coefficient,
+        sine_coefficient,
+    )
+
+    phase_radians = None
+    phase_degrees = None
+    peak_offset_hours = None
+    trough_offset_hours = None
+
+    if amplitude > 0.0:
+
+        phase_radians = math.atan2(
+            sine_coefficient,
+            cosine_coefficient,
+        ) % (2.0 * math.pi)
+
+        phase_degrees = math.degrees(
+            phase_radians
+        )
+
+        omega = 2.0 * math.pi / period_hours
+
+        peak_offset_hours = (
+            phase_radians / omega
+        ) % period_hours
+
+        trough_offset_hours = (
+            peak_offset_hours
+            + period_hours / 2.0
+        ) % period_hours
+
+    return {
+        "period_hours": period_hours,
+        "amplitude_hpa": amplitude,
+        "peak_to_peak_hpa": 2.0 * amplitude,
+        "phase_radians": phase_radians,
+        "phase_degrees": phase_degrees,
+        "peak_offset_hours": peak_offset_hours,
+        "trough_offset_hours": trough_offset_hours,
+    }
+
+def characterize_atmospheric_tides(
+    model: dict,
+) -> dict:
+    """
+    Extract physical characteristics from
+    a fitted atmospheric tide model.
+    """
+
+    diurnal = characterize_harmonic(
+        model["cosine_24h"],
+        model["sine_24h"],
+        24.0,
+    )
+
+    semidiurnal = characterize_harmonic(
+        model["cosine_12h"],
+        model["sine_12h"],
+        12.0,
+    )
+
+    return {
+        "reference_timestamp": (
+            model["reference_timestamp"]
+        ),
+        "diurnal": diurnal,
+        "semidiurnal": semidiurnal,
+        "combined_amplitude_upper_bound_hpa": (
+            diurnal["amplitude_hpa"]
+            + semidiurnal["amplitude_hpa"]
+        ),
+        "experimental": True,
+    }
+
+def evaluate_atmospheric_tides(
+    model: dict,
+    timestamp: float,
+) -> dict:
+    """
+    Reconstruct atmospheric tide components
+    at a specified Unix timestamp.
+    """
+
+    reference = model["reference_timestamp"]
+
+    coefficients = [
+        model["cosine_24h"],
+        model["sine_24h"],
+        model["cosine_12h"],
+        model["sine_12h"],
+    ]
+
+    if not all(
+        math.isfinite(v)
+        for v in [timestamp, reference] + coefficients
+    ):
+        raise ValueError("Inputs must be finite")
+
+    elapsed_hours = (
+        timestamp - reference
+    ) / 3600.0
+
+    basis = atmospheric_tide_basis(
+        elapsed_hours
+    )
+
+    diurnal = (
+        coefficients[0] * basis[2]
+        + coefficients[1] * basis[3]
+    )
+
+    semidiurnal = (
+        coefficients[2] * basis[4]
+        + coefficients[3] * basis[5]
+    )
+
+    return {
+        "timestamp": timestamp,
+        "diurnal_hpa": diurnal,
+        "semidiurnal_hpa": semidiurnal,
+        "combined_tide_hpa": (
+            diurnal + semidiurnal
+        ),
+        "experimental": True,
+    }
+
+def compensate_atmospheric_pressure(
+    model: dict,
+    timestamp: float,
+    pressure_hpa: float,
+) -> dict:
+    """
+    Remove modeled atmospheric tides from
+    a measured station pressure.
+    """
+
+    if not math.isfinite(pressure_hpa):
+        raise ValueError("Pressure must be finite")
+
+    if not 300.0 <= pressure_hpa <= 1100.0:
+        raise ValueError("Pressure outside sensor range")
+
+    tides = evaluate_atmospheric_tides(
+        model,
+        timestamp,
+    )
+
+    compensated = (
+        pressure_hpa
+        - tides["combined_tide_hpa"]
+    )
+
+    return {
+        "timestamp": timestamp,
+        "measured_pressure_hpa": pressure_hpa,
+        "diurnal_tide_hpa": tides["diurnal_hpa"],
+        "semidiurnal_tide_hpa": (
+            tides["semidiurnal_hpa"]
+        ),
+        "combined_tide_hpa": (
+            tides["combined_tide_hpa"]
+        ),
+        "compensated_pressure_hpa": compensated,
+        "experimental": True,
+    }
+
+def compensate_pressure_history(
+    model: dict,
+    readings: list[tuple[float, float]],
+) -> list[tuple[float, float]]:
+    """
+    Generate a tide-compensated pressure
+    time series without modifying the
+    original measurements.
+    """
+
+    compensated = []
+
+    for timestamp, pressure in readings:
+
+        result = compensate_atmospheric_pressure(
+            model,
+            timestamp,
+            pressure,
+        )
+
+        compensated.append((
+            timestamp,
+            result["compensated_pressure_hpa"],
+        ))
+
+    return sorted(compensated)
+
+def regression_fit_metrics(
+    observed: list[float],
+    predicted: list[float],
+    parameter_count: int,
+) -> dict:
+    """
+    Calculate statistical regression fit metrics.
+
+    parameter_count includes the intercept.
+    """
+
+    if not observed:
+        raise ValueError("Observations cannot be empty")
+
+    if len(observed) != len(predicted):
+        raise ValueError("Measurement count mismatch")
+
+    if (
+        not isinstance(parameter_count, int)
+        or parameter_count < 1
+    ):
+        raise ValueError("Invalid parameter count")
+
+    if not all(
+        math.isfinite(v)
+        for v in observed + predicted
+    ):
+        raise ValueError("Measurements must be finite")
+
+    count = len(observed)
+
+    residuals = [
+        actual - estimate
+        for actual, estimate in zip(
+            observed, predicted
+        )
+    ]
+
+    mean_observed = math.fsum(observed) / count
+
+    mean_residual = (
+        math.fsum(residuals) / count
+    )
+
+    mae = math.fsum(
+        abs(e) for e in residuals
+    ) / count
+
+    ss_residual = math.fsum(
+        e * e for e in residuals
+    )
+
+    ss_total = math.fsum(
+        (value - mean_observed) ** 2
+        for value in observed
+    )
+
+    rmse = math.sqrt(
+        ss_residual / count
+    )
+
+    r_squared = None
+    adjusted_r_squared = None
+
+    if ss_total > 0.0:
+
+        r_squared = (
+            1.0 - ss_residual / ss_total
+        )
+
+        if count > parameter_count:
+
+            adjusted_r_squared = (
+                1.0
+                - (1.0 - r_squared)
+                * (count - 1)
+                / (count - parameter_count)
+            )
+
+    return {
+        "sample_count": count,
+        "parameter_count": parameter_count,
+        "mean_residual": mean_residual,
+        "mae": mae,
+        "rmse": rmse,
+        "max_absolute_error": max(
+            abs(e) for e in residuals
+        ),
+        "r_squared": r_squared,
+        "adjusted_r_squared": adjusted_r_squared,
+    }
+
+def assess_atmospheric_tide_model(
+    model: dict,
+    readings: list[tuple[float, float]],
+) -> dict:
+    """
+    Compare a fitted atmospheric tide model
+    against a conventional linear pressure fit.
+
+    Results describe fit quality on the supplied
+    measurements, not forecasting accuracy.
+    """
+
+    if len(readings) < 7:
+        raise ValueError("Insufficient measurements")
+
+    if not all(
+        math.isfinite(t) and math.isfinite(p)
+        for t, p in readings
+    ):
+        raise ValueError("Measurements must be finite")
+
+    if any(
+        not 300.0 <= p <= 1100.0
+        for _, p in readings
+    ):
+        raise ValueError("Pressure outside sensor range")
+
+    selected = sorted(readings)
+
+    timestamps = [t for t, _ in selected]
+
+    if len(set(timestamps)) != len(timestamps):
+        raise ValueError("Duplicate timestamps")
+
+    reference = model["reference_timestamp"]
+
+    observed = [
+        pressure
+        for _, pressure in selected
+    ]
+
+    mean_pressure = (
+        math.fsum(observed) / len(observed)
+    )
+
+    elapsed_hours = [
+        (timestamp - reference) / 3600.0
+        for timestamp in timestamps
+    ]
+
+    mean_hours = (
+        math.fsum(elapsed_hours)
+        / len(elapsed_hours)
+    )
+
+    linear_slope = linear_trend(selected)
+
+    linear_predictions = [
+        mean_pressure
+        + linear_slope * (hours - mean_hours)
+        for hours in elapsed_hours
+    ]
+
+    harmonic_predictions = []
+
+    for timestamp, hours in zip(
+        timestamps, elapsed_hours
+    ):
+
+        tides = evaluate_atmospheric_tides(
+            model,
+            timestamp,
+        )
+
+        predicted_pressure = (
+            model["baseline_pressure_hpa"]
+            + model["pressure_trend_hpa_hr"] * hours
+            + tides["combined_tide_hpa"]
+        )
+
+        harmonic_predictions.append(
+            predicted_pressure
+        )
+
+    linear_metrics = regression_fit_metrics(
+        observed,
+        linear_predictions,
+        parameter_count=2,
+    )
+
+    harmonic_metrics = regression_fit_metrics(
+        observed,
+        harmonic_predictions,
+        parameter_count=6,
+    )
+
+    linear_rmse = linear_metrics["rmse"]
+    harmonic_rmse = harmonic_metrics["rmse"]
+
+    improvement_pct = None
+
+    if linear_rmse > 1e-9:
+
+        improvement_pct = (
+            100.0
+            * (linear_rmse - harmonic_rmse)
+            / linear_rmse
+        )
+
+    return {
+        "linear_model": linear_metrics,
+        "harmonic_model": harmonic_metrics,
+        "rmse_improvement_pct": improvement_pct,
+        "harmonic_model_better_fit": (
+            harmonic_rmse < linear_rmse
+        ),
+        "experimental": True,
+    }
