@@ -45,17 +45,17 @@ def sea_level_pressure(
         / (temp_c + 0.0065 * elevation_m + 273.15)
     ) ** -5.257
 
-def pressure_trend(
+def linear_trend(
     readings: list[tuple[float, float]],
 ) -> float:
     """
-    Estimate pressure trend using least-squares regression.
+    Estimate rate of change using least-squares regression.
 
     Input:
-        List of (Unix timestamp seconds, pressure hPa).
+        List of (Unix timestamp seconds, measurement).
 
     Output:
-        Pressure rate of change in hPa/hour.
+        Measurement units per hour.
     """
     if len(readings) < 2:
         raise ValueError("At least two readings required")
@@ -73,14 +73,14 @@ def pressure_trend(
         for t, _ in readings
     ]
 
-    pressures = [p for _, p in readings]
+    measurements = [p for _, p in readings]
 
     mean_t = sum(times) / len(times)
-    mean_p = sum(pressures) / len(pressures)
+    mean_p = sum(measurements) / len(measurements)
 
     numerator = sum(
         (t - mean_t) * (p - mean_p)
-        for t, p in zip(times, pressures)
+        for t, p in zip(times, measurements)
     )
 
     denominator = sum(
@@ -92,6 +92,12 @@ def pressure_trend(
         raise ValueError("Readings must span time")
 
     return numerator / denominator
+
+def pressure_trend(
+    readings: list[tuple[float, float]],
+) -> float:
+    """Return atmospheric pressure trend in hPa/hour."""
+    return linear_trend(readings)
 
 def pressure_tendency(slope: float) -> str:
     """
@@ -362,3 +368,204 @@ def evaluate_fog_risk(
         "hours_to_saturation": hours_to_saturation,
         "experimental": True,
     }
+
+def detect_atmospheric_change(
+    pressure_slope_hpa_hr: float,
+    temperature_slope_f_hr: float,
+    humidity_slope_pct_hr: float,
+    *,
+    pressure_threshold: float = 2.0,
+    temperature_threshold: float = 6.0,
+    humidity_threshold: float = 10.0,
+) -> dict:
+    """
+    Detect experimental atmospheric disturbance signatures.
+
+    Slopes should represent a validated short-term
+    observation window, initially 30 minutes.
+
+    Humidity slope is expressed in percentage points/hour.
+    """
+
+    values = (
+        pressure_slope_hpa_hr,
+        temperature_slope_f_hr,
+        humidity_slope_pct_hr,
+        pressure_threshold,
+        temperature_threshold,
+        humidity_threshold,
+    )
+
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("Inputs must be finite")
+
+    if min(
+        pressure_threshold,
+        temperature_threshold,
+        humidity_threshold,
+    ) <= 0:
+        raise ValueError("Thresholds must be positive")
+
+    rapid_pressure_fall = (
+        pressure_slope_hpa_hr <= -pressure_threshold
+    )
+
+    rapid_pressure_rise = (
+        pressure_slope_hpa_hr >= pressure_threshold
+    )
+
+    rapid_cooling = (
+        temperature_slope_f_hr <= -temperature_threshold
+    )
+
+    rapid_humidity_rise = (
+        humidity_slope_pct_hr >= humidity_threshold
+    )
+
+    indicators = []
+
+    if rapid_pressure_fall:
+        indicators.append("rapid_pressure_fall")
+
+    if rapid_pressure_rise:
+        indicators.append("rapid_pressure_rise")
+
+    if rapid_cooling:
+        indicators.append("rapid_cooling")
+
+    if rapid_humidity_rise:
+        indicators.append("rapid_humidity_rise")
+
+    if rapid_pressure_rise and rapid_cooling:
+        classification = "possible_outflow_or_front"
+
+    elif rapid_pressure_fall:
+        classification = "rapid_pressure_decline"
+
+    elif indicators:
+        classification = "rapid_environmental_change"
+
+    else:
+        classification = "no_rapid_change"
+
+    return {
+        "classification": classification,
+        "indicators": indicators,
+        "pressure_slope_hpa_hr": pressure_slope_hpa_hr,
+        "temperature_slope_f_hr": temperature_slope_f_hr,
+        "humidity_slope_pct_hr": humidity_slope_pct_hr,
+        "experimental": True,
+    }
+
+def analyze_atmospheric_change(
+    readings: list[tuple[float, float, float, float]],
+    now: float,
+    window_hours: float = 0.5,
+    reporting_interval: float = 300.0,
+) -> dict:
+    """
+    Analyze historical atmospheric measurements.
+
+    Each reading contains:
+        Unix timestamp seconds
+        Temperature in degrees F
+        Relative humidity in percent
+        Station pressure in hPa
+    """
+
+    if not all(math.isfinite(v) for v in (
+        now, window_hours, reporting_interval
+    )):
+        raise ValueError("Parameters must be finite")
+
+    if window_hours <= 0 or reporting_interval <= 0:
+        raise ValueError("Intervals must be positive")
+
+    window_seconds = window_hours * 3600.0
+
+    result = {
+        "status": "insufficient_data",
+        "window_hours": window_hours,
+        "sample_count": 0,
+        "data_valid": False,
+        "analysis": None,
+        "experimental": True,
+    }
+
+    if not all(
+        math.isfinite(v)
+        for reading in readings
+        for v in reading
+    ):
+        result["status"] = "invalid_data"
+        return result
+
+    if any(t > now for t, _, _, _ in readings):
+        result["status"] = "invalid_data"
+        return result
+
+    selected = sorted(
+        reading for reading in readings
+        if now - window_seconds <= reading[0] <= now
+    )
+
+    result["sample_count"] = len(selected)
+
+    if len(selected) < 5:
+        return result
+
+    timestamps = [r[0] for r in selected]
+
+    if len(set(timestamps)) != len(timestamps):
+        result["status"] = "invalid_data"
+        return result
+
+    if any(
+        not (-40 <= temp <= 185
+             and 0 <= rh <= 100
+             and 300 <= pressure <= 1100)
+        for _, temp, rh, pressure in selected
+    ):
+        result["status"] = "invalid_data"
+        return result
+
+    span = timestamps[-1] - timestamps[0]
+    age = now - timestamps[-1]
+
+    if span < window_seconds * 0.8:
+        result["status"] = "insufficient_coverage"
+        return result
+
+    if age > reporting_interval * 2:
+        result["status"] = "stale_data"
+        return result
+
+    for previous, current in zip(
+        timestamps, timestamps[1:]
+    ):
+        if current - previous > reporting_interval * 2:
+            result["status"] = "data_gap"
+            return result
+
+    pressure_slope = linear_trend([
+        (t, p) for t, _, _, p in selected
+    ])
+
+    temperature_slope = linear_trend([
+        (t, temp) for t, temp, _, _ in selected
+    ])
+
+    humidity_slope = linear_trend([
+        (t, rh) for t, _, rh, _ in selected
+    ])
+
+    result["analysis"] = detect_atmospheric_change(
+        pressure_slope,
+        temperature_slope,
+        humidity_slope,
+    )
+
+    result["status"] = "ok"
+    result["data_valid"] = True
+
+    return result
