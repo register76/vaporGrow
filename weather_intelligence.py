@@ -569,3 +569,338 @@ def analyze_atmospheric_change(
     result["data_valid"] = True
 
     return result
+
+def historical_dew_point_spread(
+    readings: list[tuple[float, float, float, float]],
+) -> list[tuple[float, float]]:
+    """
+    Convert historical environmental readings into
+    a dew point spread time series.
+
+    Input:
+        Unix timestamp seconds
+        Temperature in degrees F
+        Relative humidity in percent
+        Station pressure in hPa
+
+    Output:
+        List of (timestamp, dew point spread in C)
+    """
+
+    spreads = []
+
+    for timestamp, temp_f, humidity, _ in readings:
+
+        if not all(math.isfinite(v) for v in (
+            timestamp, temp_f, humidity
+        )):
+            raise ValueError("Inputs must be finite")
+
+        if not -40 <= temp_f <= 185:
+            raise ValueError("Temperature outside sensor range")
+
+        if not 0 < humidity <= 100:
+            raise ValueError("Invalid relative humidity")
+
+        temp_c = (temp_f - 32.0) * 5.0 / 9.0
+
+        dp_c = dew_point(temp_c, humidity)
+
+        spread_c = max(0.0, temp_c - dp_c)
+
+        spreads.append((timestamp, spread_c))
+
+    return sorted(spreads)
+
+def estimate_saturation(
+    spread_c: float,
+    spread_slope_c_hr: float,
+    *,
+    trend_threshold: float = 0.05,
+    max_prediction_hours: float = 6.0,
+) -> dict:
+    """
+    Classify saturation tendency and estimate time
+    until saturation using linear extrapolation.
+    """
+
+    values = (
+        spread_c,
+        spread_slope_c_hr,
+        trend_threshold,
+        max_prediction_hours,
+    )
+
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("Inputs must be finite")
+
+    if spread_c < 0:
+        raise ValueError("Spread cannot be negative")
+
+    if trend_threshold <= 0 or max_prediction_hours <= 0:
+        raise ValueError("Thresholds must be positive")
+
+    if spread_slope_c_hr < -trend_threshold:
+        tendency = "approaching_saturation"
+
+    elif spread_slope_c_hr > trend_threshold:
+        tendency = "moving_away_from_saturation"
+
+    else:
+        tendency = "stable"
+
+    hours_to_saturation = None
+    prediction_status = "not_approaching"
+
+    if spread_c == 0:
+        hours_to_saturation = 0.0
+        prediction_status = "already_saturated"
+
+    elif tendency == "approaching_saturation":
+
+        estimated_hours = spread_c / -spread_slope_c_hr
+
+        if estimated_hours <= max_prediction_hours:
+            hours_to_saturation = estimated_hours
+            prediction_status = "estimated"
+
+        else:
+            prediction_status = "beyond_prediction_horizon"
+
+    return {
+        "tendency": tendency,
+        "spread_c": spread_c,
+        "spread_f": spread_c * 1.8,
+        "spread_slope_c_hr": spread_slope_c_hr,
+        "spread_slope_f_hr": spread_slope_c_hr * 1.8,
+        "hours_to_saturation": hours_to_saturation,
+        "prediction_status": prediction_status,
+        "experimental": True,
+    }
+
+def validate_historical_window(
+    readings: list[tuple[float, float]],
+    now: float,
+    window_hours: float = 1.0,
+    reporting_interval: float = 300.0,
+    minimum_samples: int = 10,
+    minimum_coverage: float = 0.8,
+    max_gap_intervals: float = 2.0,
+    max_age_intervals: float = 2.0,
+) -> dict:
+    """
+    Validate a historical measurement time series.
+
+    Each reading contains:
+        Unix timestamp seconds
+        Measurement value
+    """
+
+    parameters = (
+        now,
+        window_hours,
+        reporting_interval,
+        minimum_samples,
+        minimum_coverage,
+        max_gap_intervals,
+        max_age_intervals,
+    )
+
+    if not all(math.isfinite(v) for v in parameters):
+        raise ValueError("Parameters must be finite")
+
+    if (
+        window_hours <= 0
+        or reporting_interval <= 0
+        or minimum_samples < 2
+        or not 0 < minimum_coverage <= 1
+        or max_gap_intervals <= 0
+        or max_age_intervals <= 0
+    ):
+        raise ValueError("Invalid validation parameters")
+
+    window_seconds = window_hours * 3600.0
+
+    result = {
+        "status": "insufficient_data",
+        "data_valid": False,
+        "sample_count": 0,
+        "coverage_fraction": 0.0,
+        "latest_age_seconds": None,
+        "max_gap_seconds": None,
+    }
+
+    if not all(
+        math.isfinite(t) and math.isfinite(v)
+        for t, v in readings
+    ):
+        result["status"] = "invalid_data"
+        return result
+
+    if any(t > now for t, _ in readings):
+        result["status"] = "future_timestamp"
+        return result
+
+    selected = sorted(
+        (t, v) for t, v in readings
+        if now - window_seconds <= t <= now
+    )
+
+    result["sample_count"] = len(selected)
+
+    if not selected:
+        return result
+
+    timestamps = [t for t, _ in selected]
+
+    age = now - timestamps[-1]
+    span = timestamps[-1] - timestamps[0]
+    coverage = span / window_seconds
+
+    result["latest_age_seconds"] = age
+    result["coverage_fraction"] = coverage
+
+    if len(set(timestamps)) != len(timestamps):
+        result["status"] = "duplicate_timestamp"
+        return result
+
+    if len(timestamps) >= 2:
+        result["max_gap_seconds"] = max(
+            current - previous
+            for previous, current in zip(
+                timestamps, timestamps[1:]
+            )
+        )
+
+    if age > reporting_interval * max_age_intervals:
+        result["status"] = "stale_data"
+        return result
+
+    if len(selected) < minimum_samples:
+        return result
+
+    if coverage < minimum_coverage:
+        result["status"] = "insufficient_coverage"
+        return result
+
+    if (
+        result["max_gap_seconds"]
+        > reporting_interval * max_gap_intervals
+    ):
+        result["status"] = "data_gap"
+        return result
+
+    result["status"] = "ok"
+    result["data_valid"] = True
+
+    return result
+
+def analyze_saturation(
+    readings: list[tuple[float, float, float, float]],
+    now: float,
+    window_hours: float = 1.0,
+    reporting_interval: float = 300.0,
+    minimum_samples: int = 10,
+) -> dict:
+    """
+    Analyze historical saturation tendency and fog risk.
+
+    Each reading contains:
+        Unix timestamp seconds
+        Temperature in degrees F
+        Relative humidity in percent
+        Station pressure in hPa
+    """
+
+    if not all(math.isfinite(v) for v in (
+        now, window_hours, reporting_interval
+    )):
+        raise ValueError("Parameters must be finite")
+
+    if window_hours <= 0 or reporting_interval <= 0:
+        raise ValueError("Intervals must be positive")
+
+    if minimum_samples < 2:
+        raise ValueError("Minimum samples must be at least two")
+
+    result = {
+        "status": "insufficient_data",
+        "window_hours": window_hours,
+        "data_valid": False,
+        "data_quality": None,
+        "saturation": None,
+        "fog": None,
+        "experimental": True,
+    }
+
+    if any(not math.isfinite(r[0]) for r in readings):
+        result["status"] = "invalid_data"
+        return result
+
+    if any(r[0] > now for r in readings):
+        result["status"] = "future_timestamp"
+        return result
+
+    window_seconds = window_hours * 3600.0
+
+    selected = sorted(
+        r for r in readings
+        if now - window_seconds <= r[0] <= now
+    )
+
+    try:
+        spreads = historical_dew_point_spread(selected)
+
+    except ValueError:
+        result["status"] = "invalid_data"
+        return result
+
+    quality = validate_historical_window(
+        spreads,
+        now=now,
+        window_hours=window_hours,
+        reporting_interval=reporting_interval,
+        minimum_samples=minimum_samples,
+    )
+
+    result["data_quality"] = quality
+    result["status"] = quality["status"]
+
+    if not quality["data_valid"]:
+        return result
+
+    slope = linear_trend(spreads)
+
+    current_spread = spreads[-1][1]
+
+    saturation = estimate_saturation(
+        current_spread,
+        slope,
+    )
+
+    _, temp_f, humidity, _ = selected[-1]
+
+    temp_c = (temp_f - 32.0) * 5.0 / 9.0
+
+    fog = evaluate_fog_risk(
+        temp_c,
+        humidity,
+        slope,
+    )
+
+    # Use the bounded saturation prediction as
+    # the authoritative time-to-saturation estimate.
+    fog["hours_to_saturation"] = (
+        saturation["hours_to_saturation"]
+    )
+
+    fog["prediction_status"] = (
+        saturation["prediction_status"]
+    )
+
+    result["saturation"] = saturation
+    result["fog"] = fog
+    result["status"] = "ok"
+    result["data_valid"] = True
+
+    return result
