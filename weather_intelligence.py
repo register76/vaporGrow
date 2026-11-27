@@ -92,3 +92,78 @@ def pressure_trend(
         raise ValueError("Readings must span time")
 
     return numerator / denominator
+
+def pressure_tendency(slope: float) -> str:
+    """
+    Classify pressure tendency.
+
+    Input: pressure rate in hPa/hour.
+    """
+    if not math.isfinite(slope):
+        raise ValueError("Slope must be finite")
+
+    if slope <= -1.5:
+        return "rapidly_falling"
+
+    if slope <= -0.3:
+        return "falling"
+
+    if slope >= 1.5:
+        return "rapidly_rising"
+
+    if slope >= 0.3:
+        return "rising"
+
+    return "steady"
+
+def validate_pressure_window(
+    readings: list[tuple[float, float]],
+    window_hours: float,
+    now: float,
+    reporting_interval: float = 300.0,
+) -> bool:
+    """Validate pressure data freshness and coverage."""
+
+    if not all(math.isfinite(v) for v in (
+        window_hours, now, reporting_interval
+    )):
+        return False
+
+    if window_hours <= 0 or reporting_interval <= 0:
+        return False
+
+    if len(readings) < 3:
+        return False
+
+    if not all(
+        math.isfinite(t) and math.isfinite(p)
+        for t, p in readings
+    ):
+        return False
+
+    timestamps = sorted(t for t, _ in readings)
+
+    window_seconds = window_hours * 3600.0
+
+    if timestamps[0] < now - window_seconds:
+        return False
+
+    span = timestamps[-1] - timestamps[0]
+    age = now - timestamps[-1]
+
+    max_age = reporting_interval * 3
+    max_gap = reporting_interval * 3
+
+    if age < 0 or age > max_age:
+        return False
+
+    if span < window_seconds * 0.8:
+        return False
+
+    for previous, current in zip(
+        timestamps, timestamps[1:]
+    ):
+        if current - previous > max_gap:
+            return False
+
+    return True
