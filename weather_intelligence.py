@@ -167,3 +167,100 @@ def validate_pressure_window(
             return False
 
     return True
+
+ZAMBRETTI_FORECASTS = {
+    "A": "Settled clear conditions",
+    "B": "Generally fair weather",
+    "C": "Conditions improving",
+    "D": "Fair but becoming variable",
+    "E": "Possible isolated showers",
+    "F": "Improving, with fair intervals",
+    "G": "Early showers possible",
+    "H": "Showers possible later",
+    "I": "Showers followed by improvement",
+    "J": "Variable but improving",
+    "K": "Sunshine between showers",
+    "L": "Unsettled, with later clearing",
+    "M": "Unsettled but improving",
+    "N": "Variable with occasional rain",
+    "O": "Becoming increasingly unsettled",
+    "P": "Intermittent rain",
+    "Q": "Unsettled with brief clear periods",
+    "R": "Deteriorating, rain expected",
+    "S": "Rain alternating with dry periods",
+    "T": "Predominantly unsettled",
+    "U": "Occasional rain, deteriorating",
+    "V": "Intermittent rain, very unsettled",
+    "W": "Frequent rainfall",
+    "X": "Persistently unsettled and rainy",
+    "Y": "Stormy conditions may improve",
+    "Z": "Stormy with substantial rainfall",
+}
+
+def zambretti_forecast(
+    pressure_hpa: float,
+    slope_hpa_hr: float,
+    month: int,
+) -> dict:
+    """
+    Generate an experimental Zambretti outlook.
+
+    Pressure must be corrected to sea level.
+    Slope should represent the three-hour trend.
+    Northern Hemisphere seasonal correction.
+    """
+
+    if not math.isfinite(pressure_hpa):
+        raise ValueError("Pressure must be finite")
+
+    if not 950 <= pressure_hpa <= 1050:
+        raise ValueError("Pressure outside model range")
+
+    if not math.isfinite(slope_hpa_hr):
+        raise ValueError("Slope must be finite")
+
+    if not 1 <= month <= 12:
+        raise ValueError("Month must be 1 through 12")
+
+    pressure = pressure_hpa
+    summer = 4 <= month <= 9
+
+    if slope_hpa_hr >= 0.1:
+        tendency = "rising"
+
+        if summer:
+            pressure += 3.2
+
+        index = 0.1740 * (1031.40 - pressure)
+        lookup = "ABBCFGIJLMMQTY"
+
+    elif slope_hpa_hr <= -0.1:
+        tendency = "falling"
+
+        if summer:
+            pressure -= 3.2
+
+        index = 0.1553 * (1029.95 - pressure)
+        lookup = "BDHORUVXXZ"
+
+    else:
+        tendency = "steady"
+
+        index = 0.2314 * (1030.81 - pressure)
+        lookup = "ABBBEKNNPPSWWXXXZ"
+
+    index = max(
+        0,
+        min(int(index + 0.5), len(lookup) - 1)
+    )
+
+    code = lookup[index]
+
+    return {
+        "code": code,
+        "forecast": ZAMBRETTI_FORECASTS[code],
+        "tendency": tendency,
+        "pressure_hpa": pressure_hpa,
+        "slope_hpa_hr": slope_hpa_hr,
+        "experimental": True,
+    }
