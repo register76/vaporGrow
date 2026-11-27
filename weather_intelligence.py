@@ -44,3 +44,51 @@ def sea_level_pressure(
         - (0.0065 * elevation_m)
         / (temp_c + 0.0065 * elevation_m + 273.15)
     ) ** -5.257
+
+def pressure_trend(
+    readings: list[tuple[float, float]],
+) -> float:
+    """
+    Estimate pressure trend using least-squares regression.
+
+    Input:
+        List of (Unix timestamp seconds, pressure hPa).
+
+    Output:
+        Pressure rate of change in hPa/hour.
+    """
+    if len(readings) < 2:
+        raise ValueError("At least two readings required")
+
+    if not all(
+        math.isfinite(t) and math.isfinite(p)
+        for t, p in readings
+    ):
+        raise ValueError("Readings must be finite")
+
+    t0 = min(t for t, _ in readings)
+
+    times = [
+        (t - t0) / 3600.0
+        for t, _ in readings
+    ]
+
+    pressures = [p for _, p in readings]
+
+    mean_t = sum(times) / len(times)
+    mean_p = sum(pressures) / len(pressures)
+
+    numerator = sum(
+        (t - mean_t) * (p - mean_p)
+        for t, p in zip(times, pressures)
+    )
+
+    denominator = sum(
+        (t - mean_t) ** 2
+        for t in times
+    )
+
+    if denominator == 0:
+        raise ValueError("Readings must span time")
+
+    return numerator / denominator
