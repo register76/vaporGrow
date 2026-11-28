@@ -1,6 +1,123 @@
 const charts = {};
 let refreshing = false;
 
+const weatherSections = [
+    "current_conditions", "thermodynamics", "pressure_intelligence",
+    "forecast", "environmental_risks", "atmospheric_dynamics",
+    "saturation_prediction", "atmospheric_tides", "signal_intelligence",
+    "data_quality"
+];
+
+const weatherStatuses = new Set([
+    "not_evaluated", "ok", "partial", "insufficient_data",
+    "invalid_data", "stale_data", "unavailable", "disabled", "error"
+]);
+
+const weatherRequests = new Map();
+
+function createWeatherState(sensorId) {
+    return {
+        sensorId,
+        requestStatus: "idle",
+        report: null,
+        retrievedAt: null,
+        error: null
+    };
+}
+
+// A new object identifies each selection, including a return to the same sensor.
+// A report held during loading or error is the last successful retrieval.
+let weatherState = createWeatherState("");
+
+function isWeatherObject(value) {
+    return value !== null && typeof value === "object" &&
+        !Array.isArray(value);
+}
+
+function validateWeatherReport(report, sensorId) {
+    const metadata = report?.metadata;
+    if (metadata?.schema_version !== "1.0.0") {
+        throw new Error("Unsupported weather report schema");
+    }
+
+    if (metadata.sensor_id !== sensorId ||
+        !Number.isFinite(metadata.analysis_timestamp) ||
+        !weatherStatuses.has(metadata.status) ||
+        !isWeatherObject(report.diagnostics)) {
+        throw new Error("Invalid weather report");
+    }
+
+    for (const name of weatherSections) {
+        const section = report[name];
+        if (!isWeatherObject(section) ||
+            !weatherStatuses.has(section.status) ||
+            (section.data !== null && !isWeatherObject(section.data)) ||
+            !Array.isArray(section.warnings) ||
+            !section.warnings.every(warning => typeof warning === "string") ||
+            typeof section.experimental !== "boolean") {
+            throw new Error("Invalid weather report section: " + name);
+        }
+    }
+
+    return report;
+}
+
+async function fetchWeatherReport(sensorId) {
+    const response = await fetch(
+        `/api/weather?sensor_id=${encodeURIComponent(sensorId)}`
+    );
+    if (!response.ok) {
+        throw new Error(`Weather API request failed (${response.status})`);
+    }
+    return validateWeatherReport(await response.json(), sensorId);
+}
+
+async function refreshWeather() {
+    const state = weatherState;
+    const { sensorId } = state;
+    if (!sensorId || state.requestStatus === "loading") {
+        return;
+    }
+
+    state.requestStatus = "loading";
+    state.error = null;
+
+    // A request from an earlier selection can still be running. Let it
+    // finish before starting a fresh request for the same sensor.
+    const previousRequest = weatherRequests.get(sensorId);
+    if (previousRequest) {
+        await previousRequest.catch(() => {});
+        if (state !== weatherState) {
+            return;
+        }
+    }
+
+    const request = fetchWeatherReport(sensorId);
+    weatherRequests.set(sensorId, request);
+    try {
+        const report = await request;
+        if (state === weatherState) {
+            state.report = report;
+            state.retrievedAt = new Date().toISOString();
+            state.requestStatus = "success";
+        }
+    } catch (error) {
+        if (state === weatherState) {
+            state.requestStatus = "error";
+            state.error = error.message;
+        }
+    } finally {
+        weatherRequests.delete(sensorId);
+    }
+}
+
+function selectWeatherSensor(sensorId) {
+    if (weatherState.sensorId !== sensorId) {
+        weatherState = createWeatherState(sensorId);
+        refreshWeather();
+    }
+}
+
 function createChart(id, label, color) {
     return new Chart(document.getElementById(id), {
         type: "line",
@@ -148,6 +265,7 @@ async function refreshDashboard() {
         updateSensorSelector(sensors);
 
         const sensorId = selector.value;
+        selectWeatherSensor(sensorId);
         const hours = Number(hoursSelector.value);
 
         const latest = sensors.find(
@@ -259,7 +377,10 @@ async function refreshDashboard() {
 }
 
 document.getElementById("sensor").addEventListener(
-    "change", refreshDashboard
+    "change", event => {
+        selectWeatherSensor(event.target.value);
+        refreshDashboard();
+    }
 );
 
 document.getElementById("hours").addEventListener(
@@ -269,3 +390,4 @@ document.getElementById("hours").addEventListener(
 refreshDashboard();
 setInterval(refreshDashboard, 30000);
 
+setInterval(refreshWeather, 60000);
