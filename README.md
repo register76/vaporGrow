@@ -334,21 +334,21 @@ or insufficient-data analytical results.
 
 ### Web Dashboard
 
-The operational VaporGrow dashboard provides:
+The Environmental Overview shows the selected sensor's latest temperature
+(°F), relative humidity (%), and measured station pressure (hPa). Sensor
+discovery supplies the connectivity status and environmental observation
+time. The observation and weather analysis times use local dates, times,
+and UTC offsets. Missing readings and timestamps appear as unavailable.
 
-- Current environmental conditions
-- Sensor selection
-- Sensor online status
-- Historical temperature visualization
-- Historical humidity visualization
-- Historical atmospheric pressure visualization
-- Configurable historical display periods
-- Automatic data refresh
-
-The dashboard retrieves the selected sensor's weather report on selection
-and every 60 seconds. Weather requests run independently of the 30-second
-telemetry refresh. The frontend preserves the report's analytical statuses
-and timestamps, with a separate timestamp for successful retrieval.
+Historical temperature, humidity, and station pressure charts remain below
+the overview, with a selectable history range for the active sensor.
+Telemetry refreshes every 30 seconds. The selected sensor's Weather
+Intelligence report refreshes independently every 60 seconds and on
+selection. The indicator reflects the report's analytical availability,
+including partial and stale results. If refresh fails, a previously
+retrieved report for the current selection is marked as retained, and
+its analysis time continues to identify the original analysis. A cached
+report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 

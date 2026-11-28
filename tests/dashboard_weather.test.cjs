@@ -62,15 +62,23 @@ function loadDashboard() {
     let sensorFetches = 0;
     let availableSensors = sensors;
     let telemetryAvailable = true;
+    let historyAvailable = true;
 
     function element(id) {
         if (!elements.has(id)) {
             elements.set(id, {
                 value: id === "hours" ? "24" : "",
                 listeners: {},
+                dataset: {},
+                attributes: new Set(),
+                options: [],
+                toggleAttribute(name, enabled) {
+                    if (enabled) this.attributes.add(name);
+                    else this.attributes.delete(name);
+                },
                 addEventListener(event, callback) { this.listeners[event] = callback; },
-                replaceChildren() { this.value = ""; },
-                appendChild(option) { this.value ||= option.value; }
+                replaceChildren() { this.value = ""; this.options = []; },
+                appendChild(option) { this.options.push(option); this.value ||= option.value; }
             });
         }
         return elements.get(id);
@@ -100,7 +108,7 @@ function loadDashboard() {
             }
             if (path.startsWith("/api/history?")) {
                 history.push(path);
-                return { ok: true, json: async () => [reading] };
+                return { ok: historyAvailable, json: async () => [reading] };
             }
             assert.match(path, /^\/api\/weather\?sensor_id=/);
             return new Promise(resolve => {
@@ -118,6 +126,7 @@ function loadDashboard() {
         element, intervals, requests, history, charts,
         get sensorFetches() { return sensorFetches; },
         setSensors(value) { availableSensors = value; },
+        failHistory() { historyAvailable = false; },
         failTelemetry() { telemetryAvailable = false; },
         state: () => vm.runInContext("weatherState", context),
         change(id, value) {
@@ -135,6 +144,7 @@ test("startup fetches the selected sensor and preserves partial results and time
     assert.equal(app.state().requestStatus, "idle");
     await settle();
     assert.equal(app.state().requestStatus, "loading");
+    assert.equal(app.element("weather-status").textContent, "Loading…");
     assert.equal(app.requests[0].path,
         "/api/weather?sensor_id=garden%20%26%20west");
 
@@ -144,6 +154,7 @@ test("startup fetches the selected sensor and preserves partial results and time
 
     const state = app.state();
     assert.equal(state.requestStatus, "success");
+    assert.equal(app.element("weather-status").textContent, "Partial");
     assert.equal(state.report, body);
     assert.equal(state.report.metadata.status, "partial");
     assert.equal(state.report.thermodynamics.data.dew_point_c, 0);
@@ -188,12 +199,14 @@ test("weather failure retains the previous retrieval and preserves telemetry and
     await settle();
     assert.equal(app.state().requestStatus, "error");
     assert.match(app.state().error, /503/);
+    assert.equal(app.element("weather-status").textContent,
+        "Partial · retained after failed refresh");
     assert.equal(app.state().report, body);
     assert.equal(app.state().retrievedAt, retrievedAt);
-    assert.equal(app.element("temperature").textContent, "60.0°F");
-    assert.equal(app.element("humidity").textContent, "50.0%");
+    assert.equal(app.element("temperature").textContent, "60.0");
+    assert.equal(app.element("humidity").textContent, "50.0");
     assert.equal(app.element("pressure").textContent, "1000.0");
-    assert.equal(app.element("status").textContent, "● Online");
+    assert.equal(app.element("status").textContent, "Online");
     app.charts.forEach((chart, index) => {
         assert.equal(chart.data.datasets[0].data, series[index]);
         assert.equal(series[index].length, 1);
@@ -206,7 +219,7 @@ test("weather failure retains the previous retrieval and preserves telemetry and
     app.requests[2].respond(body);
     await settle();
     assert.equal(app.state().requestStatus, "success");
-    assert.equal(app.element("status").textContent, "● Server unavailable");
+    assert.equal(app.element("status").textContent, "Sensor discovery unavailable");
 });
 
 test("accepts stale reports while preserving backend freshness and absent conditions", async () => {
@@ -258,6 +271,7 @@ test("an older response cannot overwrite a newer sensor report", async () => {
     app.requests[0].respond(report(sensorA));
     await settle();
     assert.equal(app.state().report, body);
+    assert.equal(app.element("weather-status").textContent, "Partial");
 });
 
 test("rapid A-B-A switching serializes A requests and discards the original A result", async () => {
@@ -304,5 +318,130 @@ test("history range changes only refresh telemetry and discovery reconciles sele
     await app.intervals.get(60000)();
     assert.equal(app.state().report, null);
     assert.equal(app.requests.length, 2);
-    assert.equal(app.element("status").textContent, "● No data");
+    assert.equal(app.element("status").textContent, "No sensor data");
+});
+
+test("observation cards preserve zero and distinguish missing readings and discovery status", async () => {
+    const app = loadDashboard();
+    app.setSensors([{ ...sensors[0], temperature_f: 0, humidity: 0, pressure_hpa: 0,
+        online: false, timestamp: "invalid" }]);
+    await settle();
+    for (const id of ["temperature", "humidity", "pressure"]) {
+        assert.equal(app.element(id).textContent, "0.0");
+        assert.equal(app.element(id).attributes.has("data-unavailable"), false);
+    }
+    assert.match(app.element("status").textContent, /^Offline/);
+    assert.equal(app.element("updated").textContent, "Unavailable");
+
+    app.requests[0].respond(report(sensorA));
+    await settle();
+    assert.match(app.element("status").textContent, /^Offline/);
+
+    app.setSensors([{ sensor_id: sensorA, online: true,
+        humidity: null, pressure_hpa: "1000" }]);
+    await app.intervals.get(30000)();
+    for (const id of ["temperature", "humidity", "pressure", "updated"]) {
+        assert.equal(app.element(id).textContent, "Unavailable");
+        assert.equal(app.element(id).attributes.has("data-unavailable"), true);
+    }
+    assert.equal(app.element("status").textContent, "Online");
+});
+
+test("weather availability uses report status independently of request success", async () => {
+    for (const [status, label] of [
+        ["ok", "Available"], ["partial", "Partial"], ["stale_data", "Stale data"],
+        ["insufficient_data", "Insufficient data"], ["invalid_data", "Invalid data"],
+        ["unavailable", "Unavailable"], ["disabled", "Disabled"],
+        ["not_evaluated", "Not evaluated"], ["error", "Analysis failed"]
+    ]) {
+        const app = loadDashboard();
+        await settle();
+        const body = report(sensorA);
+        body.metadata.status = status;
+        app.requests[0].respond(body);
+        await settle();
+        assert.equal(app.element("weather-status").textContent, label);
+    }
+});
+
+test("initial failure and stale retained reports have distinct status text", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].fail();
+    await settle();
+    assert.equal(app.element("weather-status").textContent, "Retrieval failed");
+    assert.equal(app.element("analysis-time").textContent, "Unavailable");
+
+    app.intervals.get(60000)();
+    const body = report(sensorA);
+    body.metadata.status = "stale_data";
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(app.element("weather-status").textContent, "Stale data");
+    const analysisDisplay = app.element("analysis-time").textContent;
+
+    app.intervals.get(60000)();
+    app.requests[2].fail();
+    await settle();
+    assert.equal(app.element("weather-status").textContent,
+        "Stale data · retained after failed refresh");
+    assert.equal(app.element("analysis-time").textContent, analysisDisplay);
+
+    app.change("sensor", sensorB);
+    assert.equal(app.element("weather-status").textContent, "Loading…");
+    assert.equal(app.element("analysis-time").textContent, "Unavailable");
+    assert.equal(app.element("temperature").textContent, "Unavailable");
+    assert.equal(app.charts[0].data.datasets[0].data.length, 0);
+});
+
+test("overview displays separate local observation and cached analysis times", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = report(sensorA);
+    app.requests[0].respond(body);
+    await settle();
+    const format = new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric",
+        minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    });
+    assert.equal(app.element("updated").textContent, format.format(observation * 1000));
+    assert.equal(app.element("analysis-time").textContent, format.format(analysis * 1000));
+
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(app.element("analysis-time").textContent, format.format(analysis * 1000));
+
+    app.intervals.get(60000)();
+    const invalidDate = report(sensorA);
+    invalidDate.metadata.analysis_timestamp = Number.MAX_VALUE;
+    app.requests[2].respond(invalidDate);
+    await settle();
+    assert.equal(app.element("analysis-time").textContent, "Unavailable");
+});
+
+test("a history failure preserves valid discovery measurements and weather polling", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.failHistory();
+    await app.intervals.get(30000)();
+    assert.equal(app.element("temperature").textContent, "60.0");
+    assert.equal(app.element("status").textContent, "Online");
+    assert.equal(app.charts[0].data.datasets[0].data.length, 0);
+    app.requests[0].respond(report(sensorA));
+    await settle();
+    assert.equal(app.element("weather-status").textContent, "Partial");
+    app.intervals.get(60000)();
+    assert.equal(app.requests.length, 2);
+});
+
+test("discovered sensor labels are inserted as text and encoded in request URLs", async () => {
+    const app = loadDashboard();
+    const sensor_id = "<img src=x onerror=alert(1)>";
+    app.setSensors([{ ...sensors[0], sensor_id }]);
+    await settle();
+    const option = app.element("sensor").options[0];
+    assert.equal(option.textContent, sensor_id.toUpperCase());
+    assert.equal(option.innerHTML, undefined);
+    assert.equal(app.requests[0].path, "/api/weather?sensor_id=" + encodeURIComponent(sensor_id));
 });
