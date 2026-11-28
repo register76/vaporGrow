@@ -385,6 +385,23 @@ cause requires additional observations. Possible outflow or frontal passage
 is an experimental model classification that requires independent
 confirmation. The dashboard does not provide official severe weather warnings.
 
+Saturation Prediction follows Atmospheric Disturbances within Environmental
+Risks. It presents the selected sensor's experimental dew point spread trend
+and prediction outcome separately. The Weather Intelligence report supplies
+the spread (°F), spread rate (°F/hr), analysis window, sample count and minimum,
+historical coverage, and source observation timestamp. Historical validity
+and the section's analytical status control which results are available.
+The six-hour horizon is the engine's model default. The report schema does
+not expose a per-analysis prediction horizon.
+
+The API anchors an estimated duration and saturation timestamp to the source
+observation. The dashboard displays that timestamp in browser-local time and
+keeps the original estimate and observation across cached retrievals and failed
+refreshes. An already-saturated result describes the source observation.
+The experimental linear projection extrapolates historical dew point spread.
+Changes in temperature and humidity can invalidate it. Atmospheric saturation
+does not guarantee fog formation.
+
 Historical temperature, humidity, and station pressure charts follow
 Environmental Risks, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
@@ -397,7 +414,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Saturation predictions
 - Atmospheric tide training progress
 - Environmental signal intelligence
 - Analytical quality and diagnostics
