@@ -361,8 +361,17 @@ and generation times separately. Forecast and general tendencies can differ
 because their models use different thresholds. Both panels show their own analysis
 status and indicate when results are retained after a failed refresh.
 
+Environmental Risks follows Atmospheric Intelligence. It shows experimental
+fog and condensation classifications and the near-saturation alert from the
+selected sensor's Weather Intelligence report. The cards show the assessment's
+dew point and dew point spreads (°F) and relative humidity (%), alongside the
+source observation time and the section's own analytical status. Partial,
+stale, and retained assessments are identified separately. Fog potential is
+estimated without wind or visibility measurements. Actual surface condensation
+also depends on surface temperature, which the sensor does not measure.
+
 Historical temperature, humidity, and station pressure charts follow
-Atmospheric Intelligence, with a selectable history range for the active sensor.
+Environmental Risks, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
 Intelligence report refreshes independently every 60 seconds and on
 selection. The indicator reflects the report's analytical availability,
@@ -373,7 +382,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Environmental risk assessments
 - Atmospheric disturbance indicators
 - Saturation predictions
 - Atmospheric tide training progress
