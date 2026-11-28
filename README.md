@@ -340,8 +340,16 @@ discovery supplies the connectivity status and environmental observation
 time. The observation and weather analysis times use local dates, times,
 and UTC offsets. Missing readings and timestamps appear as unavailable.
 
-Historical temperature, humidity, and station pressure charts remain below
-the overview, with a selectable history range for the active sensor.
+Atmospheric Intelligence displays backend-derived dew point and dew point
+spread (°F), vapor pressure deficit (kPa), and actual and saturation vapor
+pressure (hPa). It uses the thermodynamics section's analytical status and
+source observation time. That time can differ from the latest Environmental
+Overview observation when the report is cached. Partial results retain any
+valid measurements, and the panel labels stale data and reports retained
+after a failed refresh.
+
+Historical temperature, humidity, and station pressure charts follow
+Atmospheric Intelligence, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
 Intelligence report refreshes independently every 60 seconds and on
 selection. The indicator reflects the report's analytical availability,
@@ -352,7 +360,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Atmospheric thermodynamics
 - Pressure intelligence
 - Experimental weather forecasts
 - Environmental risk assessments
@@ -529,7 +536,7 @@ python3 -m unittest discover -s tests -q
 Run the dashboard integration tests with Node.js 18 or later:
 
 ```bash
-node --test tests/dashboard_weather.test.cjs
+node --test tests/*.test.cjs
 ```
 
 ## Software Verification

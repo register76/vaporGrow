@@ -63,6 +63,52 @@
             </dl>
         </section>
 
+        <section aria-labelledby="atmosphere-heading">
+            <h2 class="section-heading" id="atmosphere-heading">Atmospheric Intelligence</h2>
+            <p class="section-description">Derived from environmental sensor measurements.</p>
+            <div class="metrics">
+                <div class="card measurement">
+                    <h3 class="measurement-label">Dew Point</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point">Unavailable</span> <span class="measurement-unit">°F</span></p>
+                    <p class="measurement-description">Temperature at which air reaches saturation.</p>
+                </div>
+                <div class="card measurement">
+                    <h3 class="measurement-label">Dew Point Spread</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point-spread">Unavailable</span> <span class="measurement-unit">°F</span></p>
+                    <p class="measurement-description">Difference between the air temperature and the dew point.</p>
+                </div>
+                <div class="card measurement">
+                    <h3 class="measurement-label">Vapor Pressure Deficit</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="vapor-pressure-deficit">Unavailable</span> <span class="measurement-unit">kPa</span></p>
+                    <p class="measurement-description">Atmospheric drying potential relevant to plant transpiration.</p>
+                </div>
+            </div>
+
+            <div class="card overview-details supporting-measurements">
+                <div>
+                    <h3 class="measurement-label">Actual Vapor Pressure</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="actual-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                    <p class="measurement-description">Current partial pressure of water vapor in the air.</p>
+                </div>
+                <div>
+                    <h3 class="measurement-label">Saturation Vapor Pressure</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="saturation-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                    <p class="measurement-description">Equilibrium water vapor pressure at the air temperature.</p>
+                </div>
+            </div>
+
+            <dl class="card overview-details">
+                <div>
+                    <dt>Thermodynamic Analysis</dt>
+                    <dd><span class="status-indicator" id="thermodynamics-status" role="status">Waiting for sensor</span></dd>
+                </div>
+                <div>
+                    <dt>Source Observation</dt>
+                    <dd class="timestamp" data-unavailable id="thermodynamics-observation">Unavailable</dd>
+                </div>
+            </dl>
+        </section>
+
         <section aria-labelledby="history-heading">
             <div class="section-toolbar">
                 <h2 class="section-heading" id="history-heading">Historical Telemetry</h2>

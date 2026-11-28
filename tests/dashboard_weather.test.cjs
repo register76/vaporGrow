@@ -445,3 +445,139 @@ test("discovered sensor labels are inserted as text and encoded in request URLs"
     assert.equal(option.innerHTML, undefined);
     assert.equal(app.requests[0].path, "/api/weather?sensor_id=" + encodeURIComponent(sensor_id));
 });
+
+const thermodynamicValues = {
+    observation_timestamp: observation - 60,
+    dew_point_f: -8.24,
+    dew_point_spread_f: 0,
+    vapor_pressure_deficit_kpa: 0,
+    actual_vapor_pressure_hpa: 16.26,
+    saturation_vapor_pressure_hpa: 24.84
+};
+const thermodynamicIds = [
+    "dew-point", "dew-point-spread", "vapor-pressure-deficit",
+    "actual-vapor-pressure", "saturation-vapor-pressure"
+];
+
+test("thermodynamics displays backend values and cached source observation in a partial report", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(app.element("thermodynamics-status").textContent, "Loading…");
+    const body = report(sensorA);
+    body.thermodynamics = section("ok", thermodynamicValues);
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("thermodynamics-status").textContent, "Available");
+    assert.deepEqual(thermodynamicIds.map(id => app.element(id).textContent),
+        ["-8.2", "0.0", "0.00", "16.3", "24.8"]);
+
+    const timestamp = app.element("thermodynamics-observation");
+    assert.equal(timestamp.textContent, new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric",
+        minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    }).format(thermodynamicValues.observation_timestamp * 1000));
+    const sourceTime = timestamp.textContent;
+    assert.notEqual(sourceTime, app.element("updated").textContent);
+    assert.notEqual(sourceTime, app.element("analysis-time").textContent);
+
+    await app.intervals.get(30000)();
+    assert.equal(app.requests.length, 1);
+    app.intervals.get(60000)();
+    assert.match(app.element("thermodynamics-status").textContent, /refreshing/);
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(timestamp.textContent, sourceTime);
+});
+
+test("partial thermodynamics preserves zero while suppressing missing and malformed fields", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = report(sensorA);
+    body.thermodynamics = section("partial", {
+        dew_point_f: 0,
+        dew_point_spread_f: null,
+        vapor_pressure_deficit_kpa: "0.85",
+        actual_vapor_pressure_hpa: Infinity,
+        observation_timestamp: null
+    });
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("thermodynamics-status").textContent, "Partial");
+    assert.equal(app.element("dew-point").textContent, "0.0");
+    assert.equal(app.element("dew-point").attributes.has("data-unavailable"), false);
+    for (const id of [...thermodynamicIds.slice(1), "thermodynamics-observation"]) {
+        assert.equal(app.element(id).textContent, "Unavailable");
+        assert.equal(app.element(id).attributes.has("data-unavailable"), true);
+    }
+});
+
+test("unusable thermodynamics statuses suppress every measurement", async () => {
+    for (const [status, label] of [
+        ["insufficient_data", "Insufficient data"], ["invalid_data", "Invalid data"],
+        ["unavailable", "Unavailable"], ["disabled", "Disabled"],
+        ["not_evaluated", "Not evaluated"], ["error", "Analysis failed"]
+    ]) {
+        const app = loadDashboard();
+        await settle();
+        const body = report(sensorA);
+        body.metadata.status = "ok";
+        body.thermodynamics = section(status, thermodynamicValues);
+        app.requests[0].respond(body);
+        await settle();
+        assert.equal(app.element("thermodynamics-status").textContent, label);
+        for (const id of thermodynamicIds) {
+            assert.equal(app.element(id).textContent, "Unavailable");
+        }
+    }
+});
+
+test("thermodynamics distinguishes initial failure, retained results and stale retained reports", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].fail();
+    await settle();
+    assert.match(app.element("thermodynamics-status").textContent, /Unavailable.*retrieval failed/);
+    assert.equal(app.element("temperature").textContent, "60.0");
+
+    for (const [status, data, label, value] of [
+        ["ok", thermodynamicValues, "Available", "-8.2"],
+        ["stale_data", thermodynamicValues, "Stale data", "-8.2"],
+        ["stale_data", null, "Stale data · no measurements available", "Unavailable"]
+    ]) {
+        app.intervals.get(60000)();
+        const body = report(sensorA);
+        body.thermodynamics = section(status, data);
+        app.requests.at(-1).respond(body);
+        await settle();
+        assert.equal(app.element("thermodynamics-status").textContent, label);
+        app.intervals.get(60000)();
+        app.requests.at(-1).fail();
+        await settle();
+        assert.equal(app.element("thermodynamics-status").textContent,
+            label + " · retained report after failed refresh");
+        assert.equal(app.element("dew-point").textContent, value);
+    }
+});
+
+test("sensor switch clears thermodynamics and rejects an older sensor response", async () => {
+    const app = loadDashboard();
+    await settle();
+    const bodyA = report(sensorA);
+    bodyA.thermodynamics = section("ok", thermodynamicValues);
+    app.requests[0].respond(bodyA);
+    await settle();
+    assert.equal(app.element("dew-point").textContent, "-8.2");
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(app.element("thermodynamics-status").textContent, "Loading…");
+    assert.equal(app.element("dew-point").textContent, "Unavailable");
+    assert.equal(app.element("thermodynamics-observation").textContent, "Unavailable");
+    const bodyB = report(sensorB);
+    bodyB.thermodynamics = section("ok", { dew_point_f: 51.2 });
+    app.requests[2].respond(bodyB);
+    await settle();
+    app.requests[1].respond(bodyA);
+    await settle();
+    assert.equal(app.element("dew-point").textContent, "51.2");
+    assert.equal(app.requests.length, 3);
+});

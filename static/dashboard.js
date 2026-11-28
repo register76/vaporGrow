@@ -80,7 +80,7 @@ async function refreshWeather() {
     }
 
     state.requestStatus = "loading";
-    renderWeatherOverview();
+    renderWeather();
 
     // A request from an earlier selection can still be running. Let it
     // finish before starting a fresh request for the same sensor.
@@ -110,7 +110,7 @@ async function refreshWeather() {
     } finally {
         weatherRequests.delete(sensorId);
         if (state === weatherState) {
-            renderWeatherOverview();
+            renderWeather();
         }
     }
 }
@@ -121,7 +121,7 @@ function selectWeatherSensor(sensorId) {
         refreshWeather();
     }
     if (!sensorId) {
-        renderWeatherOverview();
+        renderWeather();
     }
 }
 
@@ -183,6 +183,53 @@ function renderWeatherOverview() {
     } else {
         setStatus("weather-status", requestStatus === "loading" ? "Loading…" : "Unavailable");
     }
+}
+
+const thermodynamicMeasurements = [
+    ["dew-point", "dew_point_f", 1],
+    ["dew-point-spread", "dew_point_spread_f", 1],
+    ["vapor-pressure-deficit", "vapor_pressure_deficit_kpa", 2],
+    ["actual-vapor-pressure", "actual_vapor_pressure_hpa", 1],
+    ["saturation-vapor-pressure", "saturation_vapor_pressure_hpa", 1]
+];
+
+function renderWeather() {
+    renderWeatherOverview();
+    try {
+        renderThermodynamics();
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function renderThermodynamics() {
+    const { report, requestStatus, error } = weatherState;
+    const section = report?.thermodynamics;
+    const status = section?.status;
+    const usable = status === "ok" || status === "partial" || status === "stale_data";
+    const data = usable ? section.data : null;
+    let hasMeasurements = false;
+
+    for (const [id, field, precision] of thermodynamicMeasurements) {
+        const value = data?.[field];
+        const text = Number.isFinite(value) ? value.toFixed(precision) : null;
+        hasMeasurements ||= text !== null;
+        setAvailableText(id, text);
+    }
+
+    const timestamp = section?.data?.observation_timestamp;
+    setAvailableText("thermodynamics-observation", Number.isFinite(timestamp)
+        ? formatOverviewTime(timestamp * 1000) : null);
+
+    const [label, tone] = section ? weatherPresentation[status]
+        : requestStatus === "loading" ? ["Loading…"]
+        : requestStatus === "error" ? ["Unavailable · retrieval failed", "error"]
+        : ["Unavailable"];
+    const availability = usable && !hasMeasurements ? " · no measurements available" : "";
+    const retrieval = section && error ? " · retained report after failed refresh"
+        : section && requestStatus === "loading" ? " · refreshing" : "";
+    setStatus("thermodynamics-status", label + availability + retrieval,
+        section && error ? "warning" : tone);
 }
 
 function createChart(id, label, color) {
@@ -404,7 +451,7 @@ async function refreshDashboard() {
             renderObservation();
             setStatus("status", "Sensor discovery unavailable", "error");
             if (!weatherState.sensorId) {
-                renderWeatherOverview();
+                renderWeather();
             }
         }
 
