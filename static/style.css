@@ -170,6 +170,17 @@ main section + section {
     font-size: 0.9rem;
 }
 
+.section-description,
+.measurement-description {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.supporting-measurements .measurement-value:not([data-unavailable]) {
+    font-size: 1.35rem;
+}
+
 .status-indicator {
     display: inline-flex;
     align-items: baseline;
