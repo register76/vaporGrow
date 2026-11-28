@@ -197,17 +197,36 @@ function renderWeather() {
     renderWeatherOverview();
     try {
         renderThermodynamics();
+        renderPressureIntelligence();
+        renderForecast();
     } catch (error) {
         console.error(error);
     }
 }
 
+function usableWeatherData(section) {
+    return ["ok", "partial", "stale_data"].includes(section?.status)
+        ? section.data : null;
+}
+
+function renderAnalysisStatus(id, section, detail = "") {
+    const { requestStatus, error } = weatherState;
+    const [label, tone] = section ? weatherPresentation[section.status]
+        : requestStatus === "loading" ? ["Loading…"]
+        : requestStatus === "error" ? ["Unavailable · retrieval failed", "error"]
+        : ["Unavailable"];
+    const retrieval = section && error ? " · retained report after failed refresh"
+        : section && requestStatus === "loading" ? " · refreshing" : "";
+    setStatus(id, label + detail + retrieval, section && error ? "warning" : tone);
+}
+
+function formatObservationTime(timestamp) {
+    return Number.isFinite(timestamp) ? formatOverviewTime(timestamp * 1000) : null;
+}
+
 function renderThermodynamics() {
-    const { report, requestStatus, error } = weatherState;
-    const section = report?.thermodynamics;
-    const status = section?.status;
-    const usable = status === "ok" || status === "partial" || status === "stale_data";
-    const data = usable ? section.data : null;
+    const section = weatherState.report?.thermodynamics;
+    const data = usableWeatherData(section);
     let hasMeasurements = false;
 
     for (const [id, field, precision] of thermodynamicMeasurements) {
@@ -217,19 +236,94 @@ function renderThermodynamics() {
         setAvailableText(id, text);
     }
 
-    const timestamp = section?.data?.observation_timestamp;
-    setAvailableText("thermodynamics-observation", Number.isFinite(timestamp)
-        ? formatOverviewTime(timestamp * 1000) : null);
+    setAvailableText("thermodynamics-observation",
+        formatObservationTime(section?.data?.observation_timestamp));
 
-    const [label, tone] = section ? weatherPresentation[status]
-        : requestStatus === "loading" ? ["Loading…"]
-        : requestStatus === "error" ? ["Unavailable · retrieval failed", "error"]
-        : ["Unavailable"];
-    const availability = usable && !hasMeasurements ? " · no measurements available" : "";
-    const retrieval = section && error ? " · retained report after failed refresh"
-        : section && requestStatus === "loading" ? " · refreshing" : "";
-    setStatus("thermodynamics-status", label + availability + retrieval,
-        section && error ? "warning" : tone);
+    const usable = ["ok", "partial", "stale_data"].includes(section?.status);
+    const detail = usable && !hasMeasurements ? " · no measurements available" : "";
+    renderAnalysisStatus("thermodynamics-status", section, detail);
+}
+
+const pressureWindows = ["1h", "3h", "6h", "12h", "24h"];
+
+const pressureTendencies = new Map([
+    ["rising", ["Rising", "↑"]],
+    ["steady", ["Steady", "→"]],
+    ["falling", ["Falling", "↓"]]
+]);
+
+function formatPressureTendency(tendency, showArrow = false) {
+    const presentation = pressureTendencies.get(tendency);
+    if (!presentation) {
+        return null;
+    }
+    const [label, arrow] = presentation;
+    return showArrow ? `${arrow} ${label}` : label;
+}
+
+function formatPressureBasis(basis) {
+    return basis === "station_pressure" ? "Station pressure" : null;
+}
+
+function formatNumber(value, precision, suffix = "") {
+    return Number.isFinite(value) ? value.toFixed(precision) + suffix : null;
+}
+
+function formatPressureRate(value, suffix = "") {
+    const rate = formatNumber(value, 2, suffix);
+    return value > 0 && rate !== null ? "+" + rate : rate;
+}
+
+function renderPressureIntelligence() {
+    const section = weatherState.report?.pressure_intelligence;
+    const data = usableWeatherData(section);
+
+    setAvailableText("sea-level-pressure", formatNumber(data?.sea_level_pressure_hpa, 1));
+    setAvailableText("pressure-elevation", Number.isFinite(data?.elevation_m)
+        ? `${data.elevation_m} m` : null);
+    setAvailableText("pressure-trend-basis", formatPressureBasis(data?.trend_pressure_basis));
+    setAvailableText("pressure-observation", formatObservationTime(data?.observation_timestamp));
+
+    for (const key of pressureWindows) {
+        const window = data?.windows?.[key];
+        const trend = window?.data_valid === true ? window : null;
+        setAvailableText(`pressure-${key}-rate`, formatPressureRate(trend?.slope_hpa_hr));
+        setAvailableText(`pressure-${key}-tendency`, formatPressureTendency(trend?.tendency, true));
+        if (key === "3h") {
+            setAvailableText("pressure-rate", formatPressureRate(trend?.slope_hpa_hr, " hPa/hr"));
+            setAvailableText("pressure-tendency", formatPressureTendency(trend?.tendency));
+        }
+    }
+
+    renderAnalysisStatus("pressure-analysis-status", section);
+}
+
+function reportText(value) {
+    return typeof value === "string" && value.trim() ? value : null;
+}
+
+function renderForecast() {
+    const section = weatherState.report?.forecast;
+    const data = usableWeatherData(section);
+    setAvailableText("forecast-description", reportText(data?.forecast));
+    setAvailableText("forecast-model", reportText(data?.model));
+    setAvailableText("forecast-code", reportText(data?.forecast_code));
+    setAvailableText("forecast-pressure", formatNumber(data?.sea_level_pressure_hpa, 1, " hPa"));
+    setAvailableText("forecast-slope", formatPressureRate(data?.pressure_slope_hpa_hr, " hPa/hr"));
+    setAvailableText("forecast-tendency", formatPressureTendency(data?.forecast_tendency));
+    setAvailableText("forecast-pressure-tendency", formatPressureTendency(data?.pressure_tendency));
+    const hours = data?.pressure_window_hours;
+    setAvailableText("forecast-window", Number.isFinite(hours)
+        ? `${hours} ${hours === 1 ? "hour" : "hours"}` : null);
+    setAvailableText("forecast-sample-count", formatNumber(data?.pressure_sample_count, 0));
+    setAvailableText("forecast-trend-basis", formatPressureBasis(data?.trend_pressure_basis));
+    setAvailableText("forecast-observation", formatObservationTime(data?.observation_timestamp));
+    setAvailableText("forecast-generated", formatObservationTime(data?.forecast_timestamp));
+    const tide = data?.tide_compensation_applied;
+    setAvailableText("forecast-tide", typeof tide === "boolean"
+        ? (tide ? "Applied" : "Not applied") : null);
+
+    renderAnalysisStatus("forecast-status", section);
 }
 
 function createChart(id, label, color) {

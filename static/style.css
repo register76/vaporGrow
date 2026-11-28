@@ -259,3 +259,56 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+main .weather-panel {
+    margin-top: 24px;
+}
+
+.subsection-heading {
+    font-size: 1.1rem;
+    margin: 0;
+}
+
+.pressure-trends,
+.forecast-card {
+    margin-top: 14px;
+}
+
+.pressure-trends table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.pressure-trends caption {
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 8px;
+}
+
+.pressure-trends th,
+.pressure-trends td {
+    text-align: left;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border);
+}
+
+.pressure-trends thead,
+.pressure-trends [data-unavailable],
+.forecast-card dd[data-unavailable] {
+    color: var(--muted);
+}
+
+.pressure-trends tbody th {
+    font-weight: 400;
+}
+
+.forecast-note {
+    margin-top: 14px;
+}
+
+@media (min-width: 601px) {
+    .pressure-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

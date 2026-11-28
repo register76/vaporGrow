@@ -581,3 +581,102 @@ test("sensor switch clears thermodynamics and rejects an older sensor response",
     assert.equal(app.element("dew-point").textContent, "51.2");
     assert.equal(app.requests.length, 3);
 });
+
+test("pressure and forecast render backend values and distinguish their tendencies", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = report(sensorA);
+    body.pressure_intelligence = section("partial", {
+        sea_level_pressure_hpa: 1019.2,
+        elevation_m: 0,
+        observation_timestamp: observation,
+        trend_pressure_basis: "station_pressure",
+        windows: {
+            "1h": { data_valid: true, slope_hpa_hr: 0, tendency: "steady" },
+            "3h": { data_valid: true, slope_hpa_hr: -0.12, tendency: "steady" },
+            "6h": { data_valid: false, slope_hpa_hr: -0.31, tendency: "falling" },
+            "12h": { data_valid: true, slope_hpa_hr: -0.42, tendency: "falling" },
+            "24h": { data_valid: true, slope_hpa_hr: 0.3, tendency: "rising" }
+        }
+    });
+    body.forecast = {
+        ...section("ok", {
+            model: "Zambretti", forecast_code: "B", forecast: "Generally fair weather",
+            forecast_tendency: "falling", pressure_tendency: "steady",
+            sea_level_pressure_hpa: 1019.2, pressure_slope_hpa_hr: -0.12,
+            pressure_window_hours: 3, pressure_sample_count: 37,
+            trend_pressure_basis: "station_pressure", observation_timestamp: observation,
+            forecast_timestamp: analysis, tide_compensation_applied: false
+        }),
+        experimental: true
+    };
+    app.requests[0].respond(body);
+    await settle();
+
+    for (const [id, expected] of Object.entries({
+        "sea-level-pressure": "1019.2",
+        "pressure-elevation": "0 m",
+        "pressure-tendency": "Steady",
+        "pressure-rate": "-0.12 hPa/hr",
+        "pressure-1h-rate": "0.00",
+        "pressure-6h-rate": "Unavailable",
+        "pressure-6h-tendency": "Unavailable",
+        "pressure-12h-tendency": "↓ Falling",
+        "pressure-24h-rate": "+0.30",
+        "pressure-analysis-status": "Partial",
+        "forecast-status": "Available",
+        "forecast-description": "Generally fair weather",
+        "forecast-model": "Zambretti",
+        "forecast-code": "B",
+        "forecast-pressure": "1019.2 hPa",
+        "forecast-slope": "-0.12 hPa/hr",
+        "forecast-tendency": "Falling",
+        "forecast-pressure-tendency": "Steady",
+        "forecast-window": "3 hours",
+        "forecast-sample-count": "37",
+        "forecast-trend-basis": "Station pressure",
+        "forecast-tide": "Not applied"
+    })) {
+        assert.equal(app.element(id).textContent, expected, id);
+    }
+    assert.equal(app.element("forecast-observation").textContent,
+        app.element("pressure-observation").textContent);
+    assert.notEqual(app.element("forecast-generated").textContent,
+        app.element("forecast-observation").textContent);
+});
+
+test("pressure and forecast label stale and retained data, then clear on sensor switch", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = report(sensorA);
+    body.pressure_intelligence = section("stale_data", {
+        observation_timestamp: observation,
+        windows: { "3h": { data_valid: false } }
+    });
+    body.forecast = { ...section("stale_data"), experimental: true };
+    app.requests[0].respond(body);
+    await settle();
+
+    assert.equal(app.element("sea-level-pressure").textContent, "Unavailable");
+    assert.equal(app.element("forecast-tide").textContent, "Unavailable");
+    assert.equal(app.element("forecast-status").textContent, "Stale data");
+    const source = app.element("pressure-observation").textContent;
+    assert.notEqual(source, "Unavailable");
+
+    const refresh = app.intervals.get(60000)();
+    app.requests[1].fail();
+    await refresh;
+    await settle();
+    for (const id of ["pressure-analysis-status", "forecast-status"]) {
+        assert.match(app.element(id).textContent, /^Stale data · retained report/);
+    }
+    assert.equal(app.element("pressure-observation").textContent, source);
+
+    app.change("sensor", sensorB);
+    assert.equal(app.element("pressure-observation").textContent, "Unavailable");
+    assert.equal(app.element("forecast-status").textContent, "Loading…");
+    app.requests[2].respond(report(sensorB));
+    await settle();
+    assert.equal(app.element("forecast-status").textContent, "Insufficient data");
+    assert.equal(app.element("forecast-generated").textContent, "Unavailable");
+});
