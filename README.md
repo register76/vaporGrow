@@ -345,7 +345,12 @@ The operational VaporGrow dashboard provides:
 - Configurable historical display periods
 - Automatic data refresh
 
-The next dashboard development phase will integrate:
+The dashboard retrieves the selected sensor's weather report on selection
+and every 60 seconds. Weather requests run independently of the 30-second
+telemetry refresh. The frontend preserves the report's analytical statuses
+and timestamps, with a separate timestamp for successful retrieval.
+
+Future dashboard panels will display:
 
 - Atmospheric thermodynamics
 - Pressure intelligence
@@ -519,6 +524,12 @@ http://localhost:8000/docs
 
 ```bash
 python3 -m unittest discover -s tests -q
+```
+
+Run the dashboard integration tests with Node.js 18 or later:
+
+```bash
+node --test tests/dashboard_weather.test.cjs
 ```
 
 ## Software Verification
