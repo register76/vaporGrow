@@ -310,6 +310,60 @@
                     <dd class="timestamp" id="risk-observation" data-unavailable>Unavailable</dd>
                 </div>
             </dl>
+
+            <section aria-labelledby="disturbance-heading">
+                <h3 class="subsection-heading" id="disturbance-heading">Atmospheric Disturbances</h3>
+                <p class="section-description">Experimental atmospheric change detection</p>
+
+                <article class="card risk-note" aria-labelledby="disturbance-activity-heading">
+                    <h4 class="subsection-heading" id="disturbance-activity-heading">Atmospheric Activity</h4>
+                    <p class="status-indicator risk-classification" id="disturbance-classification">Unavailable</p>
+                    <dl class="overview-details">
+                        <div><dt>Analysis window</dt><dd id="disturbance-window" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Samples analyzed</dt><dd id="disturbance-samples" data-unavailable>Unavailable</dd></div>
+                    </dl>
+                </article>
+
+                <div class="metrics supporting-measurements">
+                    <article class="card measurement">
+                        <h4 class="measurement-label">Pressure Rate</h4>
+                        <p class="measurement-reading"><span class="measurement-value" id="disturbance-pressure-rate" data-unavailable>Unavailable</span> <span class="measurement-unit">hPa/hr</span></p>
+                    </article>
+                    <article class="card measurement">
+                        <h4 class="measurement-label">Temperature Rate</h4>
+                        <p class="measurement-reading"><span class="measurement-value" id="disturbance-temperature-rate" data-unavailable>Unavailable</span> <span class="measurement-unit">°F/hr</span></p>
+                    </article>
+                    <article class="card measurement">
+                        <h4 class="measurement-label">Relative Humidity Rate</h4>
+                        <p class="measurement-reading"><span class="measurement-value" id="disturbance-humidity-rate" data-unavailable>Unavailable</span> <span class="measurement-unit">percentage points/hr</span></p>
+                    </article>
+                </div>
+
+                <article class="card risk-note" aria-labelledby="disturbance-indicators-heading">
+                    <h4 class="subsection-heading" id="disturbance-indicators-heading">Disturbance Indicators</h4>
+                    <dl class="overview-details">
+                        <div><dt>Rapid Pressure Decline</dt><dd class="status-indicator" id="disturbance-rapid_pressure_fall">Unavailable</dd></div>
+                        <div><dt>Rapid Pressure Rise</dt><dd class="status-indicator" id="disturbance-rapid_pressure_rise">Unavailable</dd></div>
+                        <div><dt>Rapid Cooling</dt><dd class="status-indicator" id="disturbance-rapid_cooling">Unavailable</dd></div>
+                        <div><dt>Rapid Humidity Increase</dt><dd class="status-indicator" id="disturbance-rapid_humidity_rise">Unavailable</dd></div>
+                    </dl>
+                </article>
+
+                <dl class="overview-details">
+                    <div class="card">
+                        <dt>Atmospheric Analysis</dt>
+                        <dd><span class="status-indicator" id="disturbance-status" role="status">Unavailable</span></dd>
+                    </div>
+                    <div class="card">
+                        <dt>Source Observation</dt>
+                        <dd class="timestamp" id="disturbance-observation" data-unavailable>Unavailable</dd>
+                    </div>
+                    <div class="card"><dt>Pressure Basis</dt><dd id="disturbance-basis" data-unavailable>Unavailable</dd></div>
+                    <div class="card"><dt>Tide Compensation</dt><dd id="disturbance-tide" data-unavailable>Unavailable</dd></div>
+                </dl>
+
+                <p class="section-description risk-note">Simultaneous local changes may indicate an atmospheric disturbance. Determining the cause requires additional observations. “Possible outflow or frontal passage” is an experimental model classification that requires independent confirmation. This analysis does not provide official severe weather warnings.</p>
+            </section>
         </section>
 
         <section aria-labelledby="history-heading">

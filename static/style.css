@@ -352,7 +352,7 @@ main .weather-panel {
     overflow-wrap: anywhere;
 }
 
-.risk-metrics dd[data-unavailable] {
+.environmental-risks dd[data-unavailable] {
     color: var(--muted);
 }
 

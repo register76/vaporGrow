@@ -370,6 +370,21 @@ stale, and retained assessments are identified separately. Fog potential is
 estimated without wind or visibility measurements. Actual surface condensation
 also depends on surface temperature, which the sensor does not measure.
 
+Atmospheric Disturbances appears within Environmental Risks. It displays
+the experimental classification and disturbance indicators from the selected
+sensor's `atmospheric_dynamics` section, with the configured window, sample
+count, source observation time, pressure basis, and tide compensation state.
+Its short-window backend slopes are shown in hPa/hr, °F/hr, and relative
+humidity percentage points/hr. The current engine analyzes station pressure
+with tide compensation disabled. Unsuccessful analyses can still report
+window and sample metadata. Stale classifications, when supplied, are
+identified as past analysis, and a failed refresh labels the retained report.
+
+Simultaneous changes may indicate a local disturbance. Determining its
+cause requires additional observations. Possible outflow or frontal passage
+is an experimental model classification that requires independent
+confirmation. The dashboard does not provide official severe weather warnings.
+
 Historical temperature, humidity, and station pressure charts follow
 Environmental Risks, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
@@ -382,7 +397,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Atmospheric disturbance indicators
 - Saturation predictions
 - Atmospheric tide training progress
 - Environmental signal intelligence
