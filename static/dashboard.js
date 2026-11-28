@@ -80,7 +80,7 @@ async function refreshWeather() {
     }
 
     state.requestStatus = "loading";
-    state.error = null;
+    renderWeatherOverview();
 
     // A request from an earlier selection can still be running. Let it
     // finish before starting a fresh request for the same sensor.
@@ -100,6 +100,7 @@ async function refreshWeather() {
             state.report = report;
             state.retrievedAt = new Date().toISOString();
             state.requestStatus = "success";
+            state.error = null;
         }
     } catch (error) {
         if (state === weatherState) {
@@ -108,6 +109,9 @@ async function refreshWeather() {
         }
     } finally {
         weatherRequests.delete(sensorId);
+        if (state === weatherState) {
+            renderWeatherOverview();
+        }
     }
 }
 
@@ -115,6 +119,69 @@ function selectWeatherSensor(sensorId) {
     if (weatherState.sensorId !== sensorId) {
         weatherState = createWeatherState(sensorId);
         refreshWeather();
+    }
+    if (!sensorId) {
+        renderWeatherOverview();
+    }
+}
+
+function setStatus(id, label, tone = "neutral") {
+    const element = document.getElementById(id);
+    if (element.textContent !== label) {
+        element.textContent = label;
+    }
+    element.dataset.tone = tone;
+}
+
+function setAvailableText(id, text) {
+    const element = document.getElementById(id);
+    element.textContent = text ?? "Unavailable";
+    element.toggleAttribute("data-unavailable", text == null);
+}
+
+const overviewTimeFormat = new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "shortOffset"
+});
+
+function formatOverviewTime(milliseconds) {
+    const date = new Date(milliseconds);
+    return Number.isFinite(date.getTime()) ? overviewTimeFormat.format(date) : null;
+}
+
+const weatherPresentation = {
+    ok: ["Available", "good"],
+    partial: ["Partial", "warning"],
+    stale_data: ["Stale data", "warning"],
+    insufficient_data: ["Insufficient data", "warning"],
+    invalid_data: ["Invalid data", "error"],
+    unavailable: ["Unavailable"],
+    disabled: ["Disabled"],
+    not_evaluated: ["Not evaluated"],
+    error: ["Analysis failed", "error"]
+};
+
+function renderWeatherOverview() {
+    const { report, requestStatus, error } = weatherState;
+    const metadata = report?.metadata;
+    setAvailableText("analysis-time", formatOverviewTime(
+        metadata?.analysis_timestamp * 1000
+    ));
+
+    if (metadata) {
+        const [label, tone] = weatherPresentation[metadata.status];
+        const detail = error ? " · retained after failed refresh"
+            : requestStatus === "loading" ? " · refreshing" : "";
+        setStatus("weather-status", label + detail, error ? "warning" : tone);
+    } else if (requestStatus === "error") {
+        setStatus("weather-status", "Retrieval failed", "error");
+    } else {
+        setStatus("weather-status", requestStatus === "loading" ? "Loading…" : "Unavailable");
     }
 }
 
@@ -230,13 +297,40 @@ function updateSensorSelector(sensors) {
     }
 }
 
-function clearMetrics() {
-    ["temperature", "humidity", "pressure"].forEach(id => {
-        document.getElementById(id).textContent = "--";
+function renderObservation(latest) {
+    for (const [id, value] of [
+        ["temperature", latest?.temperature_f],
+        ["humidity", latest?.humidity],
+        ["pressure", latest?.pressure_hpa]
+    ]) {
+        setAvailableText(id, Number.isFinite(value) ? value.toFixed(1) : null);
+    }
+
+    setAvailableText("updated", formatOverviewTime(
+        typeof latest?.timestamp === "string" ? Date.parse(latest.timestamp) : NaN
+    ));
+
+    if (latest?.online === true) {
+        setStatus("status", "Online", "good");
+    } else if (latest?.online === false) {
+        setStatus("status", "Offline · latest reading may be stale", "warning");
+    } else {
+        setStatus("status", latest ? "Status unavailable" : "No sensor data");
+    }
+}
+
+function renderHistory(readings, hours, reportingInterval = 30) {
+    const gapThreshold = reportingInterval <= 30 ? 90000 : reportingInterval * 1500;
+
+    Object.values(charts).forEach(chart => {
+        chart.data.datasets.forEach(dataset => {
+            dataset.spanGaps = gapThreshold;
+        });
     });
 
-    document.getElementById("updated").textContent =
-        "Waiting for data...";
+    updateChart(charts.temperature, readings, "temperature_f", hours);
+    updateChart(charts.humidity, readings, "humidity", hours);
+    updateChart(charts.pressure, readings, "pressure_hpa", hours);
 }
 
 let refreshPending = false;
@@ -249,9 +343,10 @@ async function refreshDashboard() {
 
     refreshing = true;
 
-    const status = document.getElementById("status");
     const selector = document.getElementById("sensor");
     const hoursSelector = document.getElementById("hours");
+
+    let observationLoaded = false;
 
     try {
         const sensorResponse = await fetch("/api/sensors");
@@ -262,15 +357,22 @@ async function refreshDashboard() {
 
         const sensors = await sensorResponse.json();
 
+        const previousSensorId = selector.value;
         updateSensorSelector(sensors);
 
         const sensorId = selector.value;
         selectWeatherSensor(sensorId);
         const hours = Number(hoursSelector.value);
+        if (previousSensorId !== sensorId) {
+            renderHistory([], hours);
+        }
 
         const latest = sensors.find(
             s => s.sensor_id === sensorId
         );
+
+        renderObservation(latest);
+        observationLoaded = true;
 
         let readings = [];
 
@@ -295,75 +397,18 @@ async function refreshDashboard() {
             return;
         }
 
-        if (latest) {
-            document.getElementById("temperature").textContent =
-                latest.temperature_f.toFixed(1) + "°F";
-
-            document.getElementById("humidity").textContent =
-                latest.humidity.toFixed(1) + "%";
-
-            document.getElementById("pressure").textContent =
-                latest.pressure_hpa.toFixed(1);
-
-            status.textContent = latest.online
-                ? "● Online"
-                : "● Offline / Stale";
-
-            status.className = latest.online
-                ? "online"
-                : "offline";
-
-            document.getElementById("updated").textContent =
-                "Last reading: " +
-                new Date(latest.timestamp).toLocaleString();
-
-        } else {
-            clearMetrics();
-            status.textContent = "● No data";
-            status.className = "offline";
-        }
-
-        // Configure chart gap threshold for selected sensor
-        const reportingInterval =
-            latest?.reporting_interval_seconds ?? 30;
-
-        const gapThreshold =
-            reportingInterval <= 30
-            ? 90000
-            : reportingInterval * 1.5 * 1000;
-
-        Object.values(charts).forEach(chart => {
-            chart.data.datasets.forEach(dataset => {
-                dataset.spanGaps = gapThreshold;
-            });
-        });
-
-        updateChart(charts.temperature, readings,
-                    "temperature_f", hours);
-
-        updateChart(charts.humidity, readings,
-                    "humidity", hours);
-
-        updateChart(charts.pressure, readings,
-                    "pressure_hpa", hours);
+        renderHistory(readings, hours, latest?.reporting_interval_seconds ?? 30);
 
     } catch (error) {
-        clearMetrics();
+        if (!observationLoaded) {
+            renderObservation();
+            setStatus("status", "Sensor discovery unavailable", "error");
+            if (!weatherState.sensorId) {
+                renderWeatherOverview();
+            }
+        }
 
-        const hours = Number(hoursSelector.value);
-
-        updateChart(charts.temperature, [],
-                    "temperature_f", hours);
-
-        updateChart(charts.humidity, [],
-                    "humidity", hours);
-
-        updateChart(charts.pressure, [],
-                    "pressure_hpa", hours);
-
-        status.textContent = "● Server unavailable";
-        status.className = "offline";
-
+        renderHistory([], Number(hoursSelector.value));
         console.error(error);
 
     } finally {
@@ -378,6 +423,9 @@ async function refreshDashboard() {
 
 document.getElementById("sensor").addEventListener(
     "change", event => {
+        renderObservation();
+        setStatus("status", "Loading sensor…");
+        renderHistory([], Number(document.getElementById("hours").value));
         selectWeatherSensor(event.target.value);
         refreshDashboard();
     }

@@ -2,88 +2,96 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script defer src="/static/dashboard.js"></script>
 </head>
 <body>
-
-<header>
-    <h1>🌱 VaporGrow</h1>
-    <p>VAPORWARE LABS | v0.6-dev</p>
-</header>
-
-<main>
-    <div class="status-bar">
-
-        <div>
-            <label for="sensor">Sensor:</label>
-            <select id="sensor">
-                <option value="vg-001">VG-001</option>
-            <select>
+    <header class="app-header">
+        <div class="shell header-content">
+            <div>
+                <h1>VaporGrow</h1>
+                <p class="brand">VaporWare Labs</p>
+            </div>
+            <div class="header-controls">
+                <label for="sensor">Sensor</label>
+                <select id="sensor">
+                    <option value="">Discovering sensors…</option>
+                </select>
+                <span class="version">v0.6-dev</span>
+            </div>
         </div>
-        <span id="status">Connecting...</span>
-    </div>
+    </header>
 
-    <div class="metrics">
-        <div class="card">
-            <h2>Temperature</h2>
-            <div class="value" id="temperature">--</div>
-            <p>Degrees Fahrenheit</p>
-        </div>
+    <main class="shell">
+        <section aria-labelledby="overview-heading">
+            <h2 class="section-heading" id="overview-heading">Environmental Overview</h2>
+            <div class="metrics">
+                <div class="card measurement">
+                    <h3 class="measurement-label">Temperature</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="temperature">Unavailable</span> <span class="measurement-unit">°F</span></p>
+                </div>
+                <div class="card measurement">
+                    <h3 class="measurement-label">Relative Humidity</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="humidity">Unavailable</span> <span class="measurement-unit">%</span></p>
+                </div>
+                <div class="card measurement">
+                    <h3 class="measurement-label">Station Pressure</h3>
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                </div>
+            </div>
 
-        <div class="card">
-            <h2>Humidity</h2>
-            <div class="value" id="humidity">--</div>
-            <p>Relative Humidity</p>
-        </div>
+            <dl class="card overview-details">
+                <div>
+                    <dt>Sensor Status</dt>
+                    <dd><span class="status-indicator" id="status" role="status">Connecting…</span></dd>
+                </div>
+                <div>
+                    <dt>Weather Intelligence</dt>
+                    <dd><span class="status-indicator" id="weather-status" role="status">Waiting for sensor</span></dd>
+                </div>
+                <div>
+                    <dt>Last Observation</dt>
+                    <dd class="timestamp" data-unavailable id="updated">Unavailable</dd>
+                </div>
+                <div>
+                    <dt>Last Analysis</dt>
+                    <dd class="timestamp" data-unavailable id="analysis-time">Unavailable</dd>
+                </div>
+            </dl>
+        </section>
 
-        <div class="card">
-            <h2>Pressure</h2>
-            <div class="value" id="pressure">--</div>
-            <p>hPa</p>
-        </div>
-    </div>
+        <section aria-labelledby="history-heading">
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="history-heading">Historical Telemetry</h2>
+                <div class="history-controls">
+                    <label for="hours">History range</label>
+                    <select id="hours">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>24 Hours</option>
+                        <option value="168">7 Days</option>
+                    </select>
+                </div>
+            </div>
 
-    <div class="controls">
-        <label for="hours">History:</label>
-        <select id="hours">
-            <option value="1">1 Hour</option>
-            <option value="6">6 Hours</option>
-            <option value="24" selected>24 Hours</option>
-            <option value="168">7 Days</option>
-        </select>
-    </div>
+            <div class="card chart-card">
+                <h3>Temperature History</h3>
+                <div class="chart"><canvas id="temperatureChart"></canvas></div>
+            </div>
+            <div class="card chart-card">
+                <h3>Relative Humidity History</h3>
+                <div class="chart"><canvas id="humidityChart"></canvas></div>
+            </div>
+            <div class="card chart-card">
+                <h3>Station Pressure History</h3>
+                <div class="chart"><canvas id="pressureChart"></canvas></div>
+            </div>
+        </section>
+    </main>
 
-    <div class="card chart-card">
-        <h2>Temperature History</h2>
-        <div class="chart">
-            <canvas id="temperatureChart"></canvas>
-        </div>
-    </div>
-
-    <div class="card chart-card">
-        <h2>Humidity History</h2>
-        <div class="chart">
-            <canvas id="humidityChart"></canvas>
-        </div>
-    </div>
-
-    <div class="card chart-card">
-        <h2>Pressure History</h2>
-        <div class="chart">
-            <canvas id="pressureChart"></canvas>
-        </div>
-    </div>
-
-    <footer>
-        <p id="updated">Waiting for data...</p>
-        <p>VaporWare for Everyone | VW4E</p>
-    </footer>
-</main>
-
-<script src="/static/dashboard.js"></script>
+    <footer>VaporWare Labs | VW4E</footer>
 </body>
 </html>
