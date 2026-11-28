@@ -592,11 +592,11 @@ test("pressure and forecast render backend values and distinguish their tendenci
         observation_timestamp: observation,
         trend_pressure_basis: "station_pressure",
         windows: {
-            "1h": { data_valid: true, slope_hpa_hr: 0, tendency: "steady" },
-            "3h": { data_valid: true, slope_hpa_hr: -0.12, tendency: "steady" },
-            "6h": { data_valid: false, slope_hpa_hr: -0.31, tendency: "falling" },
-            "12h": { data_valid: true, slope_hpa_hr: -0.42, tendency: "falling" },
-            "24h": { data_valid: true, slope_hpa_hr: 0.3, tendency: "rising" }
+            "1h": { status: "ok", data_valid: true, slope_hpa_hr: 0, tendency: "steady" },
+            "3h": { status: "ok", data_valid: true, slope_hpa_hr: -0.12, tendency: "steady" },
+            "6h": { status: "insufficient_data", data_valid: false, slope_hpa_hr: -0.31, tendency: "falling" },
+            "12h": { status: "ok", data_valid: true, slope_hpa_hr: -0.42, tendency: "falling" },
+            "24h": { status: "ok", data_valid: true, slope_hpa_hr: 0.3, tendency: "rising" }
         }
     });
     body.forecast = {
@@ -616,11 +616,12 @@ test("pressure and forecast render backend values and distinguish their tendenci
     for (const [id, expected] of Object.entries({
         "sea-level-pressure": "1019.2",
         "pressure-elevation": "0 m",
-        "pressure-tendency": "Steady",
+        "pressure-tendency": "→ Steady",
         "pressure-rate": "-0.12 hPa/hr",
         "pressure-1h-rate": "0.00",
         "pressure-6h-rate": "Unavailable",
         "pressure-6h-tendency": "Unavailable",
+        "pressure-6h-status": "Insufficient history",
         "pressure-12h-tendency": "↓ Falling",
         "pressure-24h-rate": "+0.30",
         "pressure-analysis-status": "Partial",
@@ -679,4 +680,109 @@ test("pressure and forecast label stale and retained data, then clear on sensor 
     await settle();
     assert.equal(app.element("forecast-status").textContent, "Insufficient data");
     assert.equal(app.element("forecast-generated").textContent, "Unavailable");
+});
+
+test("pressure rows preserve backend classifications and report individual validity", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = report(sensorA);
+    const windows = {
+        "1h": { status: "ok", data_valid: true, slope_hpa_hr: 0.73, tendency: "rapidly_rising" },
+        "3h": { status: "ok", data_valid: true, slope_hpa_hr: -0.52, tendency: "rapidly_falling" },
+        "6h": { status: "stale_data", data_valid: true, slope_hpa_hr: -0.31, tendency: "falling" },
+        "12h": { status: "invalid_data", data_valid: false, slope_hpa_hr: -0.3 },
+        "24h": { status: "ok", data_valid: true, slope_hpa_hr: "0.25", tendency: "unknown" }
+    };
+    body.pressure_intelligence = section("partial", {
+        sea_level_pressure_hpa: Infinity, elevation_m: null, windows
+    });
+    app.requests[0].respond(body);
+    await settle();
+
+    assert.equal(app.element("pressure-analysis-status").textContent, "Partial");
+    assert.equal(app.element("forecast-status").textContent, "Insufficient data");
+    assert.equal(app.element("sea-level-pressure").textContent, "Unavailable");
+    assert.equal(app.element("pressure-elevation").textContent, "Unavailable");
+    assert.equal(app.element("pressure-tendency").textContent, "↓↓ Rapidly falling");
+    assert.ok(app.element("pressure-tendency").attributes.has("data-rapid"));
+    assert.equal(app.element("pressure-1h-tendency").textContent, "↑↑ Rapidly rising");
+    assert.ok(app.element("pressure-1h-tendency").attributes.has("data-rapid"));
+    assert.equal(app.element("pressure-6h-rate").textContent, "Unavailable");
+    assert.equal(app.element("pressure-6h-status").textContent, "Stale data");
+    assert.equal(app.element("pressure-12h-status").textContent, "Invalid data");
+    assert.equal(app.element("pressure-24h-rate").textContent, "Unavailable");
+    assert.equal(app.element("pressure-24h-tendency").textContent, "Unavailable");
+});
+
+test("forecast renders literal backend text and keeps cached timestamps across retrievals", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(app.element("forecast-status").textContent, "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(app.element("forecast-status").textContent, "Unavailable · retrieval failed");
+
+    const body = report(sensorA);
+    const forecast = "<strong>Local outlook</strong>";
+    body.forecast = section("ok", {
+        forecast, forecast_timestamp: analysis, observation_timestamp: observation
+    });
+    const refresh = app.intervals.get(60000);
+    refresh();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(app.element("forecast-description").textContent, forecast);
+    assert.equal(app.element("forecast-description").innerHTML, undefined);
+    assert.equal(app.element("forecast-tide").textContent, "Unavailable");
+    const generated = app.element("forecast-generated").textContent;
+    assert.notEqual(generated, "Unavailable");
+
+    refresh();
+    app.requests[2].respond(structuredClone(body));
+    await settle();
+    assert.equal(app.element("forecast-generated").textContent, generated);
+    assert.equal(app.requests.length, 3);
+});
+
+test("pressure and forecast rendering errors do not block other panels", async t => {
+    for (const [broken, surviving, expected] of [
+        ["sea-level-pressure", "forecast-description", "Fair weather"],
+        ["forecast-description", "sea-level-pressure", "1019.2"]
+    ]) {
+        await t.test(broken, async () => {
+            const app = loadDashboard();
+            await settle();
+            Object.defineProperty(app.element(broken), "textContent", {
+                set() { throw new Error("Simulated rendering failure"); }
+            });
+            const body = report(sensorA);
+            body.pressure_intelligence = section("ok", { sea_level_pressure_hpa: 1019.2 });
+            body.forecast = section("ok", { forecast: "Fair weather" });
+            body.thermodynamics = section("ok", { dew_point_f: 50 });
+            app.requests[0].respond(body);
+            await settle();
+            assert.equal(app.element(surviving).textContent, expected);
+            assert.equal(app.element("dew-point").textContent, "50.0");
+            assert.equal(app.element("weather-status").textContent, "Partial");
+        });
+    }
+});
+
+test("out-of-order weather responses never publish previous pressure or forecast values", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.change("sensor", sensorB);
+    const newer = report(sensorB);
+    newer.pressure_intelligence = section("ok", { sea_level_pressure_hpa: 1012 });
+    newer.forecast = section("ok", { forecast: "New sensor outlook" });
+    app.requests[1].respond(newer);
+    await settle();
+
+    const older = report(sensorA);
+    older.pressure_intelligence = section("ok", { sea_level_pressure_hpa: 1020 });
+    older.forecast = section("ok", { forecast: "Previous sensor outlook" });
+    app.requests[0].respond(older);
+    await settle();
+    assert.equal(app.element("sea-level-pressure").textContent, "1012.0");
+    assert.equal(app.element("forecast-description").textContent, "New sensor outlook");
 });

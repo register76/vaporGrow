@@ -351,12 +351,14 @@ after a failed refresh.
 Pressure Intelligence displays the calculated sea-level pressure, sensor
 elevation, and backend pressure trends for the 1-, 3-, 6-, 12-, and 24-hour
 windows. Historical tendencies and rates use measured station pressure.
-Invalid trend windows show unavailable values.
+Each unavailable trend window shows its own status. Rapid changes are
+identified by text, arrows, and amber emphasis.
 
 Experimental Weather Forecast displays the backend's Zambretti outlook,
 forecast-specific and general pressure tendencies, input pressure and trend
 details, and tide compensation state. The forecast shows source observation
-and generation times separately. Both panels show their own analysis
+and generation times separately. Forecast and general tendencies can differ
+because their models use different thresholds. Both panels show their own analysis
 status and indicate when results are retained after a failed refresh.
 
 Historical temperature, humidity, and station pressure charts follow

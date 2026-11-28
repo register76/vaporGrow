@@ -312,3 +312,21 @@ main .weather-panel {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+.pressure-window-status {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+#pressure-tendency:not([data-unavailable], [data-rapid]) {
+    color: var(--text);
+}
+
+.weather-panel [data-rapid] {
+    color: var(--warning);
+}
+
+.forecast-card {
+    overflow-wrap: anywhere;
+}

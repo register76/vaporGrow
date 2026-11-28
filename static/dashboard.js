@@ -194,13 +194,14 @@ const thermodynamicMeasurements = [
 ];
 
 function renderWeather() {
-    renderWeatherOverview();
-    try {
-        renderThermodynamics();
-        renderPressureIntelligence();
-        renderForecast();
-    } catch (error) {
-        console.error(error);
+    for (const render of [
+        renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast
+    ]) {
+        try {
+            render();
+        } catch (error) {
+            console.error(error);
+        }
     }
 }
 
@@ -247,18 +248,18 @@ function renderThermodynamics() {
 const pressureWindows = ["1h", "3h", "6h", "12h", "24h"];
 
 const pressureTendencies = new Map([
+    ["rapidly_rising", ["Rapidly rising", "↑↑", true]],
     ["rising", ["Rising", "↑"]],
     ["steady", ["Steady", "→"]],
-    ["falling", ["Falling", "↓"]]
+    ["falling", ["Falling", "↓"]],
+    ["rapidly_falling", ["Rapidly falling", "↓↓", true]]
 ]);
 
-function formatPressureTendency(tendency, showArrow = false) {
+function renderPressureTendency(id, tendency, showArrow = false) {
     const presentation = pressureTendencies.get(tendency);
-    if (!presentation) {
-        return null;
-    }
-    const [label, arrow] = presentation;
-    return showArrow ? `${arrow} ${label}` : label;
+    const [label, arrow, rapid] = presentation ?? [];
+    setAvailableText(id, showArrow && arrow ? `${arrow} ${label}` : label);
+    document.getElementById(id).toggleAttribute("data-rapid", rapid === true);
 }
 
 function formatPressureBasis(basis) {
@@ -274,6 +275,16 @@ function formatPressureRate(value, suffix = "") {
     return value > 0 && rate !== null ? "+" + rate : rate;
 }
 
+const pressureWindowStatuses = new Map([
+    ["insufficient_data", "Insufficient history"],
+    ["insufficient_coverage", "Insufficient coverage"],
+    ["stale_data", "Stale data"],
+    ["invalid_data", "Invalid data"],
+    ["future_timestamp", "Future timestamp"],
+    ["duplicate_timestamp", "Duplicate timestamp"],
+    ["data_gap", "Data gap"]
+]);
+
 function renderPressureIntelligence() {
     const section = weatherState.report?.pressure_intelligence;
     const data = usableWeatherData(section);
@@ -286,12 +297,15 @@ function renderPressureIntelligence() {
 
     for (const key of pressureWindows) {
         const window = data?.windows?.[key];
-        const trend = window?.data_valid === true ? window : null;
+        const trend = window?.status === "ok" && window.data_valid === true ? window : null;
+        const status = trend ? "" : pressureWindowStatuses.get(window?.status) ?? "";
         setAvailableText(`pressure-${key}-rate`, formatPressureRate(trend?.slope_hpa_hr));
-        setAvailableText(`pressure-${key}-tendency`, formatPressureTendency(trend?.tendency, true));
+        renderPressureTendency(`pressure-${key}-tendency`, trend?.tendency, true);
+        document.getElementById(`pressure-${key}-status`).textContent = status;
         if (key === "3h") {
             setAvailableText("pressure-rate", formatPressureRate(trend?.slope_hpa_hr, " hPa/hr"));
-            setAvailableText("pressure-tendency", formatPressureTendency(trend?.tendency));
+            renderPressureTendency("pressure-tendency", trend?.tendency, true);
+            document.getElementById("pressure-3h-summary-status").textContent = trend ? "" : status;
         }
     }
 
@@ -310,8 +324,8 @@ function renderForecast() {
     setAvailableText("forecast-code", reportText(data?.forecast_code));
     setAvailableText("forecast-pressure", formatNumber(data?.sea_level_pressure_hpa, 1, " hPa"));
     setAvailableText("forecast-slope", formatPressureRate(data?.pressure_slope_hpa_hr, " hPa/hr"));
-    setAvailableText("forecast-tendency", formatPressureTendency(data?.forecast_tendency));
-    setAvailableText("forecast-pressure-tendency", formatPressureTendency(data?.pressure_tendency));
+    renderPressureTendency("forecast-tendency", data?.forecast_tendency);
+    renderPressureTendency("forecast-pressure-tendency", data?.pressure_tendency);
     const hours = data?.pressure_window_hours;
     setAvailableText("forecast-window", Number.isFinite(hours)
         ? `${hours} ${hours === 1 ? "hour" : "hours"}` : null);

@@ -118,11 +118,13 @@
                         <h4 class="measurement-label">Sea-Level Pressure</h4>
                         <p class="measurement-reading"><span class="measurement-value" data-unavailable id="sea-level-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
                         <p class="measurement-description">Sensor elevation · <span id="pressure-elevation">Unavailable</span></p>
+                        <p class="measurement-description">Calculated by adjusting measured station pressure for elevation using the atmospheric model.</p>
                     </div>
                     <div class="card measurement">
                         <h4 class="measurement-label">3-Hour Tendency</h4>
                         <p class="measurement-reading"><span class="measurement-value" data-unavailable id="pressure-tendency">Unavailable</span></p>
                         <p class="measurement-description" id="pressure-rate">Unavailable</p>
+                        <p class="measurement-description" id="pressure-3h-summary-status"></p>
                     </div>
                 </div>
 
@@ -140,27 +142,42 @@
                             <tr>
                                 <th scope="row">1 Hour</th>
                                 <td id="pressure-1h-rate" data-unavailable>Unavailable</td>
-                                <td id="pressure-1h-tendency" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-1h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-1h-status"></span>
+                                </td>
                             </tr>
                             <tr>
                                 <th scope="row">3 Hours</th>
                                 <td id="pressure-3h-rate" data-unavailable>Unavailable</td>
-                                <td id="pressure-3h-tendency" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-3h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-3h-status"></span>
+                                </td>
                             </tr>
                             <tr>
                                 <th scope="row">6 Hours</th>
                                 <td id="pressure-6h-rate" data-unavailable>Unavailable</td>
-                                <td id="pressure-6h-tendency" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-6h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-6h-status"></span>
+                                </td>
                             </tr>
                             <tr>
                                 <th scope="row">12 Hours</th>
                                 <td id="pressure-12h-rate" data-unavailable>Unavailable</td>
-                                <td id="pressure-12h-tendency" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-12h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-12h-status"></span>
+                                </td>
                             </tr>
                             <tr>
                                 <th scope="row">24 Hours</th>
                                 <td id="pressure-24h-rate" data-unavailable>Unavailable</td>
-                                <td id="pressure-24h-tendency" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-24h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-24h-status"></span>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -234,7 +251,8 @@
                             <dd id="forecast-generated" data-unavailable class="timestamp">Unavailable</dd>
                         </div>
                     </dl>
-                    <p class="section-description forecast-note">Experimental local weather estimate. Not an official meteorological forecast.</p>
+                    <p class="section-description forecast-note">Forecast and general pressure tendencies can differ because their models use different thresholds.</p>
+                    <p class="section-description">Experimental local weather estimate based on atmospheric pressure, pressure tendency, and season. Not an official meteorological forecast.</p>
                 </div>
             </section>
         </section>
