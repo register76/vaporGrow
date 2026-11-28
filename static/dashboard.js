@@ -196,7 +196,8 @@ const thermodynamicMeasurements = [
 function renderWeather() {
     for (const render of [
         renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
-        renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation
+        renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation,
+        renderAtmosphericDisturbances
     ]) {
         try {
             render();
@@ -272,8 +273,12 @@ function formatNumber(value, precision, suffix = "") {
 }
 
 function formatPressureRate(value, suffix = "") {
-    const rate = formatNumber(value, 2, suffix);
-    return value > 0 && rate !== null ? "+" + rate : rate;
+    return formatSignedRate(value, 2, suffix);
+}
+
+function formatSignedRate(value, precision, suffix = "") {
+    const rate = formatNumber(value, precision, suffix);
+    return rate !== null && value > 0 ? "+" + rate : rate;
 }
 
 const pressureWindowStatuses = new Map([
@@ -398,6 +403,83 @@ function renderRiskStatus() {
     renderAnalysisStatus("risk-status", section, detail);
     setAvailableText("risk-observation",
         formatObservationTime(data?.observation_timestamp));
+}
+
+const disturbanceClassifications = new Map([
+    ["no_rapid_change", ["No rapid atmospheric change detected", "good"]],
+    ["rapid_pressure_decline", ["Rapid atmospheric pressure decline", "warning"]],
+    ["rapid_environmental_change", ["Rapid environmental change detected", "warning"]],
+    ["possible_outflow_or_front", ["Possible outflow or frontal passage", "warning"]]
+]);
+
+const disturbanceIndicators = new Set([
+    "rapid_pressure_fall", "rapid_pressure_rise", "rapid_cooling", "rapid_humidity_rise"
+]);
+
+function formatDisturbanceWindow(hours) {
+    if (!Number.isFinite(hours) || hours <= 0) {
+        return null;
+    }
+    if (hours < 1) {
+        const minutes = Number((hours * 60).toPrecision(6));
+        return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+    }
+    return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
+
+function renderAtmosphericDisturbances() {
+    const section = weatherState.report?.atmospheric_dynamics;
+    // An unsuccessful analysis can still provide window and observation metadata.
+    const data = section?.data;
+    const valid = usableWeatherData(section)?.data_valid === true;
+    const analysis = valid && isWeatherObject(data.analysis) ? data.analysis : null;
+    const stale = section?.status === "stale_data";
+    const [classification, tone] = disturbanceClassifications.get(
+        valid ? data.classification : null
+    ) ?? [];
+
+    setStatus("disturbance-classification",
+        classification ? (stale ? `Past analysis · ${classification}` : classification)
+            : "Unavailable",
+        stale ? "neutral" : tone);
+    setAvailableText("disturbance-pressure-rate", formatPressureRate(analysis?.pressure_slope_hpa_hr));
+    setAvailableText("disturbance-temperature-rate", formatSignedRate(analysis?.temperature_slope_f_hr, 1));
+    setAvailableText("disturbance-humidity-rate", formatSignedRate(analysis?.humidity_slope_pct_hr, 1));
+    setAvailableText("disturbance-window", formatDisturbanceWindow(data?.window_hours));
+    const samples = data?.sample_count;
+    setAvailableText("disturbance-samples", Number.isSafeInteger(samples) && samples >= 0 ? samples : null);
+
+    // A partial result does not establish that the indicator list is complete.
+    const indicators = valid && Array.isArray(data.indicators) &&
+        data.indicators.every(indicator => disturbanceIndicators.has(indicator))
+        ? data.indicators : null;
+    for (const indicator of disturbanceIndicators) {
+        const id = `disturbance-${indicator}`;
+        if (indicators?.includes(indicator)) {
+            setStatus(id, stale ? "Previously detected" : "Detected", stale ? "neutral" : "warning");
+        } else if (indicators && section.status !== "partial") {
+            setStatus(id, stale ? "Previously not detected" : "Not detected");
+        } else {
+            setStatus(id, "Unavailable");
+        }
+    }
+
+    const basis = data?.pressure_basis;
+    setAvailableText("disturbance-basis", basis === "sea_level_pressure"
+        ? "Calculated sea-level pressure" : formatPressureBasis(basis));
+    const tide = data?.tide_compensation_applied;
+    setAvailableText("disturbance-tide", typeof tide === "boolean"
+        ? (tide ? "Applied" : "Not applied") : null);
+    setAvailableText("disturbance-observation", formatObservationTime(data?.observation_timestamp));
+
+    let detail = "";
+    if (stale) {
+        detail = valid ? " · past analysis" : " · no valid analysis available";
+    } else if (section?.status === "ok" && !valid) {
+        renderAnalysisStatus("disturbance-status", { status: "unavailable" });
+        return;
+    }
+    renderAnalysisStatus("disturbance-status", section, detail);
 }
 
 function createChart(id, label, color) {

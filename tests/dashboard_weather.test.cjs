@@ -970,3 +970,241 @@ test("risk rendering failures are isolated from neighboring cards and telemetry"
     assert.equal(app.element("temperature").textContent, "60.0");
     assert.equal(app.charts.length, 3);
 });
+
+const disturbanceKeys = [
+    "rapid_pressure_fall", "rapid_pressure_rise", "rapid_cooling", "rapid_humidity_rise"
+];
+
+function disturbanceReport(sensorId, status = "ok", overrides = {}) {
+    const body = riskReport(sensorId);
+    body.atmospheric_dynamics = {
+        ...section(status, {
+            analysis_timestamp: analysis,
+            observation_timestamp: observation - 300,
+            observation_age_seconds: 360,
+            window_hours: 0.5,
+            sample_count: 7,
+            source_status: "ok",
+            data_valid: true,
+            pressure_basis: "station_pressure",
+            classification: "no_rapid_change",
+            indicators: [],
+            analysis: {
+                pressure_slope_hpa_hr: -0.42,
+                temperature_slope_f_hr: 0,
+                humidity_slope_pct_hr: 1.24
+            },
+            tide_compensation_applied: false,
+            ...overrides
+        }),
+        experimental: true
+    };
+    return body;
+}
+
+test("disturbance classifications and indicators come from the section, independently of the rates", async () => {
+    const cases = [
+        ["no_rapid_change", "No rapid atmospheric change detected", "good", []],
+        ["rapid_pressure_decline", "Rapid atmospheric pressure decline", "warning", [disturbanceKeys[0]]],
+        ["rapid_environmental_change", "Rapid environmental change detected", "warning", [disturbanceKeys[2]]],
+        ["possible_outflow_or_front", "Possible outflow or frontal passage", "warning", disturbanceKeys.slice(1)]
+    ];
+    const app = loadDashboard();
+    await settle();
+    for (const [index, [classification, label, tone, indicators]] of cases.entries()) {
+        if (index) app.intervals.get(60000)();
+        app.requests[index].respond(disturbanceReport(sensorA, "ok", { classification, indicators }));
+        await settle();
+        assert.equal(app.element("weather-status").textContent, "Partial");
+        assert.equal(app.element("disturbance-status").textContent, "Available");
+        assert.equal(app.element("disturbance-classification").textContent, label);
+        assert.equal(app.element("disturbance-classification").dataset.tone, tone);
+        assert.equal(app.element("disturbance-pressure-rate").textContent, "-0.42");
+        assert.equal(app.element("disturbance-temperature-rate").textContent, "0.0");
+        assert.equal(app.element("disturbance-humidity-rate").textContent, "+1.2");
+        assert.equal(app.element("disturbance-window").textContent, "30 minutes");
+        assert.equal(app.element("disturbance-samples").textContent, 7);
+        assert.equal(app.element("disturbance-basis").textContent, "Station pressure");
+        assert.equal(app.element("disturbance-tide").textContent, "Not applied");
+        for (const key of disturbanceKeys) {
+            const detected = indicators.includes(key);
+            assert.equal(app.element("disturbance-" + key).textContent, detected ? "Detected" : "Not detected");
+            assert.equal(app.element("disturbance-" + key).dataset.tone, detected ? "warning" : "neutral");
+        }
+    }
+});
+
+test("partial disturbance results preserve valid fields and reject malformed values", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(disturbanceReport(sensorA, "partial", {
+        classification: "<img src=x>",
+        analysis: {
+            pressure_slope_hpa_hr: 0, temperature_slope_f_hr: Infinity, humidity_slope_pct_hr: "0"
+        },
+        indicators: ["rapid_cooling"],
+        window_hours: 0.625,
+        sample_count: 0,
+        pressure_basis: "sea_level_pressure",
+        tide_compensation_applied: true
+    }));
+    await settle();
+    assert.equal(app.element("disturbance-status").textContent, "Partial");
+    assert.equal(app.element("disturbance-classification").dataset.tone, "neutral");
+    assert.equal(app.element("disturbance-classification").textContent, "Unavailable");
+    assert.equal(app.element("disturbance-pressure-rate").textContent, "0.00");
+    assert.equal(app.element("disturbance-temperature-rate").textContent, "Unavailable");
+    assert.equal(app.element("disturbance-humidity-rate").textContent, "Unavailable");
+    assert.equal(app.element("disturbance-window").textContent, "37.5 minutes");
+    assert.equal(app.element("disturbance-samples").textContent, 0);
+    assert.equal(app.element("disturbance-basis").textContent, "Calculated sea-level pressure");
+    assert.equal(app.element("disturbance-tide").textContent, "Applied");
+    assert.equal(app.element("disturbance-rapid_cooling").textContent, "Detected");
+    assert.equal(app.element("disturbance-rapid_pressure_rise").textContent, "Unavailable");
+
+    app.intervals.get(60000)();
+    app.requests[1].respond(disturbanceReport(sensorA, "ok", {
+        classification: null,
+        analysis: { temperature_slope_f_hr: -7.25, humidity_slope_pct_hr: 0 },
+        indicators: ["rapid_cooling", { name: "rapid_pressure_rise" }],
+        window_hours: NaN, sample_count: -1, pressure_basis: [], tide_compensation_applied: "false",
+        observation_timestamp: null
+    }));
+    await settle();
+    assert.equal(app.element("disturbance-temperature-rate").textContent, "-7.3");
+    assert.equal(app.element("disturbance-humidity-rate").textContent, "0.0");
+    for (const field of ["classification", "pressure-rate", "window", "samples", "basis", "tide",
+        "observation", ...disturbanceKeys]) {
+        assert.equal(app.element("disturbance-" + field).textContent, "Unavailable", field);
+    }
+});
+
+test("disturbance status covers the section lifecycle and gates invalid assessments", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(app.element("disturbance-status").textContent, "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(app.element("disturbance-status").textContent, "Unavailable · retrieval failed");
+
+    const cases = {
+        not_evaluated: "Not evaluated", ok: "Available", partial: "Partial",
+        insufficient_data: "Insufficient data", invalid_data: "Invalid data",
+        stale_data: "Stale data · no valid analysis available", unavailable: "Unavailable",
+        disabled: "Disabled", error: "Analysis failed"
+    };
+    for (const [index, [status, label]] of Object.entries(cases).entries()) {
+        const valid = ["ok", "partial"].includes(status);
+        app.intervals.get(60000)();
+        const body = disturbanceReport(sensorA, status, { data_valid: valid });
+        if (status === "stale_data") body.atmospheric_dynamics.data = null;
+        app.requests[index + 1].respond(body);
+        await settle();
+        assert.equal(app.element("disturbance-status").textContent, label, status);
+        assert.equal(app.element("disturbance-pressure-rate").textContent, valid ? "-0.42" : "Unavailable", status);
+        assert.equal(app.element("disturbance-rapid_pressure_fall").textContent,
+            status === "ok" ? "Not detected" : "Unavailable", status);
+    }
+
+    for (const [index, data_valid] of [false, null, undefined, "true"].entries()) {
+        app.intervals.get(60000)();
+        app.requests[10 + index].respond(disturbanceReport(sensorA, "ok", { data_valid }));
+        await settle();
+        assert.equal(app.element("disturbance-status").textContent, "Unavailable");
+        assert.equal(app.element("disturbance-classification").textContent, "Unavailable");
+        assert.equal(app.element("disturbance-samples").textContent, 7);
+    }
+});
+
+test("disturbance provenance survives cached and failed refreshes while stale results read as past", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = disturbanceReport(sensorA, "stale_data", {
+        classification: "rapid_pressure_decline",
+        indicators: ["rapid_pressure_fall"]
+    });
+    const expectedTime = new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric",
+        minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    }).format((observation - 300) * 1000);
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("disturbance-observation").textContent, expectedTime);
+    assert.equal(app.element("disturbance-classification").textContent, "Past analysis · Rapid atmospheric pressure decline");
+    assert.equal(app.element("disturbance-classification").dataset.tone, "neutral");
+    assert.equal(app.element("disturbance-rapid_pressure_fall").textContent, "Previously detected");
+
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(app.element("disturbance-observation").textContent, expectedTime);
+    app.intervals.get(60000)();
+    app.requests[2].fail();
+    await settle();
+    assert.equal(app.element("disturbance-status").textContent,
+        "Stale data · past analysis · retained report after failed refresh");
+    assert.equal(app.element("disturbance-observation").textContent, expectedTime);
+    assert.equal(app.element("disturbance-pressure-rate").textContent, "-0.42");
+});
+
+test("a failed disturbance refresh retains the last available assessment", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(disturbanceReport(sensorA));
+    await settle();
+    const sourceTime = app.element("disturbance-observation").textContent;
+    app.intervals.get(60000)();
+    assert.equal(app.element("disturbance-status").textContent, "Available · refreshing");
+    app.requests[1].fail();
+    await settle();
+    assert.equal(app.element("disturbance-status").textContent,
+        "Available · retained report after failed refresh");
+    assert.equal(app.element("disturbance-classification").textContent,
+        "No rapid atmospheric change detected");
+    assert.equal(app.element("disturbance-observation").textContent, sourceTime);
+});
+
+test("disturbance values clear on selection and ignore late responses for a previous sensor", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(disturbanceReport(sensorA));
+    await settle();
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(app.element("disturbance-status").textContent, "Loading…");
+    for (const field of ["classification", "pressure-rate", "observation", ...disturbanceKeys]) {
+        assert.equal(app.element("disturbance-" + field).textContent, "Unavailable", field);
+    }
+    app.requests[2].respond(disturbanceReport(sensorB, "ok", {
+        classification: "rapid_pressure_decline", indicators: ["rapid_pressure_fall"]
+    }));
+    await settle();
+    app.requests[1].respond(disturbanceReport(sensorA));
+    await settle();
+    assert.equal(app.requests.length, 3);
+    assert.equal(app.element("disturbance-classification").textContent, "Rapid atmospheric pressure decline");
+    assert.equal(app.element("disturbance-rapid_pressure_fall").textContent, "Detected");
+});
+
+test("a disturbance rendering exception leaves neighboring sections and charts functional", async () => {
+    const app = loadDashboard();
+    await settle();
+    Object.defineProperty(app.element("disturbance-classification"), "textContent", {
+        set() { throw new Error("disturbance rendering failed"); }
+    });
+    const body = disturbanceReport(sensorA);
+    body.thermodynamics = section("ok", { dew_point_f: 38 });
+    body.pressure_intelligence = section("ok", { sea_level_pressure_hpa: 1010 });
+    body.forecast = section("ok", { forecast: "Fair" });
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("fog-risk").textContent, "High");
+    assert.equal(app.element("dew-point").textContent, "38.0");
+    assert.equal(app.element("sea-level-pressure").textContent, "1010.0");
+    assert.equal(app.element("forecast-description").textContent, "Fair");
+    assert.equal(app.element("temperature").textContent, "60.0");
+    app.change("hours", "6");
+    await settle();
+    assert.match(app.history.at(-1), /hours=6/);
+    assert.equal(app.charts.length, 3);
+});
