@@ -330,3 +330,34 @@ main .weather-panel {
 .forecast-card {
     overflow-wrap: anywhere;
 }
+
+.risk-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.risk-classification {
+    margin: 4px 0 0;
+    font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+}
+
+.risk-classification[data-tone="elevated"] {
+    color: #fbb66e;
+}
+
+.risk-note {
+    margin-top: 14px;
+}
+
+.environmental-risks {
+    overflow-wrap: anywhere;
+}
+
+.risk-metrics dd[data-unavailable] {
+    color: var(--muted);
+}
+
+@media (max-width: 600px) {
+    .risk-metrics {
+        grid-template-columns: 1fr;
+    }
+}

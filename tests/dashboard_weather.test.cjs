@@ -786,3 +786,187 @@ test("out-of-order weather responses never publish previous pressure or forecast
     assert.equal(app.element("sea-level-pressure").textContent, "1012.0");
     assert.equal(app.element("forecast-description").textContent, "New sensor outlook");
 });
+
+function riskReport(sensorId, status = "ok", overrides = {}) {
+    const body = report(sensorId);
+    body.environmental_risks = {
+        ...section(status, {
+            observation_timestamp: observation - 600,
+            assessment_basis: "current_observation",
+            fog: { risk: "high", dew_point_f: -4.5, spread_f: 1.2 },
+            condensation: { risk: "elevated", relative_humidity: 92.6,
+                dew_point_spread_c: 1.25, near_saturation_alert: false },
+            ...overrides
+        }),
+        experimental: true
+    };
+    return body;
+}
+
+test("risk cards label every backend classification with its severity", async () => {
+    const cases = [
+        ["low", "Low", "good", "low", "Low", "good"],
+        ["elevated", "Elevated", "elevated", "moderate", "Moderate", "warning"],
+        ["high", "High", "error", "elevated", "Elevated", "elevated"],
+        ["near_saturation", "Near saturation", "error", "high", "High", "error"]
+    ];
+    const app = loadDashboard();
+    await settle();
+    for (const [index, [fog, fogLabel, fogTone, condensation, label, tone]] of cases.entries()) {
+        if (index) app.intervals.get(60000)();
+        app.requests[index].respond(riskReport(sensorA, "ok", {
+            fog: { risk: fog },
+            condensation: { risk: condensation }
+        }));
+        await settle();
+        assert.equal(app.element("fog-risk").textContent, fogLabel);
+        assert.equal(app.element("fog-risk").dataset.tone, fogTone);
+        assert.equal(app.element("condensation-risk").textContent, label);
+        assert.equal(app.element("condensation-risk").dataset.tone, tone);
+        assert.equal(app.element("near-saturation").textContent, "Unavailable");
+    }
+});
+
+test("risk measurements and cached observation provenance come from the assessment", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = riskReport(sensorA);
+    app.requests[0].respond(body);
+    await settle();
+    const expectedTime = new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric",
+        minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    }).format((observation - 600) * 1000);
+    assert.equal(app.element("weather-status").textContent, "Partial");
+    assert.equal(app.element("risk-status").textContent, "Available");
+    assert.equal(app.element("risk-observation").textContent, expectedTime);
+    assert.equal(app.element("fog-dew-point").textContent, "-4.5 °F");
+    assert.equal(app.element("fog-spread").textContent, "1.2 °F");
+    assert.equal(app.element("condensation-humidity").textContent, "92.6%");
+    assert.equal(app.element("condensation-spread").textContent, "2.3 °F");
+    assert.equal(app.element("near-saturation").textContent, "No near-saturation alert");
+    assert.match(app.element("risk-basis").textContent, /source observation/);
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(app.element("risk-observation").textContent, expectedTime);
+});
+
+test("partial risk results preserve zeros and handle malformed fields independently", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(riskReport(sensorA, "partial", {
+        assessment_basis: "<img src=x>",
+        fog: { risk: "<img src=x>", dew_point_f: 0, spread_f: Infinity },
+        condensation: { risk: "high", relative_humidity: 0,
+            dew_point_spread_c: 0, near_saturation_alert: true }
+    }));
+    await settle();
+    assert.equal(app.element("risk-status").textContent, "Partial");
+    assert.equal(app.element("fog-risk").textContent, "Unavailable");
+    assert.equal(app.element("fog-risk").dataset.tone, "neutral");
+    assert.equal(app.element("risk-basis").textContent, "Assessment basis unavailable");
+    assert.equal(app.element("fog-dew-point").textContent, "0.0 °F");
+    assert.equal(app.element("fog-spread").textContent, "Unavailable");
+    assert.equal(app.element("condensation-risk").textContent, "High");
+    assert.equal(app.element("condensation-humidity").textContent, "0.0%");
+    assert.equal(app.element("condensation-spread").textContent, "0.0 °F");
+    assert.equal(app.element("near-saturation").textContent, "Near-saturation alert");
+
+    app.intervals.get(60000)();
+    app.requests[1].respond(riskReport(sensorA, "partial", {
+        fog: { risk: "moderate", dew_point_f: null, spread_f: 0 },
+        condensation: { risk: "near_saturation", relative_humidity: "0",
+            dew_point_spread_c: NaN, near_saturation_alert: "false" }
+    }));
+    await settle();
+    for (const id of ["fog-risk", "fog-dew-point", "condensation-risk",
+        "condensation-humidity", "condensation-spread", "near-saturation"]) {
+        assert.equal(app.element(id).textContent, "Unavailable", id);
+    }
+    assert.equal(app.element("fog-spread").textContent, "0.0 °F");
+});
+
+test("environmental analysis displays all section statuses and distinguishes initial failure", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(app.element("risk-status").textContent, "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(app.element("risk-status").textContent, "Unavailable · retrieval failed");
+    const cases = {
+        not_evaluated: "Not evaluated", ok: "Available", partial: "Partial",
+        insufficient_data: "Insufficient data", invalid_data: "Invalid data",
+        stale_data: "Stale data · past assessment", unavailable: "Unavailable",
+        disabled: "Disabled", error: "Analysis failed"
+    };
+    for (const [index, [status, label]] of Object.entries(cases).entries()) {
+        app.intervals.get(60000)();
+        app.requests[index + 1].respond(riskReport(sensorA, status));
+        await settle();
+        assert.equal(app.element("risk-status").textContent, label, status);
+        const usable = ["ok", "partial", "stale_data"].includes(status);
+        assert.equal(app.element("fog-risk").textContent, usable ? "High" : "Unavailable", status);
+    }
+});
+
+test("risk refresh failure preserves values and stale status together", async () => {
+    const app = loadDashboard();
+    await settle();
+    for (const [index, [status, label]] of [
+        ["ok", "Available"], ["stale_data", "Stale data · past assessment"]
+    ].entries()) {
+        if (index) app.intervals.get(60000)();
+        app.requests[index * 2].respond(riskReport(sensorA, status));
+        await settle();
+        const sourceTime = app.element("risk-observation").textContent;
+        app.intervals.get(60000)();
+        app.requests[index * 2 + 1].fail();
+        await settle();
+        assert.equal(app.element("risk-status").textContent,
+            label + " · retained report after failed refresh");
+        assert.equal(app.element("risk-observation").textContent, sourceTime);
+        assert.equal(app.element("fog-risk").textContent, "High");
+    }
+});
+
+test("sensor switching clears risks immediately and discards previous-sensor responses", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(riskReport(sensorA));
+    await settle();
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(app.element("fog-risk").textContent, "Unavailable");
+    assert.equal(app.element("condensation-risk").textContent, "Unavailable");
+    assert.equal(app.element("risk-observation").textContent, "Unavailable");
+    assert.equal(app.element("risk-status").textContent, "Loading…");
+    app.requests[2].respond(riskReport(sensorB, "partial", { fog: { risk: "low" } }));
+    await settle();
+    app.requests[1].respond(riskReport(sensorA));
+    await settle();
+    assert.equal(app.element("fog-risk").textContent, "Low");
+    assert.equal(app.element("risk-status").textContent, "Partial");
+});
+
+test("risk rendering failures are isolated from neighboring cards and telemetry", async () => {
+    const app = loadDashboard();
+    await settle();
+    Object.defineProperty(app.element("fog-risk"), "textContent", {
+        set() { throw new Error("fog rendering failed"); }
+    });
+    const body = riskReport(sensorA, "partial", { fog: null });
+    body.thermodynamics = section("ok", { dew_point_f: 38 });
+    body.pressure_intelligence = section("ok", { sea_level_pressure_hpa: 1010 });
+    body.forecast = section("ok", { forecast: "Fair" });
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("risk-status").textContent, "Partial");
+    assert.equal(app.element("condensation-risk").textContent, "Elevated");
+    assert.equal(app.element("near-saturation").textContent, "No near-saturation alert");
+    assert.equal(app.element("dew-point").textContent, "38.0");
+    assert.equal(app.element("sea-level-pressure").textContent, "1010.0");
+    assert.equal(app.element("forecast-description").textContent, "Fair");
+    assert.equal(app.element("temperature").textContent, "60.0");
+    assert.equal(app.charts.length, 3);
+});

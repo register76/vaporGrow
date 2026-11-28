@@ -195,7 +195,8 @@ const thermodynamicMeasurements = [
 
 function renderWeather() {
     for (const render of [
-        renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast
+        renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
+        renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation
     ]) {
         try {
             render();
@@ -338,6 +339,65 @@ function renderForecast() {
         ? (tide ? "Applied" : "Not applied") : null);
 
     renderAnalysisStatus("forecast-status", section);
+}
+
+const riskPresentation = new Map([
+    ["low", ["Low", "good"]],
+    ["moderate", ["Moderate", "warning"]],
+    ["elevated", ["Elevated", "elevated"]],
+    ["high", ["High", "error"]],
+    ["near_saturation", ["Near saturation", "error"]]
+]);
+
+const fogClassifications = new Set(["low", "elevated", "high", "near_saturation"]);
+const condensationClassifications = new Set(["low", "moderate", "elevated", "high"]);
+
+function renderRiskClassification(id, risk, classifications) {
+    const [label, tone] = classifications.has(risk)
+        ? riskPresentation.get(risk) : ["Unavailable"];
+    setStatus(id, label, tone);
+}
+
+function renderFogRisk() {
+    const fog = usableWeatherData(weatherState.report?.environmental_risks)?.fog;
+    renderRiskClassification("fog-risk", fog?.risk, fogClassifications);
+    setAvailableText("fog-dew-point", formatNumber(fog?.dew_point_f, 1, " °F"));
+    setAvailableText("fog-spread", formatNumber(fog?.spread_f, 1, " °F"));
+}
+
+function renderCondensationRisk() {
+    const condensation = usableWeatherData(weatherState.report?.environmental_risks)?.condensation;
+    renderRiskClassification("condensation-risk", condensation?.risk, condensationClassifications);
+    setAvailableText("condensation-humidity",
+        formatNumber(condensation?.relative_humidity, 1, "%"));
+    const spread = condensation?.dew_point_spread_c;
+    setAvailableText("condensation-spread",
+        Number.isFinite(spread) ? formatNumber(spread * 1.8, 1, " °F") : null);
+}
+
+function renderNearSaturation() {
+    const data = usableWeatherData(weatherState.report?.environmental_risks);
+    const alert = data?.condensation?.near_saturation_alert;
+    const [label, tone] = alert === true ? ["Near-saturation alert", "error"]
+        : alert === false ? ["No near-saturation alert", "good"] : ["Unavailable"];
+    setStatus("near-saturation", label, tone);
+    const basis = data?.assessment_basis === "current_observation"
+        ? "Assessment based on the source observation" : "Assessment basis unavailable";
+    document.getElementById("risk-basis").textContent = basis;
+}
+
+function renderRiskStatus() {
+    const section = weatherState.report?.environmental_risks;
+    const data = usableWeatherData(section);
+    let detail = "";
+    if (section?.status === "stale_data") {
+        detail = data ? " · past assessment" : " · no assessment available";
+    } else if (section?.status === "ok" && !data) {
+        detail = " · no assessment available";
+    }
+    renderAnalysisStatus("risk-status", section, detail);
+    setAvailableText("risk-observation",
+        formatObservationTime(data?.observation_timestamp));
 }
 
 function createChart(id, label, color) {

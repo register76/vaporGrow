@@ -257,6 +257,61 @@
             </section>
         </section>
 
+        <section class="environmental-risks" aria-labelledby="risks-heading">
+            <h2 class="section-heading" id="risks-heading">Environmental Risks</h2>
+            <p class="section-description">Experimental assessments based on ambient air temperature and relative humidity.</p>
+
+            <div class="metrics risk-metrics">
+                <article class="card measurement" aria-labelledby="fog-heading">
+                    <h3 class="subsection-heading" id="fog-heading">Fog Risk</h3>
+                    <p class="status-indicator risk-classification" id="fog-risk">Unavailable</p>
+                    <dl class="overview-details">
+                        <div>
+                            <dt>Dew Point</dt>
+                            <dd id="fog-dew-point" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Dew Point Spread</dt>
+                            <dd id="fog-spread" data-unavailable>Unavailable</dd>
+                        </div>
+                    </dl>
+                    <p class="section-description risk-note">Ambient conditions may favor fog formation. Confirming fog requires additional observations. This sensor does not measure wind speed or visibility.</p>
+                </article>
+                <article class="card measurement" aria-labelledby="condensation-heading">
+                    <h3 class="subsection-heading" id="condensation-heading">Condensation Risk</h3>
+                    <p class="status-indicator risk-classification" id="condensation-risk">Unavailable</p>
+                    <dl class="overview-details">
+                        <div>
+                            <dt>Relative Humidity</dt>
+                            <dd id="condensation-humidity" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Dew Point Spread</dt>
+                            <dd id="condensation-spread" data-unavailable>Unavailable</dd>
+                        </div>
+                    </dl>
+                    <p class="section-description risk-note">Ambient air approaching saturation may increase condensation potential. Whether condensation forms also depends on surface temperature, which this sensor does not measure.</p>
+                </article>
+            </div>
+
+            <article class="card risk-note" aria-labelledby="near-saturation-heading">
+                <h3 class="subsection-heading" id="near-saturation-heading">Near-Saturation Indicator</h3>
+                <p class="status-indicator risk-classification" id="near-saturation">Unavailable</p>
+                <p class="section-description" id="risk-basis">Assessment basis unavailable</p>
+            </article>
+
+            <dl class="overview-details">
+                <div class="card">
+                    <dt>Environmental Analysis</dt>
+                    <dd><span class="status-indicator" id="risk-status" role="status">Unavailable</span></dd>
+                </div>
+                <div class="card">
+                    <dt>Source Observation</dt>
+                    <dd class="timestamp" id="risk-observation" data-unavailable>Unavailable</dd>
+                </div>
+            </dl>
+        </section>
+
         <section aria-labelledby="history-heading">
             <div class="section-toolbar">
                 <h2 class="section-heading" id="history-heading">Historical Telemetry</h2>
