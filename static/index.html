@@ -66,47 +66,195 @@
         <section aria-labelledby="atmosphere-heading">
             <h2 class="section-heading" id="atmosphere-heading">Atmospheric Intelligence</h2>
             <p class="section-description">Derived from environmental sensor measurements.</p>
-            <div class="metrics">
-                <div class="card measurement">
-                    <h3 class="measurement-label">Dew Point</h3>
-                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point">Unavailable</span> <span class="measurement-unit">°F</span></p>
-                    <p class="measurement-description">Temperature at which air reaches saturation.</p>
+            <section class="weather-panel" aria-labelledby="thermodynamics-heading">
+                <h3 class="subsection-heading" id="thermodynamics-heading">Atmospheric Thermodynamics</h3>
+                <div class="metrics">
+                    <div class="card measurement">
+                        <h4 class="measurement-label">Dew Point</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point">Unavailable</span> <span class="measurement-unit">°F</span></p>
+                        <p class="measurement-description">Temperature at which air reaches saturation.</p>
+                    </div>
+                    <div class="card measurement">
+                        <h4 class="measurement-label">Dew Point Spread</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point-spread">Unavailable</span> <span class="measurement-unit">°F</span></p>
+                        <p class="measurement-description">Difference between the air temperature and the dew point.</p>
+                    </div>
+                    <div class="card measurement">
+                        <h4 class="measurement-label">Vapor Pressure Deficit</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="vapor-pressure-deficit">Unavailable</span> <span class="measurement-unit">kPa</span></p>
+                        <p class="measurement-description">Atmospheric drying potential relevant to plant transpiration.</p>
+                    </div>
                 </div>
-                <div class="card measurement">
-                    <h3 class="measurement-label">Dew Point Spread</h3>
-                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="dew-point-spread">Unavailable</span> <span class="measurement-unit">°F</span></p>
-                    <p class="measurement-description">Difference between the air temperature and the dew point.</p>
-                </div>
-                <div class="card measurement">
-                    <h3 class="measurement-label">Vapor Pressure Deficit</h3>
-                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="vapor-pressure-deficit">Unavailable</span> <span class="measurement-unit">kPa</span></p>
-                    <p class="measurement-description">Atmospheric drying potential relevant to plant transpiration.</p>
-                </div>
-            </div>
 
-            <div class="card overview-details supporting-measurements">
-                <div>
-                    <h3 class="measurement-label">Actual Vapor Pressure</h3>
-                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="actual-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
-                    <p class="measurement-description">Current partial pressure of water vapor in the air.</p>
+                <div class="card overview-details supporting-measurements">
+                    <div>
+                        <h4 class="measurement-label">Actual Vapor Pressure</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="actual-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                        <p class="measurement-description">Current partial pressure of water vapor in the air.</p>
+                    </div>
+                    <div>
+                        <h4 class="measurement-label">Saturation Vapor Pressure</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="saturation-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                        <p class="measurement-description">Equilibrium water vapor pressure at the air temperature.</p>
+                    </div>
                 </div>
-                <div>
-                    <h3 class="measurement-label">Saturation Vapor Pressure</h3>
-                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="saturation-vapor-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
-                    <p class="measurement-description">Equilibrium water vapor pressure at the air temperature.</p>
-                </div>
-            </div>
 
-            <dl class="card overview-details">
-                <div>
-                    <dt>Thermodynamic Analysis</dt>
-                    <dd><span class="status-indicator" id="thermodynamics-status" role="status">Waiting for sensor</span></dd>
+                <dl class="card overview-details">
+                    <div>
+                        <dt>Thermodynamic Analysis</dt>
+                        <dd><span class="status-indicator" id="thermodynamics-status" role="status">Waiting for sensor</span></dd>
+                    </div>
+                    <div>
+                        <dt>Source Observation</dt>
+                        <dd class="timestamp" data-unavailable id="thermodynamics-observation">Unavailable</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="weather-panel" aria-labelledby="pressure-heading">
+                <h3 class="subsection-heading" id="pressure-heading">Pressure Intelligence</h3>
+                <div class="metrics pressure-metrics">
+                    <div class="card measurement">
+                        <h4 class="measurement-label">Sea-Level Pressure</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="sea-level-pressure">Unavailable</span> <span class="measurement-unit">hPa</span></p>
+                        <p class="measurement-description">Sensor elevation · <span id="pressure-elevation">Unavailable</span></p>
+                        <p class="measurement-description">Calculated by adjusting measured station pressure for elevation using the atmospheric model.</p>
+                    </div>
+                    <div class="card measurement">
+                        <h4 class="measurement-label">3-Hour Tendency</h4>
+                        <p class="measurement-reading"><span class="measurement-value" data-unavailable id="pressure-tendency">Unavailable</span></p>
+                        <p class="measurement-description" id="pressure-rate">Unavailable</p>
+                        <p class="measurement-description" id="pressure-3h-summary-status"></p>
+                    </div>
                 </div>
-                <div>
-                    <dt>Source Observation</dt>
-                    <dd class="timestamp" data-unavailable id="thermodynamics-observation">Unavailable</dd>
+
+                <div class="card pressure-trends">
+                    <table>
+                        <caption>Atmospheric Pressure Trends</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Window</th>
+                                <th scope="col">Rate (hPa/hr)</th>
+                                <th scope="col">Tendency</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">1 Hour</th>
+                                <td id="pressure-1h-rate" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-1h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-1h-status"></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">3 Hours</th>
+                                <td id="pressure-3h-rate" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-3h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-3h-status"></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">6 Hours</th>
+                                <td id="pressure-6h-rate" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-6h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-6h-status"></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">12 Hours</th>
+                                <td id="pressure-12h-rate" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-12h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-12h-status"></span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">24 Hours</th>
+                                <td id="pressure-24h-rate" data-unavailable>Unavailable</td>
+                                <td>
+                                    <span id="pressure-24h-tendency" data-unavailable>Unavailable</span>
+                                    <span class="pressure-window-status" id="pressure-24h-status"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="measurement-description">Trend basis · <span id="pressure-trend-basis">Unavailable</span></p>
                 </div>
-            </dl>
+
+                <dl class="card overview-details">
+                    <div>
+                        <dt>Pressure Analysis</dt>
+                        <dd><span class="status-indicator" id="pressure-analysis-status" role="status">Waiting for sensor</span></dd>
+                    </div>
+                    <div>
+                        <dt>Source Observation</dt>
+                        <dd class="timestamp" data-unavailable id="pressure-observation">Unavailable</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="weather-panel" aria-labelledby="forecast-heading">
+                <h3 class="subsection-heading" id="forecast-heading">Experimental Weather Forecast</h3>
+                <div class="card measurement forecast-card">
+                    <p class="measurement-reading"><span class="measurement-value" data-unavailable id="forecast-description">Unavailable</span></p>
+                    <p class="measurement-description"><span class="status-indicator" id="forecast-status" role="status">Waiting for sensor</span></p>
+                    <dl class="overview-details">
+                        <div>
+                            <dt>Model</dt>
+                            <dd id="forecast-model" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Forecast Code</dt>
+                            <dd id="forecast-code" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Sea-Level Pressure</dt>
+                            <dd id="forecast-pressure" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Pressure Slope</dt>
+                            <dd id="forecast-slope" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Forecast Tendency</dt>
+                            <dd id="forecast-tendency" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>General Pressure Tendency</dt>
+                            <dd id="forecast-pressure-tendency" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Analysis Window</dt>
+                            <dd id="forecast-window" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Pressure Samples</dt>
+                            <dd id="forecast-sample-count" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Trend Basis</dt>
+                            <dd id="forecast-trend-basis" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Tide Compensation</dt>
+                            <dd id="forecast-tide" data-unavailable>Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Source Observation</dt>
+                            <dd id="forecast-observation" data-unavailable class="timestamp">Unavailable</dd>
+                        </div>
+                        <div>
+                            <dt>Forecast Generated</dt>
+                            <dd id="forecast-generated" data-unavailable class="timestamp">Unavailable</dd>
+                        </div>
+                    </dl>
+                    <p class="section-description forecast-note">Forecast and general pressure tendencies can differ because their models use different thresholds.</p>
+                    <p class="section-description">Experimental local weather estimate based on atmospheric pressure, pressure tendency, and season. Not an official meteorological forecast.</p>
+                </div>
+            </section>
         </section>
 
         <section aria-labelledby="history-heading">
