@@ -1208,3 +1208,251 @@ test("a disturbance rendering exception leaves neighboring sections and charts f
     assert.match(app.history.at(-1), /hours=6/);
     assert.equal(app.charts.length, 3);
 });
+
+function saturationReport(sensorId, status = "ok", data = {}, saturation = {}) {
+    const body = disturbanceReport(sensorId);
+    body.saturation_prediction = {
+        ...section(status, {
+            analysis_timestamp: analysis,
+            observation_timestamp: observation - 300,
+            observation_age_seconds: 360,
+            window_hours: 0.625,
+            minimum_samples: 10,
+            sample_count: 12,
+            source_status: "ok",
+            data_quality: { data_valid: true, coverage_fraction: 0.9167 },
+            prediction_reference: "latest_observation",
+            estimated_saturation_timestamp: observation + 4200,
+            saturation: {
+                tendency: "approaching_saturation",
+                prediction_status: "estimated",
+                spread_f: 5.14,
+                spread_slope_f_hr: -1.54,
+                hours_to_saturation: 1.25,
+                ...saturation
+            },
+            ...data
+        }),
+        experimental: true
+    };
+    return body;
+}
+
+const localSaturationTime = timestamp => new Intl.DateTimeFormat(undefined, {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric",
+    minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+}).format(timestamp * 1000);
+
+async function deliverSaturation(app, body) {
+    if (app.state().requestStatus !== "loading") app.intervals.get(60000)();
+    app.requests.at(-1).respond(body);
+    await settle();
+}
+
+test("saturation layout follows disturbances and precedes history with units and scientific context", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    assert.match(html, /id="disturbance-heading"[\s\S]*?<\/section>\s*<section aria-labelledby="saturation-heading">/);
+    assert.match(html, /id="saturation-heading"[\s\S]*?<\/section>\s*<\/section>\s*<section aria-labelledby="history-heading">/);
+    assert.match(html, /saturation-spread" data-unavailable>Unavailable<\/span> <span class="measurement-unit">°F</);
+    assert.match(html, /saturation-rate" data-unavailable>Unavailable<\/span> <span class="measurement-unit">°F\/hr</);
+    assert.match(html, /6 hours \(model default\)/);
+    assert.match(html, /Estimates are anchored to the source observation/);
+    assert.match(html, /experimental linear projection extrapolates historical dew point spread.*temperature and humidity.*does not guarantee fog/);
+});
+
+test("saturation tendency, tone and outcome reflect independent backend fields", async () => {
+    const app = loadDashboard();
+    await settle();
+    const cases = [
+        ["approaching_saturation", "Approaching saturation", "warning", "estimated",
+            "Saturation projected within the prediction horizon"],
+        ["approaching_saturation", "Approaching saturation", "warning", "beyond_prediction_horizon",
+            "No estimate within the prediction horizon"],
+        ["moving_away_from_saturation", "Moving away from saturation", "good", "not_approaching",
+            "No saturation estimate under the observed trend"],
+        ["stable", "Stable dew point spread", "neutral", "already_saturated",
+            "Saturation reached at the source observation"],
+        ["approaching_saturation", "Approaching saturation", "warning", null, "Prediction unavailable"],
+        [{}, "Unavailable", "neutral", "not_approaching", "No saturation estimate under the observed trend"],
+        ["<img src=x>", "Unavailable", "neutral", "constructor", "Prediction unavailable"]
+    ];
+    for (const [tendency, label, tone, prediction_status, outcome] of cases) {
+        const already = prediction_status === "already_saturated";
+        const timestamp = already ? observation - 300 : observation + 4200;
+        await deliverSaturation(app, saturationReport(sensorA, "ok", {
+            estimated_saturation_timestamp: timestamp
+        }, { tendency, prediction_status, hours_to_saturation: already ? 0 : 1.25 }));
+        const get = field => app.element("saturation-" + field);
+        const estimate = already || prediction_status === "estimated";
+        assert.equal(get("tendency").textContent, label);
+        assert.equal(get("tendency").dataset.tone, tone);
+        assert.equal(get("outcome").textContent, outcome);
+        assert.equal(get("duration").textContent, already ? "0 minutes" : estimate ? "1 hr 15 min" : "Unavailable");
+        assert.equal(get("estimate").textContent, estimate ? localSaturationTime(timestamp) : "Unavailable");
+        assert.equal(get("status").textContent, "Available");
+        assert.equal(app.element("weather-status").textContent, "Partial");
+    }
+});
+
+test("saturation duration rounds to whole minutes and rejects invalid estimates without reconstructing timestamps", async () => {
+    const app = loadDashboard();
+    await settle();
+    const cases = [
+        [0.3, "18 minutes"], [0.001, "Less than 1 minute"], [0.009, "1 minute"], [3.4, "3 hr 24 min"], [0.999, "1 hr"],
+        [-1, "Unavailable"], [null, "Unavailable"], [undefined, "Unavailable"],
+        ["0", "Unavailable"], [NaN, "Unavailable"], [Infinity, "Unavailable"]
+    ];
+    for (const [hours_to_saturation, expected] of cases) {
+        await deliverSaturation(app, saturationReport(sensorA, "partial", {
+            estimated_saturation_timestamp: null
+        }, { hours_to_saturation }));
+        assert.equal(app.element("saturation-duration").textContent, expected);
+        assert.equal(app.element("saturation-estimate").textContent, "Unavailable");
+    }
+    await deliverSaturation(app, saturationReport(sensorA, "partial", { prediction_reference: "analysis" }));
+    assert.equal(app.element("saturation-duration").textContent, "Unavailable");
+    assert.equal(app.element("saturation-estimate").textContent, "Unavailable");
+});
+
+test("saturation support and measurements preserve valid values and convert Celsius differences", async () => {
+    const app = loadDashboard();
+    await settle();
+    await deliverSaturation(app, saturationReport(sensorA));
+    const read = field => app.element("saturation-" + field).textContent;
+    assert.equal(read("spread"), "5.1");
+    assert.equal(read("rate"), "-1.5");
+    assert.equal(read("window"), "37.5 minutes");
+    assert.equal(read("samples"), "12 (minimum 10)");
+    assert.equal(read("coverage"), "92%");
+
+    await deliverSaturation(app, saturationReport(sensorA, "partial", {
+        sample_count: 0, minimum_samples: null,
+        data_quality: { data_valid: true, coverage_fraction: 0 }
+    }, { spread_f: undefined, spread_c: 0.01, spread_slope_f_hr: null, spread_slope_c_hr: 1 }));
+    assert.equal(read("spread"), "0.0");
+    assert.equal(read("outcome"), "Saturation projected within the prediction horizon");
+    assert.equal(read("rate"), "+1.8");
+    assert.equal(read("samples"), 0);
+    assert.equal(read("coverage"), "0%");
+
+    await deliverSaturation(app, saturationReport(sensorA, "partial", {}, {
+        spread_f: null, spread_c: 2, spread_slope_f_hr: 0, spread_slope_c_hr: 2
+    }));
+    assert.equal(read("spread"), "3.6");
+    assert.equal(read("rate"), "0.0");
+
+    for (const coverage_fraction of [-0.1, 1.01, "0", null, undefined, Infinity]) {
+        await deliverSaturation(app, saturationReport(sensorA, "partial", {
+            window_hours: NaN, sample_count: -1, minimum_samples: "10",
+            data_quality: { data_valid: true, coverage_fraction },
+            observation_timestamp: "0", estimated_saturation_timestamp: Infinity
+        }, { spread_f: -1, spread_slope_f_hr: Infinity }));
+        for (const field of ["window", "samples", "coverage", "observation", "estimate", "spread", "rate"]) {
+            assert.equal(read(field), "Unavailable", field);
+        }
+        assert.equal(read("duration"), "1 hr 15 min");
+    }
+});
+
+test("saturation handles all analysis statuses and withholds historically invalid results", async () => {
+    const app = loadDashboard();
+    await settle();
+    const read = field => app.element("saturation-" + field).textContent;
+    assert.equal(read("status"), "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(read("status"), "Unavailable · retrieval failed");
+    const statuses = {
+        not_evaluated: "Not evaluated", ok: "Available", partial: "Partial",
+        insufficient_data: "Insufficient data", invalid_data: "Invalid data",
+        stale_data: "Stale data · no valid analysis available", unavailable: "Unavailable",
+        disabled: "Disabled", error: "Analysis failed"
+    };
+    for (const [status, label] of Object.entries(statuses)) {
+        const body = saturationReport(sensorA, status);
+        if (status === "stale_data") body.saturation_prediction.data = null;
+        await deliverSaturation(app, body);
+        assert.equal(read("status"), label);
+        const visible = ["ok", "partial"].includes(status);
+        assert.equal(read("tendency"), visible ? "Approaching saturation" : "Unavailable");
+    }
+    for (const data_valid of [false, null, undefined, "true"]) {
+        await deliverSaturation(app, saturationReport(sensorA, "ok", {
+            data_quality: { data_valid, coverage_fraction: 0.25 }
+        }));
+        assert.equal(read("status"), "Available · prediction unavailable");
+        assert.equal(read("tendency"), "Unavailable");
+        assert.equal(read("outcome"), "Prediction unavailable");
+        assert.equal(read("rate"), "Unavailable");
+        assert.equal(read("coverage"), "25%");
+        assert.equal(read("samples"), "12 (minimum 10)");
+    }
+    await deliverSaturation(app, saturationReport(sensorA, "insufficient_data", {
+        source_status: "insufficient_coverage"
+    }));
+    assert.equal(read("status"), "Insufficient data · insufficient historical coverage");
+    assert.equal(read("duration"), "Unavailable");
+});
+
+test("cached and failed saturation refreshes preserve source and estimate timestamps even after the projection time", async () => {
+    const app = loadDashboard();
+    await settle();
+    const read = field => app.element("saturation-" + field).textContent;
+    for (const status of ["ok", "stale_data"]) {
+        const body = saturationReport(sensorA, status);
+        for (let retrieval = 0; retrieval < 2; retrieval++) {
+            await deliverSaturation(app, body);
+            assert.equal(read("estimate"), localSaturationTime(observation + 4200));
+            assert.equal(read("observation"), localSaturationTime(observation - 300));
+            assert.equal(read("duration"), "1 hr 15 min");
+            assert.equal(read("outcome"), (status === "stale_data" ? "Past analysis · " : "") +
+                "Saturation projected within the prediction horizon");
+        }
+        app.intervals.get(60000)();
+        app.requests.at(-1).fail();
+        await settle();
+        assert.equal(read("status"), (status === "stale_data" ? "Stale data · past analysis" : "Available") +
+            " · retained report after failed refresh");
+        assert.equal(read("observation"), localSaturationTime(observation - 300));
+        assert.equal(read("estimate"), localSaturationTime(observation + 4200));
+    }
+    assert.deepEqual([...app.intervals.keys()], [30000, 60000]);
+    assert.equal(app.requests.length, 6);
+});
+
+test("saturation clears immediately on sensor switch and ignores the previous sensor's late response", async () => {
+    const app = loadDashboard();
+    await settle();
+    await deliverSaturation(app, saturationReport(sensorA));
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(app.element("saturation-status").textContent, "Loading…");
+    for (const field of ["tendency", "duration", "estimate", "spread", "rate", "observation", "coverage"]) {
+        assert.equal(app.element("saturation-" + field).textContent, "Unavailable");
+    }
+    await deliverSaturation(app, saturationReport(sensorB, "ok", {}, {
+        tendency: "stable", prediction_status: "not_approaching"
+    }));
+    app.requests[1].respond(saturationReport(sensorA));
+    await settle();
+    assert.equal(app.requests.length, 3);
+    assert.equal(app.element("saturation-tendency").textContent, "Stable dew point spread");
+    assert.equal(app.element("saturation-estimate").textContent, "Unavailable");
+});
+
+test("saturation rendering failures leave neighboring sections, telemetry and historical charts functional", async () => {
+    const app = loadDashboard();
+    await settle();
+    Object.defineProperty(app.element("saturation-tendency"), "textContent", {
+        set() { throw new Error("saturation rendering failed"); }
+    });
+    await deliverSaturation(app, saturationReport(sensorA));
+    assert.equal(app.element("disturbance-classification").textContent, "No rapid atmospheric change detected");
+    assert.equal(app.element("fog-risk").textContent, "High");
+    assert.equal(app.element("temperature").textContent, "60.0");
+    app.change("hours", "6");
+    await settle();
+    assert.match(app.history.at(-1), /hours=6/);
+    assert.equal(app.charts.length, 3);
+    assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
+});

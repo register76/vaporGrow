@@ -364,6 +364,51 @@
 
                 <p class="section-description risk-note">Simultaneous local changes may indicate an atmospheric disturbance. Determining the cause requires additional observations. “Possible outflow or frontal passage” is an experimental model classification that requires independent confirmation. This analysis does not provide official severe weather warnings.</p>
             </section>
+
+            <section aria-labelledby="saturation-heading">
+                <h3 class="subsection-heading" id="saturation-heading">Saturation Prediction</h3>
+                <p class="section-description">Experimental environmental trend projection</p>
+
+                <article class="card risk-note" aria-labelledby="saturation-outlook-heading">
+                    <h4 class="subsection-heading" id="saturation-outlook-heading">Saturation Outlook</h4>
+                    <p class="status-indicator risk-classification" id="saturation-tendency">Unavailable</p>
+                    <p class="section-description" id="saturation-outcome">Prediction unavailable</p>
+                    <dl class="overview-details risk-metrics">
+                        <div><dt>Estimated Time to Saturation</dt><dd id="saturation-duration" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Estimated Saturation</dt><dd class="timestamp" id="saturation-estimate" data-unavailable>Unavailable</dd></div>
+                    </dl>
+                    <p class="section-description risk-note">Estimates are anchored to the source observation.</p>
+                </article>
+
+                <div class="metrics risk-metrics supporting-measurements">
+                    <article class="card measurement">
+                        <h4 class="measurement-label">Current Dew Point Spread</h4>
+                        <p class="measurement-reading"><span class="measurement-value" id="saturation-spread" data-unavailable>Unavailable</span> <span class="measurement-unit">°F</span></p>
+                    </article>
+                    <article class="card measurement">
+                        <h4 class="measurement-label">Dew Point Spread Rate</h4>
+                        <p class="measurement-reading"><span class="measurement-value" id="saturation-rate" data-unavailable>Unavailable</span> <span class="measurement-unit">°F/hr</span></p>
+                    </article>
+                </div>
+
+                <h4 class="subsection-heading risk-note">Prediction Support</h4>
+                <dl class="overview-details risk-metrics">
+                    <div class="card"><dt>Analysis Window</dt><dd id="saturation-window" data-unavailable>Unavailable</dd></div>
+                    <div class="card"><dt>Prediction Horizon</dt><dd>6 hours (model default)</dd></div>
+                    <div class="card"><dt>Samples Analyzed</dt><dd id="saturation-samples" data-unavailable>Unavailable</dd></div>
+                    <div class="card"><dt>Historical Coverage</dt><dd id="saturation-coverage" data-unavailable>Unavailable</dd></div>
+                    <div class="card">
+                        <dt>Prediction Analysis</dt>
+                        <dd><span class="status-indicator" id="saturation-status" role="status">Unavailable</span></dd>
+                    </div>
+                    <div class="card">
+                        <dt>Source Observation</dt>
+                        <dd class="timestamp" id="saturation-observation" data-unavailable>Unavailable</dd>
+                    </div>
+                </dl>
+
+                <p class="section-description risk-note">This experimental linear projection extrapolates historical dew point spread. Changes in temperature and humidity can invalidate the projection. Atmospheric saturation does not guarantee fog formation.</p>
+            </section>
         </section>
 
         <section aria-labelledby="history-heading">

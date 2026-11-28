@@ -197,7 +197,7 @@ function renderWeather() {
     for (const render of [
         renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
         renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation,
-        renderAtmosphericDisturbances
+        renderAtmosphericDisturbances, renderSaturationPrediction
     ]) {
         try {
             render();
@@ -416,7 +416,7 @@ const disturbanceIndicators = new Set([
     "rapid_pressure_fall", "rapid_pressure_rise", "rapid_cooling", "rapid_humidity_rise"
 ]);
 
-function formatDisturbanceWindow(hours) {
+function formatAnalysisWindow(hours) {
     if (!Number.isFinite(hours) || hours <= 0) {
         return null;
     }
@@ -445,7 +445,7 @@ function renderAtmosphericDisturbances() {
     setAvailableText("disturbance-pressure-rate", formatPressureRate(analysis?.pressure_slope_hpa_hr));
     setAvailableText("disturbance-temperature-rate", formatSignedRate(analysis?.temperature_slope_f_hr, 1));
     setAvailableText("disturbance-humidity-rate", formatSignedRate(analysis?.humidity_slope_pct_hr, 1));
-    setAvailableText("disturbance-window", formatDisturbanceWindow(data?.window_hours));
+    setAvailableText("disturbance-window", formatAnalysisWindow(data?.window_hours));
     const samples = data?.sample_count;
     setAvailableText("disturbance-samples", Number.isSafeInteger(samples) && samples >= 0 ? samples : null);
 
@@ -480,6 +480,93 @@ function renderAtmosphericDisturbances() {
         return;
     }
     renderAnalysisStatus("disturbance-status", section, detail);
+}
+
+const saturationTendencies = new Map([
+    ["approaching_saturation", ["Approaching saturation", "warning"]],
+    ["moving_away_from_saturation", ["Moving away from saturation", "good"]],
+    ["stable", ["Stable dew point spread", "neutral"]]
+]);
+
+const saturationOutcomes = new Map([
+    ["estimated", "Saturation projected within the prediction horizon"],
+    ["already_saturated", "Saturation reached at the source observation"],
+    ["beyond_prediction_horizon", "No estimate within the prediction horizon"],
+    ["not_approaching", "No saturation estimate under the observed trend"]
+]);
+
+function formatSaturationDuration(hours) {
+    if (!Number.isFinite(hours) || hours < 0) {
+        return null;
+    }
+    const minutes = Math.round(hours * 60);
+    if (!Number.isSafeInteger(minutes)) {
+        return null;
+    }
+    if (minutes === 0 && hours > 0) {
+        return "Less than 1 minute";
+    }
+    if (minutes < 60) {
+        return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+    }
+    const wholeHours = Math.floor(minutes / 60);
+    const remaining = minutes % 60;
+    return remaining ? `${wholeHours} hr ${remaining} min` : `${wholeHours} hr`;
+}
+
+function fahrenheitDifference(fahrenheit, celsius) {
+    return fahrenheit ?? (Number.isFinite(celsius) ? celsius * 1.8 : null);
+}
+
+function renderSaturationPrediction() {
+    const section = weatherState.report?.saturation_prediction;
+    const data = section?.data;
+    const quality = data?.data_quality;
+    const valid = usableWeatherData(section)?.data_quality?.data_valid === true;
+    const saturation = valid && isWeatherObject(data.saturation) ? data.saturation : null;
+    const stale = section?.status === "stale_data";
+
+    const [tendency, tone] = saturationTendencies.get(saturation?.tendency) ?? ["Unavailable"];
+    setStatus("saturation-tendency", tendency, stale ? "neutral" : tone);
+
+    const outcome = saturationOutcomes.get(saturation?.prediction_status);
+    setAvailableText("saturation-outcome",
+        outcome ? (stale ? `Past analysis · ${outcome}` : outcome) : "Prediction unavailable");
+    const hasEstimate = data?.prediction_reference === "latest_observation" &&
+        ["estimated", "already_saturated"].includes(saturation?.prediction_status);
+    setAvailableText("saturation-duration",
+        hasEstimate ? formatSaturationDuration(saturation.hours_to_saturation) : null);
+    setAvailableText("saturation-estimate",
+        hasEstimate ? formatObservationTime(data.estimated_saturation_timestamp) : null);
+
+    const spread = fahrenheitDifference(saturation?.spread_f, saturation?.spread_c);
+    const rate = fahrenheitDifference(saturation?.spread_slope_f_hr, saturation?.spread_slope_c_hr);
+    setAvailableText("saturation-spread", Number.isFinite(spread) && spread >= 0 ? formatNumber(spread, 1) : null);
+    setAvailableText("saturation-rate", formatSignedRate(rate, 1));
+
+    setAvailableText("saturation-window", formatAnalysisWindow(data?.window_hours));
+    const samples = data?.sample_count;
+    const minimum = data?.minimum_samples;
+    const minimumText = Number.isSafeInteger(minimum) && minimum > 0 ? `minimum ${minimum}` : null;
+    const samplesText = Number.isSafeInteger(samples) && samples >= 0
+        ? (minimumText ? `${samples} (${minimumText})` : samples)
+        : (minimumText ? `Unavailable (${minimumText})` : null);
+    setAvailableText("saturation-samples", samplesText);
+    const coverage = quality?.coverage_fraction;
+    setAvailableText("saturation-coverage",
+        Number.isFinite(coverage) && coverage >= 0 && coverage <= 1
+            ? `${Math.round(coverage * 100)}%` : null);
+    setAvailableText("saturation-observation", formatObservationTime(data?.observation_timestamp));
+
+    let detail = "";
+    if (stale) {
+        detail = saturation ? " · past analysis" : " · no valid analysis available";
+    } else if (section?.status === "insufficient_data" && data?.source_status === "insufficient_coverage") {
+        detail = " · insufficient historical coverage";
+    } else if (section?.status === "ok" && !saturation) {
+        detail = " · prediction unavailable";
+    }
+    renderAnalysisStatus("saturation-status", section, detail);
 }
 
 function createChart(id, label, color) {
