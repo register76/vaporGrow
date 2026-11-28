@@ -3,12 +3,42 @@ from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
+from fastapi import HTTPException, Query
+
+from weather_service import (
+    generate_cached_weather_report,
+    SensorNotFoundError,
+    TelemetryDataError,
+)
+
 import sqlite3
+import logging
+import json
+import os
 
 app = FastAPI(title="VaporGrow API", version="0.3")
+logger = logging.getLogger("vaporgrow.weather")
 
-DB_PATH = Path(__file__).parent / "vaporgrow.db"
+DB_PATH = Path(
+    os.environ.get(
+        "VAPORGROW_DB_PATH",
+        str(Path(__file__).parent / "vaporgrow.db"),
+    )
+)
 
+# Sensor reporting intervals
+DEFAULT_REPORTING_INTERVAL = 30
+
+SENSOR_REPORTING_INTERVALS = {
+    "vg-001": 300,
+}
+# Sensor-specific weather configuration
+
+DEFAULT_SENSOR_ELEVATION_M = 3.0
+
+SENSOR_ELEVATIONS_M = {
+    "vg-001": 3.0,
+}
 
 class SensorReading(BaseModel):
     sensor_id: str = Field(min_length=1, max_length=64)
@@ -123,6 +153,7 @@ app.mount(
 def dashboard():
     return FileResponse(STATIC_DIR / "index.html")
 
+
 @app.get("/api/sensors")
 def get_sensors():
     with closing(sqlite3.connect(DB_PATH)) as conn:
@@ -147,15 +178,124 @@ def get_sensors():
     for row in rows:
         sensor = dict(row)
 
-        last_seen = datetime.fromisoformat(
-            sensor["timestamp"]
+        interval = SENSOR_REPORTING_INTERVALS.get(
+            sensor["sensor_id"],
+            DEFAULT_REPORTING_INTERVAL
         )
 
-        age = (now - last_seen).total_seconds()
+        sensor["reporting_interval_seconds"] = interval
 
-        sensor["age_seconds"] = round(age, 1)
-        sensor["online"] = 0 <= age < 90
+        try:
+
+            last_seen = datetime.fromisoformat(
+                sensor["timestamp"]
+            )
+
+            if last_seen.tzinfo is None:
+                raise ValueError(
+                    "Timestamp lacks timezone information"
+                )
+
+            age = (now - last_seen).total_seconds()
+
+            sensor["age_seconds"] = round(age, 1)
+            sensor["online"] = 0 <= age < interval * 3
+
+        except (ValueError, TypeError, OverflowError):
+
+            sensor["age_seconds"] = None
+            sensor["online"] = False
+
+            logger.warning(
+                "Invalid observation timestamp for sensor %s",
+                sensor["sensor_id"],
+            )
 
         sensors.append(sensor)
 
     return sensors
+
+@app.get("/api/weather")
+def get_weather(
+    sensor_id: str = Query(
+        default="vg-001",
+        min_length=1,
+        max_length=64,
+    ),
+):
+    """
+    Return a cached unified weather intelligence report
+    for the requested environmental sensor.
+    """
+
+    reporting_interval = SENSOR_REPORTING_INTERVALS.get(
+        sensor_id,
+        DEFAULT_REPORTING_INTERVAL,
+    )
+
+    elevation_m = SENSOR_ELEVATIONS_M.get(
+        sensor_id,
+        DEFAULT_SENSOR_ELEVATION_M,
+    )
+
+    try:
+
+        report = generate_cached_weather_report(
+            DB_PATH,
+            sensor_id,
+            reporting_interval=reporting_interval,
+            elevation_m=elevation_m,
+        )
+
+        # Ensure the computational report contains
+        # only valid JSON-compatible values.
+
+        json.dumps(
+            report,
+            allow_nan=False,
+        )
+
+        return report
+
+    except SensorNotFoundError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Sensor not found",
+        ) from error
+
+    except TelemetryDataError as error:
+
+        logger.exception(
+            "Stored telemetry decoding failed for sensor %s",
+            sensor_id,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Stored telemetry could not be decoded",
+        ) from error
+
+    except sqlite3.Error as error:
+
+        logger.exception(
+            "Telemetry database failure for sensor %s",
+            sensor_id,
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Telemetry database unavailable",
+        ) from error
+
+    except Exception as error:
+
+        logger.exception(
+            "Weather report generation failed for sensor %s",
+            sensor_id,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Weather report generation failed",
+        ) from error

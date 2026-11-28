@@ -75,10 +75,15 @@ charts.pressure = createChart(
 );
 
 function updateChart(chart, readings, field, hours) {
+
     chart.data.datasets[0].data = readings.map(r => ({
         x: Date.parse(r.timestamp),
         y: r[field]
     }));
+
+    // Display individual measurements
+    chart.data.datasets[0].pointRadius = 2;
+    chart.data.datasets[0].pointHoverRadius = 4;
 
     chart.options.scales.x.min =
         Date.now() - hours * 3600000;
@@ -199,6 +204,21 @@ async function refreshDashboard() {
             status.textContent = "● No data";
             status.className = "offline";
         }
+
+        // Configure chart gap threshold for selected sensor
+        const reportingInterval =
+            latest?.reporting_interval_seconds ?? 30;
+
+        const gapThreshold =
+            reportingInterval <= 30
+            ? 90000
+            : reportingInterval * 1.5 * 1000;
+
+        Object.values(charts).forEach(chart => {
+            chart.data.datasets.forEach(dataset => {
+                dataset.spanGaps = gapThreshold;
+            });
+        });
 
         updateChart(charts.temperature, readings,
                     "temperature_f", hours);
