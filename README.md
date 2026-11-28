@@ -7,15 +7,25 @@ A VaporWare Labs engineering project.
 ![Version](https://img.shields.io/badge/version-v0.6--dev-green)
 ![Python](https://img.shields.io/badge/Python-3-blue)
 ![Platform](https://img.shields.io/badge/platform-Linux-orange)
+![Tests](https://img.shields.io/badge/tests-335_passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-Active_Development-brightgreen)
 
 ## Overview
 
-VaporGrow is a self-hosted environmental monitoring and garden automation platform designed to collect, process, analyze, and visualize environmental telemetry.
+VaporGrow is a self-hosted environmental monitoring, weather intelligence,
+and garden automation platform designed to collect, process, analyze,
+and visualize environmental telemetry.
 
-The platform combines low-power embedded sensors, atmospheric modeling, environmental signal processing, and a centralized web-based dashboard.
+The platform combines low-power embedded sensors, atmospheric modeling,
+environmental signal processing, a unified weather intelligence engine,
+and a centralized web-based dashboard.
 
-VaporGrow is being developed incrementally, beginning with environmental monitoring and progressing toward intelligent, autonomous garden management.
+VaporGrow is being developed incrementally, beginning with environmental
+monitoring and progressing toward intelligent, autonomous garden management.
+
+The weather intelligence backend is operational and integrated into
+the production API. Advanced dashboard integration is the next
+software development milestone.
 
 ## Project Objectives
 
@@ -23,6 +33,7 @@ VaporGrow is being developed incrementally, beginning with environmental monitor
 - Support distributed, low-power wireless sensor nodes.
 - Transform raw environmental telemetry into actionable intelligence.
 - Implement scientifically grounded atmospheric calculations.
+- Characterize environmental signals and telemetry quality.
 - Maintain historical environmental data.
 - Enable intelligent irrigation and garden automation.
 - Maintain independence from commercial cloud services.
@@ -31,35 +42,65 @@ VaporGrow is being developed incrementally, beginning with environmental monitor
 ## System Architecture
 
 ```text
-                 VaporGrow Sensor Network
-                           |
-              +------------+------------+
-              |                         |
-          ESP32 Node                Future Nodes
-              |
-           BME280
-              |
-         Wi-Fi / HTTP
-              |
-              v
-     +---------------------+
-     |   VaporGrow Server  |
-     |                     |
-     | Telemetry Ingestion |
-     | Data Validation     |
-     | Signal Processing   |
-     | Weather Intelligence|
-     | SQLite Storage      |
-     +----------+----------+
+                   VaporGrow Sensor Network
+                             |
+                +------------+------------+
+                |                         |
+            ESP32 Node                Future Nodes
+                |
+             BME280
+                |
+           Wi-Fi / HTTP
                 |
                 v
-        Web-Based Dashboard
-                |
-                v
-              User
+     +---------------------------+
+     |     Telemetry Ingestion   |
+     |       FastAPI Server      |
+     +-------------+-------------+
+                   |
+                   v
+     +---------------------------+
+     |       SQLite Storage      |
+     |   Historical Telemetry    |
+     +-------------+-------------+
+                   |
+                   v
+     +---------------------------+
+     |      Weather Service      |
+     |   Telemetry Retrieval     |
+     |   Sensor Configuration    |
+     |      Report Caching       |
+     +-------------+-------------+
+                   |
+                   v
+     +---------------------------+
+     |      Weather Engine       |
+     |                           |
+     |  Atmospheric Mathematics  |
+     |  Weather Forecasting      |
+     |  Environmental Risks      |
+     |  Atmospheric Dynamics     |
+     |  Harmonic Modeling        |
+     |  Signal Processing        |
+     |  Data Quality Assessment  |
+     +-------------+-------------+
+                   |
+                   v
+     +---------------------------+
+     |         REST API          |
+     +-------------+-------------+
+                   |
+                   v
+     +---------------------------+
+     |    Web-Based Dashboard    |
+     +-------------+-------------+
+                   |
+                   v
+                  User
 ```
 
-The VaporGrow server is hosted on VaporCore, the VaporWare Labs virtualized computing infrastructure.
+The VaporGrow server is hosted on VaporCore, the VaporWare Labs
+virtualized computing infrastructure.
 
 ## Current Capabilities
 
@@ -70,44 +111,230 @@ The VaporGrow server is hosted on VaporCore, the VaporWare Labs virtualized comp
 - Atmospheric pressure measurement
 - Historical telemetry storage
 - Multiple sensor support
-- Sensor discovery
+- Automatic sensor discovery
 - Sensor health monitoring
 - Configurable sensor reporting intervals
 - Low-power sensor reporting support
+- ESP32 deep-sleep operation
+- Fault-tolerant sensor discovery
 
-### Weather Intelligence
+The current environmental sensor node reports measurements
+approximately every five minutes.
 
-The weather intelligence subsystem implements atmospheric calculations and analytical models, including:
+### Atmospheric Thermodynamics
 
 - Dew point calculation
+- Dew point spread calculation
+- Saturation vapor pressure
+- Actual vapor pressure
 - Vapor pressure deficit
 - Sea-level pressure compensation
+
+### Pressure Intelligence
+
 - Least-squares pressure trend estimation
 - Pressure tendency classification
+- Multi-window pressure analysis
+- Historical pressure change assessment
+- Pressure window validation
+
+Supported pressure analysis windows include:
+
+| Window | Application |
+|---|---|
+| 1 hour | Short-term atmospheric changes |
+| 3 hours | Weather forecasting |
+| 6 hours | Intermediate pressure trends |
+| 12 hours | Extended atmospheric trends |
+| 24 hours | Daily atmospheric behavior |
+
+### Weather Forecasting
+
 - Zambretti weather forecasting
+- Seasonal forecast adjustment
+- Pressure tendency-based forecasting
+- Sea-level pressure-based forecast inputs
+- Forecast input validation
+
+Forecasts are experimental and are intended for local
+environmental research rather than safety-critical decisions.
+
+### Environmental Risk Intelligence
+
 - Condensation risk assessment
-- Fog and saturation potential analysis
-- Historical saturation prediction
+- Fog potential assessment
+- Near-saturation detection
+- Historical dew point spread analysis
+- Saturation trend estimation
+- Estimated time to saturation
+- Prediction horizon limitations
 - Rapid atmospheric change detection
-- Atmospheric disturbance detection
-- Atmospheric tide modeling
-- Harmonic pressure compensation
+- Atmospheric disturbance classification
+- Potential frontal or outflow signatures
+
+### Atmospheric Tide Modeling
+
+The atmospheric tide subsystem implements harmonic regression
+to characterize periodic atmospheric pressure variations.
+
+Capabilities include:
+
+- Diurnal atmospheric tide modeling
+- Semidiurnal atmospheric tide modeling
+- Simultaneous linear pressure trend estimation
+- Householder QR least-squares regression
+- Harmonic amplitude and phase characterization
+- Atmospheric pressure compensation
 - Statistical model fit assessment
+- Comparison against linear pressure models
+
+The minimum atmospheric tide model training duration is seven days.
+
+Longer, consistent outdoor telemetry records are preferred for
+scientific evaluation.
+
+Atmospheric tide compensation remains disabled in operational
+forecasting pending model validation.
 
 ### Environmental Signal Processing
 
-The signal processing subsystem provides a foundation for improving the quality and interpretation of environmental telemetry.
+The signal processing subsystem characterizes environmental
+telemetry and evaluates measurement quality.
 
-Current development includes:
+Implemented capabilities include:
 
-- Telemetry validation
-- Environmental signal analysis
-- Statistical assessment
+- Sampling interval analysis
+- Sampling jitter characterization
+- Missing data and gap detection
+- Uniform time-series resampling
+- Data continuity assessment
+- Contiguous signal extraction
+- Conventional measurement variability estimation
+- Robust measurement variability estimation
+- Moving-average filtering
+- Linear detrending
+- Moving-average detrending
+- Autocorrelation analysis
+- Discrete Fourier transform
+- Spectral peak detection
+- Dominant oscillation detection
+- Pearson correlation
+- Cross-correlation and time-lag analysis
+- Environmental correlation matrices
 - Integrated telemetry quality assessment
+
+Environmental signal analysis supports:
+
+- Temperature
+- Relative humidity
+- Atmospheric pressure
+- Dew point
+
+Signal processing and atmospheric mathematics are implemented
+using the Python standard library without requiring NumPy or SciPy.
+
+### Unified Weather Intelligence Engine
+
+The unified weather engine integrates the analytical subsystems
+into a structured, versioned weather report.
+
+The report contains ten analytical sections:
+
+| Section | Responsibility |
+|---|---|
+| Current conditions | Latest validated environmental measurements |
+| Thermodynamics | Derived atmospheric quantities |
+| Pressure intelligence | Pressure trends and tendencies |
+| Forecast | Experimental Zambretti forecast |
+| Environmental risks | Fog and condensation potential |
+| Atmospheric dynamics | Rapid environmental changes |
+| Saturation prediction | Historical saturation trends |
+| Atmospheric tides | Harmonic modeling and training status |
+| Signal intelligence | Environmental signal characterization |
+| Data quality | Telemetry and analytical capability assessment |
+
+The engine provides:
+
+- Centralized telemetry validation
+- Sensor-specific analytical configuration
+- Historical analysis window selection
+- Observation freshness assessment
+- Structured capability status reporting
+- Graceful handling of insufficient data
+- Experimental model identification
+- Analysis warnings and diagnostics
+- Deterministic analysis with explicit time inputs
+- JSON-compatible weather reports
+
+Current engine version: **0.1.0**
+
+Current weather report schema version: **1.0.0**
+
+### Weather Service
+
+The weather service integrates the analytical engine with
+the operational telemetry database.
+
+Capabilities include:
+
+- Read-only historical telemetry retrieval
+- Sensor-specific report generation
+- Configurable historical retrieval windows
+- Sensor-specific reporting intervals
+- Sensor elevation configuration
+- Thread-safe report caching
+- Time-to-live cache expiration
+- Least-recently-used cache eviction
+- Cache statistics
+- Strict JSON serialization validation
+- Controlled handling of database and telemetry errors
+
+Default report cache configuration:
+
+| Parameter | Value |
+|---|---|
+| Cache lifetime | 60 seconds |
+| Maximum cached reports | 32 |
+| Historical retrieval window | 30 days |
+
+Reports containing analytical errors are not admitted to the cache.
+
+### REST API
+
+VaporGrow exposes environmental telemetry and weather intelligence
+through a FastAPI application.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/readings | Submit environmental telemetry |
+| GET | /api/readings | Retrieve recent telemetry |
+| GET | /api/sensors | Discover sensors and sensor health |
+| GET | /api/history | Retrieve historical sensor measurements |
+| GET | /api/weather | Retrieve a unified weather intelligence report |
+| GET | /dashboard | Access the web dashboard |
+| GET | /docs | Interactive API documentation |
+
+Example weather intelligence request:
+
+```bash
+curl "http://localhost:8000/api/weather?sensor_id=vg-001"
+```
+
+Example historical telemetry request:
+
+```bash
+curl "http://localhost:8000/api/history?hours=24&sensor_id=vg-001"
+```
+
+Weather reports distinguish analytical availability from
+HTTP request success.
+
+A successful HTTP response may contain partial, stale,
+or insufficient-data analytical results.
 
 ### Web Dashboard
 
-The VaporGrow dashboard provides:
+The operational VaporGrow dashboard provides:
 
 - Current environmental conditions
 - Sensor selection
@@ -116,8 +343,22 @@ The VaporGrow dashboard provides:
 - Historical humidity visualization
 - Historical atmospheric pressure visualization
 - Configurable historical display periods
+- Automatic data refresh
 
-Integration of the advanced weather intelligence calculations into the dashboard is an ongoing development objective.
+The next dashboard development phase will integrate:
+
+- Atmospheric thermodynamics
+- Pressure intelligence
+- Experimental weather forecasts
+- Environmental risk assessments
+- Atmospheric disturbance indicators
+- Saturation predictions
+- Atmospheric tide training progress
+- Environmental signal intelligence
+- Analytical quality and diagnostics
+
+The existing VaporGrow visual identity and historical
+monitoring capabilities will be preserved.
 
 ## Hardware
 
@@ -127,36 +368,73 @@ Integration of the advanced weather intelligence calculations into the dashboard
 |---|---|
 | Microcontroller | ESP32 |
 | Environmental sensor | BME280 |
-| Communication | Wi-Fi |
+| Communication | Wi-Fi / HTTP |
 | Power management | ESP32 deep sleep |
+| Reporting interval | Approximately 300 seconds |
+| Current power source | USB wall power |
 | Server | VaporCore virtual machine |
+
+### Outdoor Sensor Development
+
+Outdoor sensor deployment will proceed through incremental
+hardware development stages.
+
+#### Stage 1 - Sheltered Outdoor Prototype
+
+- Sheltered, shaded outdoor installation
+- USB wall power
+- Outdoor-rated power arrangements
+- White PLA prototype electronics enclosure
+- La Crosse environmental radiation shield
+- BME280 thermal separation from the ESP32
+- Outdoor temperature and humidity evaluation
+- Wireless communication verification
+
+#### Stage 2 - Solar and Battery Integration
+
+- Solar charging system
+- Rechargeable lithium battery
+- Battery protection and charging circuitry
+- Power consumption characterization
+- Deep-sleep optimization
+- Battery endurance evaluation
+- Battery and power monitoring
+
+#### Stage 3 - Permanent Outdoor Sensor Node
+
+- Weather-resistant electronics enclosure
+- UV-resistant enclosure materials
+- Environmental protection
+- Permanent mounting provisions
+- Long-term outdoor telemetry collection
+- Operational reliability assessment
 
 ### Planned Hardware Extensions
 
-- Solar charging system
-- Rechargeable battery power
-- Outdoor environmental enclosure
-- Solar radiation shield
 - Soil moisture sensors
 - Rainfall measurement
 - Irrigation control valves
 - Liquid fertilizer dispensing
 - Garden camera
-- Battery and power monitoring
+- Additional distributed sensor nodes
 
 ## Software Technology
 
 | Technology | Application |
 |---|---|
 | Python | Server application and analytical models |
+| FastAPI | REST API |
+| Uvicorn | ASGI application server |
 | SQLite | Environmental telemetry storage |
 | JavaScript | Dashboard functionality |
 | Chart.js | Historical data visualization |
 | HTML/CSS | Web interface |
 | ESP32 / Arduino | Embedded sensor firmware |
+| unittest | Automated software verification |
 | Git | Software configuration management |
 | GitHub | Centralized source control |
 | Linux | Server operating environment |
+| systemd | Application service management |
 | Proxmox VE | Virtualized infrastructure |
 
 ## Repository Structure
@@ -166,6 +444,8 @@ vaporGrow/
 ├── main.py
 ├── weather_intelligence.py
 ├── signal_processing.py
+├── weather_engine.py
+├── weather_service.py
 ├── requirements.txt
 ├── static/
 │   ├── index.html
@@ -173,6 +453,7 @@ vaporGrow/
 │   └── style.css
 ├── tests/
 ├── .gitignore
+├── AGENTS.md
 ├── LICENSE
 └── README.md
 ```
@@ -181,13 +462,18 @@ vaporGrow/
 
 | Module | Responsibility |
 |---|---|
-| `main.py` | Server application, telemetry ingestion, and API services |
-| `weather_intelligence.py` | Atmospheric calculations and weather intelligence |
-| `signal_processing.py` | Environmental signal processing and telemetry quality assessment |
-| `static/` | Web dashboard and visualization |
-| `tests/` | Automated software verification |
+| main.py | Server application, telemetry ingestion, and API endpoints |
+| weather_intelligence.py | Atmospheric mathematics and weather models |
+| signal_processing.py | Environmental signal processing and quality assessment |
+| weather_engine.py | Unified analytical orchestration and report generation |
+| weather_service.py | Database integration, sensor configuration, and caching |
+| static/ | Web dashboard and visualization |
+| tests/ | Automated software verification |
+| AGENTS.md | Engineering instructions for AI-assisted development |
+| README.md | Project documentation |
 
-Operational databases, virtual environments, credentials, and generated Python files are excluded from source control.
+Operational databases, virtual environments, credentials,
+and generated Python files must remain outside source control.
 
 ## Development Environment
 
@@ -211,11 +497,110 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Software Verification
+### Start the Development Server
 
-The project maintains automated unit tests covering atmospheric calculations, environmental signal processing, forecasting, and telemetry validation.
+```bash
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-Tests are maintained in the `tests/` directory.
+Dashboard:
+
+```text
+http://localhost:8000/dashboard
+```
+
+Interactive API documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+### Execute Automated Tests
+
+```bash
+python3 -m unittest discover -s tests -q
+```
+
+## Software Verification
+
+VaporGrow maintains an automated regression test suite
+covering mathematical correctness, analytical behavior,
+data validation, service integration, and API functionality.
+
+### Verified Software Baseline
+
+| Metric | Result |
+|---|---|
+| Automated tests | 335 |
+| Passing tests | 335 |
+| Failing tests | 0 |
+| Regression status | PASS |
+| Weather backend integration | Complete |
+| Production API deployment | Complete |
+| Production telemetry continuity | Verified |
+| Main branch integration | Complete |
+
+Baseline merge commit: `058ce9d`
+
+Verification date: November 27, 2026
+
+### Verification Coverage
+
+- Atmospheric thermodynamics
+- Pressure trend estimation
+- Pressure tendency classification
+- Weather forecasting
+- Condensation risk
+- Fog potential
+- Atmospheric disturbance detection
+- Historical saturation prediction
+- Atmospheric tide modeling
+- Harmonic pressure compensation
+- Statistical regression assessment
+- Environmental signal processing
+- Unified weather report generation
+- Telemetry database integration
+- Report caching
+- Concurrent cache access
+- HTTP API integration
+- Sensor isolation
+- Fault-tolerant sensor discovery
+- Legacy API compatibility
+
+### Production Performance
+
+Initial production acceptance testing demonstrated:
+
+| Metric | Observed Result |
+|---|---|
+| Uncached weather API response | 180.24 ms |
+| Mean cached API response | 5.60 ms |
+| Observed cache speedup | 32.2x |
+| Observed response time reduction | 96.9% |
+
+These measurements represent an initial production acceptance
+test and are not a comprehensive performance benchmark.
+
+### Scientific Validation
+
+Automated software verification establishes implementation
+behavior against defined requirements and test cases.
+
+It does not establish the scientific accuracy of experimental
+weather predictions under all environmental conditions.
+
+Further validation will include:
+
+- Outdoor sensor characterization
+- Long-duration environmental telemetry collection
+- Atmospheric tide coefficient stability assessment
+- Independent model validation datasets
+- Forecast performance assessment
+- Environmental oscillation characterization
+- Comparison against external weather observations
+
+Experimental weather intelligence must not be used as the
+sole basis for safety-critical decisions.
 
 ## Development Philosophy
 
@@ -228,6 +613,7 @@ VaporGrow follows an incremental engineering development approach:
 5. Integrate capabilities.
 6. Establish stable software baselines.
 7. Deploy and evaluate operational performance.
+8. Document results and limitations.
 
 The project emphasizes:
 
@@ -237,8 +623,32 @@ The project emphasizes:
 - Traceable software changes
 - Automated regression testing
 - Operational reliability
+- Scientific transparency
 - Separation of application code and operational data
 - Incremental capability development
+
+## Source Control Strategy
+
+The main branch represents the verified software integration baseline.
+
+Development follows a feature branch workflow:
+
+1. Create a feature branch from main.
+2. Implement incremental capabilities.
+3. Add automated verification.
+4. Execute the complete regression suite.
+5. Perform integration and operational verification.
+6. Merge verified changes into main.
+7. Retire obsolete feature branches.
+8. Establish release tags at appropriate milestones.
+
+Existing release tags:
+
+- v0.3
+- v0.4
+- v0.5
+
+The current development baseline is v0.6-dev.
 
 ## Development Roadmap
 
@@ -256,6 +666,46 @@ The project emphasizes:
 | v1.2 | Scheduled irrigation | Planned |
 | v1.3 | Closed-loop intelligent irrigation | Planned |
 
+### Weather Intelligence Development
+
+Weather intelligence is being developed as a supporting
+capability within the VaporGrow platform.
+
+| Capability | Status |
+|---|---|
+| Atmospheric mathematics | Complete |
+| Pressure trend intelligence | Complete |
+| Experimental weather forecasting | Implemented |
+| Condensation risk assessment | Implemented |
+| Fog potential assessment | Implemented |
+| Atmospheric disturbance detection | Implemented |
+| Historical saturation prediction | Implemented |
+| Atmospheric tide modeling | Implemented |
+| Environmental signal processing | Complete |
+| Unified weather intelligence engine | Complete |
+| Live telemetry integration | Complete |
+| Production weather API | Complete |
+| Report caching | Complete |
+| Backend integration into main | Complete |
+| Advanced weather dashboard | Next milestone |
+| Outdoor scientific validation | Planned |
+| Operational tide compensation | Deferred pending validation |
+
+### Next Software Milestone
+
+**Phase 13 - Weather Intelligence Dashboard**
+
+Proposed dashboard architecture:
+
+- Environmental overview
+- Atmospheric intelligence
+- Environmental risks
+- Advanced analytics
+- System health and diagnostics
+
+Development will begin with dashboard architecture and
+visual design before frontend implementation.
+
 ### Future Research and Development
 
 - Weather-aware irrigation
@@ -267,20 +717,32 @@ The project emphasizes:
 - Plant health analysis
 - Computer vision
 - Predictive garden management
+- Long-duration atmospheric modeling
+- Environmental sensor characterization
 
 ## Infrastructure
 
 VaporGrow is part of the VaporWare Labs technology ecosystem.
 
-The application is designed to operate on VaporCore infrastructure while maintaining independence from proprietary cloud-based environmental monitoring services.
+The application is designed to operate on VaporCore infrastructure
+while maintaining independence from proprietary cloud-based
+environmental monitoring services.
+
+The production application operates as a managed Linux
+systemd service using Uvicorn.
+
+Operational data is maintained independently of Git source control.
 
 ## License
 
-VaporGrow is distributed under the terms defined in the `LICENSE` file.
+VaporGrow is distributed under the terms defined in the LICENSE file.
 
 ## About VaporWare Labs
 
-VaporWare Labs is an independent engineering and technology development initiative exploring embedded systems, automation, software engineering, intelligent systems, and self-hosted computing infrastructure.
+VaporWare Labs is an independent engineering and technology
+development initiative exploring embedded systems, automation,
+software engineering, intelligent systems, and self-hosted
+computing infrastructure.
 
 Website: https://vaporwarelabs.org
 
