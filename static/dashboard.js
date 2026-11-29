@@ -197,13 +197,18 @@ function renderWeather() {
     for (const render of [
         renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
         renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation,
-        renderAtmosphericDisturbances, renderSaturationPrediction, renderAtmosphericTides
+        renderAtmosphericDisturbances, renderSaturationPrediction, renderAtmosphericTides,
+        renderSignalOverview, renderEnvironmentalSignals, renderEnvironmentalCorrelation
     ]) {
-        try {
-            render();
-        } catch (error) {
-            console.error(error);
-        }
+        renderWeatherPanel(render);
+    }
+}
+
+function renderWeatherPanel(render) {
+    try {
+        render();
+    } catch (error) {
+        console.error(error);
     }
 }
 
@@ -653,6 +658,143 @@ function renderAtmosphericTides() {
     setAvailableText("tide-operational", tideFlag(data?.operational_forecast_compensation, "Enabled", "Disabled"));
     setAvailableText("tide-observation", formatObservationTime(data?.observation_timestamp));
     setAvailableText("tide-analysis", formatObservationTime(data?.analysis_timestamp));
+}
+
+const environmentalSignals = [
+    ["temperature", "temperature_f", "°F"],
+    ["humidity", "humidity_pct", "pp"],
+    ["pressure", "pressure_hpa", "hPa"],
+    ["dew-point", "dew_point_f", "°F"]
+];
+
+const signalQualities = new Map([
+    ["excellent", ["Excellent quality", "good"]],
+    ["good", ["Good quality", "good"]],
+    ["fair", ["Fair quality", "warning"]],
+    ["poor", ["Poor quality", "error"]]
+]);
+
+const oscillationStatuses = new Map([
+    ["oscillation_detected", "Qualifying dominant oscillation detected"],
+    ["no_dominant_oscillation", "No qualifying oscillation detected"],
+    ["constant_or_linear_signal", "No qualifying oscillation detected · constant or linear signal"],
+    ["uncorroborated_candidates", "No qualifying oscillation detected · candidates lacked corroboration"],
+    ["insufficient_data", "Insufficient data for oscillation detection"]
+]);
+
+function formatSignalCount(count) {
+    return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString() : null;
+}
+
+function formatSignalCoverage(fraction) {
+    if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1) {
+        return null;
+    }
+    const percentage = fraction * 100;
+    if (percentage > 0 && percentage < 0.1) return "<0.1%";
+    if (percentage > 99.9 && percentage < 100) return ">99.9%";
+    return `${percentage.toFixed(1)}%`;
+}
+
+function formatSignalInterval(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return null;
+    if (seconds >= 60) return formatAnalysisWindow(seconds / 3600);
+    return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+}
+
+function formatSignalDecimal(value) {
+    const text = formatNumber(value, 2);
+    return text === "-0.00" ? "0.00" : text;
+}
+
+function renderSignalCard(prefix, unit, signal) {
+    const valid = signal?.status === "ok";
+    const insufficient = signal?.status === "insufficient_data";
+    const support = valid || insufficient ? signal : null;
+    const [quality, tone] = signalQualities.get(support?.quality) ?? ["Quality unavailable", "neutral"];
+    setStatus(`${prefix}-quality`, quality, tone);
+    const slope = valid ? formatSignalDecimal(signal.trend_slope_per_hour) : null;
+    setAvailableText(`${prefix}-trend`, slope === null ? null
+        : `${Number(slope) > 0 ? "+" : ""}${slope} ${unit}/hr`);
+    const variability = valid ? signal.robust_variability_stddev : null;
+    setAvailableText(`${prefix}-variability`, Number.isFinite(variability) && variability >= 0
+        ? formatNumber(variability, 2, ` ${unit}`) : null);
+    setAvailableText(`${prefix}-coverage`, formatSignalCoverage(support?.coverage_fraction));
+    setAvailableText(`${prefix}-gaps`, formatSignalCount(support?.gap_count));
+    setAvailableText(`${prefix}-samples`, formatSignalCount(support?.analysis_sample_count));
+    setAvailableText(`${prefix}-start`, formatObservationTime(valid ? signal.analysis_start_timestamp : null));
+    setAvailableText(`${prefix}-end`, formatObservationTime(valid ? signal.analysis_end_timestamp : null));
+
+    const status = valid ? signal.oscillation_status : insufficient ? "insufficient_data" : null;
+    const label = oscillationStatuses.get(status) ?? (status == null
+        ? "Oscillation analysis unavailable" : "Invalid or unsupported oscillation result");
+    setAvailableText(`${prefix}-oscillation`, label);
+    const detected = status === "oscillation_detected";
+    const dominant = detected ? signal.dominant_oscillation : null;
+    const period = dominant?.period_minutes;
+    const frequency = dominant?.frequency_mhz;
+    setAvailableText(`${prefix}-period`, Number.isFinite(period) && period > 0
+        ? formatNumber(period, 2, " min") : null);
+    setAvailableText(`${prefix}-frequency`, Number.isFinite(frequency) && frequency > 0
+        ? formatNumber(frequency, 2, " mHz") : null);
+    document.getElementById(`${prefix}-oscillation-details`).hidden = !detected;
+}
+
+function correlationTone(coefficient) {
+    const magnitude = Math.abs(coefficient);
+    if (magnitude < 0.05) return "neutral";
+    const band = magnitude < 0.35 ? 1 : magnitude < 0.7 ? 2 : 3;
+    return `${coefficient < 0 ? "negative" : "positive"}-${band}`;
+}
+
+function renderSignalCorrelation(analysis) {
+    const correlation = analysis?.status === "ok" ? analysis.raw_correlation : null;
+    setAvailableText("signal-correlation-samples", formatSignalCount(correlation?.sample_count));
+    const matrix = correlation?.matrix;
+    for (const [row, rowKey] of environmentalSignals) {
+        for (const [column, columnKey] of environmentalSignals) {
+            const id = `signal-correlation-${row}-${column}`;
+            const coefficient = matrix?.[rowKey]?.[columnKey];
+            const value = Number.isFinite(coefficient) && Math.abs(coefficient) <= 1 ? coefficient : null;
+            setAvailableText(id, formatSignalDecimal(value));
+            document.getElementById(id).dataset.correlation = value === null
+                ? "unavailable" : correlationTone(value);
+        }
+    }
+}
+
+function renderSignalOverview() {
+    const report = weatherState.report;
+    const section = report?.signal_intelligence;
+    const data = section?.data;
+    const stale = section?.status === "stale_data" || data?.current_data_available === false ||
+        report?.metadata.status === "stale_data";
+    const detail = stale ? (section.status === "stale_data"
+        ? " · historical snapshot" : " · stale observations") : "";
+    renderAnalysisStatus("signal-status", section, detail);
+    setAvailableText("signal-window", formatAnalysisWindow(data?.window_hours));
+    setAvailableText("signal-interval", formatSignalInterval(data?.reporting_interval_seconds));
+    setAvailableText("signal-samples", formatSignalCount(data?.input_sample_count));
+    setAvailableText("signal-coverage", formatSignalCoverage(data?.requested_window_coverage_fraction));
+    setAvailableText("signal-observation", formatObservationTime(data?.observation_timestamp));
+    setAvailableText("signal-analysis", formatObservationTime(data?.analysis_timestamp));
+}
+
+function renderEnvironmentalSignals() {
+    const section = weatherState.report?.signal_intelligence;
+    const data = section?.data;
+    // An unsynchronized aggregate can still contain valid individual signals.
+    const usable = usableWeatherData(section) || section?.status === "insufficient_data" ||
+        (section?.status === "unavailable" && data?.source_status === "unsynchronized_signals");
+    const summaries = usable ? data?.signal_summary : null;
+    for (const [name, key, unit] of environmentalSignals) {
+        renderWeatherPanel(() => renderSignalCard(`signal-${name}`, unit, summaries?.[key]));
+    }
+}
+
+function renderEnvironmentalCorrelation() {
+    const section = weatherState.report?.signal_intelligence;
+    renderSignalCorrelation(usableWeatherData(section)?.analysis);
 }
 
 function createChart(id, label, color) {
