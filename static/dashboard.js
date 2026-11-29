@@ -1,4 +1,3 @@
-const charts = {};
 let refreshing = false;
 
 const weatherSections = [
@@ -1000,8 +999,16 @@ function renderHealthSoftware() {
         tideFlag(tides?.operational_forecast_compensation, "Applied", "Not applied"));
 }
 
-function createChart(id, label, color) {
-    return new Chart(document.getElementById(id), {
+const historicalCharts = [
+    { id: "temperatureChart", label: "Temperature °F", color: "#4ade80", field: "temperature_f", chart: null },
+    { id: "humidityChart", label: "Humidity %", color: "#60a5fa", field: "humidity", chart: null },
+    { id: "pressureChart", label: "Pressure hPa", color: "#fbbf24", field: "pressure_hpa", chart: null }
+];
+let chartDependencyPending = true;
+let pendingHistory;
+
+function createChart(ChartConstructor, canvas, label, color) {
+    return new ChartConstructor(canvas, {
         type: "line",
         data: {
             datasets: [{
@@ -1062,20 +1069,68 @@ function createChart(id, label, color) {
     });
 }
 
-charts.temperature = createChart(
-    "temperatureChart", "Temperature °F", "#4ade80"
-);
+function showChartAvailability() {
+    const status = document.getElementById("chart-status");
+    const unavailable = historicalCharts.filter(({ chart }) => !chart).length;
+    const message = unavailable === historicalCharts.length
+        ? "Historical charts unavailable. Environmental monitoring and weather intelligence remain operational."
+        : "Some historical charts are unavailable. Available charts are shown below.";
+    status.hidden = unavailable === 0;
+    if (unavailable && status.textContent !== message) {
+        status.textContent = message;
+    }
+}
 
-charts.humidity = createChart(
-    "humidityChart", "Humidity %", "#60a5fa"
-);
+function disableChart(entry, error, findPartialChart) {
+    const chart = entry.chart;
+    entry.chart = null;
+    document.getElementById(`${entry.id}-card`).hidden = true;
+    console.error(`Historical chart failed: ${entry.id}`, error);
+    try {
+        (chart ?? findPartialChart?.())?.destroy();
+    } catch (cleanupError) {
+        console.error(`Historical chart cleanup failed: ${entry.id}`, cleanupError);
+    }
+}
 
-charts.pressure = createChart(
-    "pressureChart", "Pressure hPa", "#fbbf24"
-);
+function initializeHistoricalCharts(ChartConstructor) {
+    if (!chartDependencyPending) return;
+    chartDependencyPending = false;
 
-function updateChart(chart, readings, field, hours) {
+    if (typeof ChartConstructor === "function" && typeof ChartConstructor.getChart === "function") {
+        for (const entry of historicalCharts) {
+            const canvas = document.getElementById(entry.id);
+            const card = document.getElementById(`${entry.id}-card`);
+            try {
+                card.hidden = false;
+                entry.chart = createChart(ChartConstructor, canvas, entry.label, entry.color);
+                if (entry.chart.canvas !== canvas || typeof entry.chart.update !== "function") {
+                    throw new Error("Historical chart could not attach to its canvas");
+                }
+            } catch (error) {
+                // Chart.js can register an instance before its constructor throws.
+                disableChart(entry, error, () => ChartConstructor.getChart(canvas));
+            }
+        }
+    }
 
+    if (pendingHistory) {
+        renderHistory(...pendingHistory);
+        pendingHistory = undefined;
+    }
+    showChartAvailability();
+}
+
+function loadHistoricalChartDependency(src) {
+    const script = document.createElement("script");
+    script.src = src;
+    script.addEventListener("load", () => initializeHistoricalCharts(globalThis.Chart), { once: true });
+    script.addEventListener("error", () => initializeHistoricalCharts(), { once: true });
+    document.head.appendChild(script);
+}
+
+function updateChart(chart, readings, field, hours, gapThreshold) {
+    chart.data.datasets[0].spanGaps = gapThreshold;
     chart.data.datasets[0].data = readings.map(r => ({
         x: Date.parse(r.timestamp),
         y: r[field]
@@ -1143,17 +1198,21 @@ function renderObservation(latest) {
 }
 
 function renderHistory(readings, hours, reportingInterval = 30) {
+    if (chartDependencyPending) {
+        pendingHistory = [readings, hours, reportingInterval];
+        return;
+    }
+
     const gapThreshold = reportingInterval <= 30 ? 90000 : reportingInterval * 1500;
-
-    Object.values(charts).forEach(chart => {
-        chart.data.datasets.forEach(dataset => {
-            dataset.spanGaps = gapThreshold;
-        });
-    });
-
-    updateChart(charts.temperature, readings, "temperature_f", hours);
-    updateChart(charts.humidity, readings, "humidity", hours);
-    updateChart(charts.pressure, readings, "pressure_hpa", hours);
+    for (const entry of historicalCharts) {
+        if (!entry.chart) continue;
+        try {
+            updateChart(entry.chart, readings, entry.field, hours, gapThreshold);
+        } catch (error) {
+            disableChart(entry, error);
+            showChartAvailability();
+        }
+    }
 }
 
 let refreshPending = false;
@@ -1271,3 +1330,5 @@ refreshDashboard();
 setInterval(refreshDashboard, 30000);
 
 setInterval(refreshWeather, 60000);
+
+loadHistoricalChartDependency(document.currentScript.dataset.chartSrc);

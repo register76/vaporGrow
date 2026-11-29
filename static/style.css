@@ -286,8 +286,9 @@ summary:focus-visible,
     margin-bottom: 14px;
 }
 
-.chart-card + .chart-card {
-    margin-top: 12px;
+.chart-status,
+.chart-card {
+    margin-bottom: 12px;
 }
 
 .chart-card h3 {

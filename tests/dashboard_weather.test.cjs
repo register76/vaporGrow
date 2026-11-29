@@ -53,7 +53,7 @@ function report(sensorId) {
     };
 }
 
-function loadDashboard() {
+function loadDashboard({ dependency = "available", constructionFailure, readings = [reading] } = {}) {
     const elements = new Map();
     const intervals = new Map();
     const requests = [];
@@ -64,10 +64,31 @@ function loadDashboard() {
     let availableSensors = sensors;
     let telemetryAvailable = true;
     let historyAvailable = true;
+    const scripts = [];
+    const schedules = [];
+    const errors = [];
+    const constructionAttempts = [];
+    const chartSrc = "/static/vendor/chartjs/chart.umd.min.js";
+
+    class TestChart {
+        static getChart(canvas) {
+            return charts.find(chart => chart.canvas === canvas && !chart.destroyed);
+        }
+        constructor(canvas, config) {
+            constructionAttempts.push(canvas.id);
+            Object.assign(this, config);
+            this.canvas = canvas;
+            charts.push(this);
+            if (constructionFailure?.(canvas.id)) throw new Error("construction fault");
+        }
+        update() {}
+        destroy() { this.destroyed = true; }
+    }
 
     function element(id) {
         if (!elements.has(id)) {
             elements.set(id, {
+                id,
                 value: id === "hours" ? "24" : "",
                 textContent: id === "app-version" ? "v0.6-dev" : "",
                 listeners: {},
@@ -87,24 +108,23 @@ function loadDashboard() {
     }
 
     const context = vm.createContext({
-        document: { getElementById: element, createElement: () => ({
-            children: [], appendChild(child) { this.children.push(child); }
-        }) },
-        console: { error() {} },
-        Chart: class {
-            constructor(_element, config) {
-                Object.assign(this, config);
-                charts.push(this);
+        document: {
+            getElementById: element,
+            currentScript: { dataset: { chartSrc } },
+            head: { appendChild(script) { scripts.push(script); } },
+            createElement(tag) {
+                if (tag === "script") return element(tag);
+                return { children: [], appendChild(child) { this.children.push(child); } };
             }
-            update() {}
         },
+        console: { error(...args) { errors.push(args); } },
         Date: class extends Date {
             constructor(...args) {
                 super(...(args.length ? args : [clock]));
             }
             static now() { return Date.parse(clock); }
         },
-        setInterval(callback, ms) { intervals.set(ms, callback); },
+        setInterval(callback, ms) { schedules.push(ms); intervals.set(ms, callback); },
         async fetch(path) {
             if (path === "/api/sensors") {
                 sensorFetches++;
@@ -112,7 +132,7 @@ function loadDashboard() {
             }
             if (path.startsWith("/api/history?")) {
                 history.push(path);
-                return { ok: historyAvailable, json: async () => [reading] };
+                return { ok: historyAvailable, json: async () => readings };
             }
             assert.match(path, /^\/api\/weather\?sensor_id=/);
             return new Promise(resolve => {
@@ -125,9 +145,19 @@ function loadDashboard() {
         }
     });
 
+    function finishDependency(result) {
+        if (result === "available") context.Chart = TestChart;
+        if (result === "invalid") context.Chart = function IncompleteChart() {
+            assert.fail("Incomplete constructor should never be used");
+        };
+        scripts[0].listeners[result === "failed" ? "error" : "load"]();
+    }
+
     vm.runInContext(dashboard, context);
+    if (dependency !== "delayed") finishDependency(dependency);
     return {
-        element, intervals, requests, history, charts,
+        element, intervals, requests, history, charts, scripts, schedules, errors,
+        constructionAttempts, finishDependency,
         get sensorFetches() { return sensorFetches; },
         setClock(value) { clock = value; },
         setSensors(value) { availableSensors = value; },
@@ -2403,4 +2433,104 @@ test("numeric presentation preserves raw values, units, and genuine zero", async
     assert.equal(sample.parsed.y, 59.372);
     assert.equal(app.state().report.data_quality.data.latest_age_seconds, 248.7384);
     assert.equal(app.state().report.atmospheric_dynamics.data.analysis.pressure_slope_hpa_hr, -0.001);
+});
+
+test("dashboard declares only a local Chart.js dependency", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    assert.match(html, /data-chart-src="\/static\/vendor\/chartjs\/chart\.umd\.min\.js"/);
+    assert.doesNotMatch(html, /cdn\.jsdelivr\.net|https?:[^"']+chart\.js/i);
+    assert.match(html, /id="chart-status" role="status"/);
+});
+
+for (const dependency of ["missing", "invalid", "failed"]) {
+    test(`core startup and both polls survive a ${dependency} chart dependency`, async () => {
+        const app = loadDashboard({ dependency });
+        await settle();
+        assert.equal(app.scripts[0].src, "/static/vendor/chartjs/chart.umd.min.js");
+        assert.equal(app.charts.length, 0);
+        assert.equal(app.element("chart-status").hidden, false);
+        assert.match(app.element("chart-status").textContent, /Historical charts unavailable/);
+        assert.equal(app.element("temperature").textContent, "60.0");
+        assert.equal(app.history.length, 1);
+        app.requests[0].respond(report(sensorA));
+        await settle();
+        const disclosure = app.element("health-warning-details");
+        disclosure.open = true;
+        await app.intervals.get(30000)();
+        app.intervals.get(60000)();
+        app.requests[1].respond(report(sensorA));
+        await settle();
+        assert.equal(disclosure.open, true);
+        assert.equal(app.history.length, 2);
+        assert.deepEqual(app.schedules, [30000, 60000]);
+        app.change("sensor", sensorB);
+        await settle();
+        app.requests[2].respond(report(sensorB));
+        await settle();
+        app.change("hours", "6");
+        await settle();
+        assert.match(app.history.at(-1), /hours=6&sensor_id=garden-east$/);
+        assert.equal(app.state().requestStatus, "success");
+        assert.equal(app.element("sensor").value, sensorB);
+    });
+}
+
+for (const all of [true, false]) {
+    test(`constructor failure is isolated (${all ? "all charts" : "one chart"})`, async () => {
+        const app = loadDashboard({ constructionFailure: id => all || id === "humidityChart" });
+        await settle();
+        assert.equal(app.history.length, 1);
+        assert.equal(app.element("temperature").textContent, "60.0");
+        assert.equal(app.charts.filter(chart => chart.destroyed).length, all ? 3 : 1);
+        assert.equal(app.element("humidityChart-card").hidden, true);
+        assert.match(app.element("chart-status").textContent,
+            all ? /^Historical charts unavailable/ : /^Some historical charts are unavailable/);
+        if (!all) assert.equal(app.charts[2].data.datasets[0].data.length, 1);
+        await app.intervals.get(30000)();
+        assert.equal(app.constructionAttempts.length, 3);
+    });
+}
+
+test("chart update failure leaves sibling charts, measurements and polling operational", async () => {
+    const app = loadDashboard();
+    await settle();
+    const [temperature, humidity] = app.charts;
+    temperature.update = () => { throw Error("update fault"); };
+    let healthyUpdates = 0;
+    humidity.update = () => { healthyUpdates++; };
+    app.requests[0].respond(report(sensorA));
+    await settle();
+    await app.intervals.get(30000)();
+    await app.intervals.get(30000)();
+    app.intervals.get(60000)();
+    app.requests[1].respond(report(sensorA));
+    await settle();
+    assert.equal(temperature.destroyed, true);
+    assert.equal(app.element("temperatureChart-card").hidden, true);
+    assert.equal(app.element("humidityChart-card").hidden, false);
+    assert.equal(healthyUpdates, 2);
+    assert.equal(app.history.length, 3);
+    assert.equal(app.state().requestStatus, "success");
+    assert.equal(app.element("temperature").textContent, "60.0");
+    assert.equal(app.errors.length, 1);
+});
+
+test("late dependency renders the most recent selection once, at raw precision", async () => {
+    const precise = { ...reading, temperature_f: 59.37281, humidity: 51.23456, pressure_hpa: 1001.23456 };
+    const app = loadDashboard({ dependency: "delayed", readings: [precise] });
+    await settle();
+    assert.equal(app.charts.length, 0);
+    assert.equal(app.requests.length, 1);
+    app.change("hours", "6");
+    await settle();
+    assert.match(app.history.at(-1), /hours=6/);
+    app.finishDependency("available");
+    app.finishDependency("available");
+    assert.deepEqual(app.schedules, [30000, 60000]);
+    assert.equal(app.charts.length, 3);
+    assert.deepEqual(app.charts.map(chart => chart.data.datasets[0].data[0].y),
+        [precise.temperature_f, precise.humidity, precise.pressure_hpa]);
+    assert.equal(app.charts[0].options.scales.x.min, Date.parse(retrievedAt) - 6 * 3600000);
+    assert.equal(app.element("chart-status").hidden, true);
+    assert.equal(app.history.length, 2);
 });

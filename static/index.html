@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
-    <script defer src="/static/dashboard.js"></script>
+    <script defer src="/static/dashboard.js" data-chart-src="/static/vendor/chartjs/chart.umd.min.js"></script>
 </head>
 <body>
     <header class="app-header">
@@ -767,15 +766,17 @@
                 </div>
             </div>
 
-            <div class="card chart-card">
+            <p class="card chart-status" id="chart-status" role="status">Loading historical charts…</p>
+
+            <div class="card chart-card" id="temperatureChart-card" hidden>
                 <h3>Temperature History</h3>
                 <div class="chart"><canvas id="temperatureChart"></canvas></div>
             </div>
-            <div class="card chart-card">
+            <div class="card chart-card" id="humidityChart-card" hidden>
                 <h3>Relative Humidity History</h3>
                 <div class="chart"><canvas id="humidityChart"></canvas></div>
             </div>
-            <div class="card chart-card">
+            <div class="card chart-card" id="pressureChart-card" hidden>
                 <h3>Station Pressure History</h3>
                 <div class="chart"><canvas id="pressureChart"></canvas></div>
             </div>
