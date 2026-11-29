@@ -3,13 +3,17 @@
     --background: #101713;
     --surface: #18251d;
     --border: #304537;
+    --control-border: #648471;
     --text: #edf4ef;
     --muted: #acbcb1;
     --accent: #86efac;
     --warning: #f3cf83;
     --error: #fda4af;
     --radius: 12px;
-    --gutter: clamp(16px, 4vw, 36px);
+    --gutter: clamp(14px, 4vw, 36px);
+    --card-padding: clamp(14px, 2vw, 22px);
+    --grid-gap: clamp(12px, 1.6vw, 18px);
+    --section-gap: clamp(32px, 5vw, 60px);
 }
 
 * {
@@ -50,7 +54,59 @@ body {
 }
 
 .header-content {
-    padding-block: 20px;
+    padding-block: clamp(16px, 3vw, 28px);
+}
+
+.header-controls,
+.history-controls {
+    min-inline-size: 0;
+}
+
+.selected-sensor {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+}
+
+.section-nav {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--background);
+    border-block-end: 1px solid var(--border);
+}
+
+.section-links {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-block: 6px;
+}
+
+.section-links a {
+    flex: none;
+    padding: 8px 12px;
+    color: var(--text);
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.section-links a:hover {
+    background: var(--surface);
+    color: var(--accent);
+}
+
+.section-links a:focus-visible {
+    outline-offset: -2px;
+}
+
+.section-heading:target {
+    color: var(--accent);
 }
 
 h1,
@@ -90,22 +146,25 @@ label {
 }
 
 main {
-    padding-block: 32px;
+    padding-block: clamp(24px, 4vw, 48px);
+    overflow-wrap: anywhere;
 }
 
-main section + section {
-    margin-top: 36px;
+main > section + section {
+    margin-top: var(--section-gap);
 }
 
 .section-heading {
-    font-size: clamp(1.25rem, 3vw, 1.6rem);
+    font-size: clamp(1.35rem, 3vw, 1.85rem);
+    line-height: 1.25;
+    scroll-margin-block-start: 5rem;
     letter-spacing: -0.025em;
 }
 
 .metrics,
 .overview-details {
     display: grid;
-    gap: 12px;
+    gap: var(--grid-gap);
     margin-top: 14px;
 }
 
@@ -117,7 +176,8 @@ main section + section {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 18px;
+    min-inline-size: 0;
+    padding: var(--card-padding);
 }
 
 .measurement {
@@ -207,13 +267,17 @@ select {
     min-height: 40px;
     background: var(--background);
     color: var(--text);
-    border: 1px solid #577763;
+    border: 1px solid var(--control-border);
     border-radius: 6px;
     padding: 6px 10px;
     font: inherit;
 }
 
-select:focus-visible {
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+.table-scroll:focus-visible,
+.section-heading:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
@@ -233,7 +297,8 @@ select:focus-visible {
 
 .chart {
     position: relative;
-    height: 250px;
+    min-inline-size: 0;
+    height: clamp(215px, 30vw, 320px);
 }
 
 footer {
@@ -245,27 +310,19 @@ footer {
 }
 
 @media (max-width: 600px) {
-    .metrics {
-        grid-template-columns: 1fr;
-    }
-
-    .chart {
-        height: 200px;
-    }
-}
-
-@media (max-width: 400px) {
+    .metrics,
     .overview-details {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
-main .weather-panel {
-    margin-top: 24px;
+main > section > section {
+    margin-top: clamp(22px, 3vw, 34px);
 }
 
 .subsection-heading {
-    font-size: 1.1rem;
+    font-size: 1.125rem;
+    line-height: 1.35;
     margin: 0;
 }
 
@@ -393,8 +450,10 @@ main .weather-panel {
 }
 
 @media (max-width: 600px) {
-    .tide-harmonics {
-        grid-template-columns: 1fr;
+    .tide-harmonics,
+    .signal-cards,
+    .health-telemetry {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -415,10 +474,17 @@ main .weather-panel {
     display: none;
 }
 
-.signal-matrix-scroll {
-    max-width: 100%;
+.table-scroll {
+    max-inline-size: 100%;
     overflow-x: auto;
+}
+
+.signal-matrix-scroll {
     margin-block: 14px;
+}
+
+.pressure-trends table {
+    min-inline-size: 18rem;
 }
 
 .signal-matrix {
@@ -462,22 +528,12 @@ main .weather-panel {
     border-radius: 4px;
 }
 
-@media (max-width: 600px) {
-    .signal-cards {
-        grid-template-columns: 1fr;
-    }
-}
-
 .system-health {
     overflow-wrap: anywhere;
 }
 
 .system-health [data-unavailable] {
     color: var(--muted);
-}
-
-.system-health > section {
-    margin-top: 20px;
 }
 
 .health-capabilities {
@@ -510,11 +566,6 @@ main .weather-panel {
     font-weight: 600;
 }
 
-.system-health summary:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
 .health-diagnostics {
     margin: 4px 0 0;
     padding-inline-start: 20px;
@@ -527,10 +578,4 @@ main .weather-panel {
 
 .health-diagnostics li + li {
     margin-top: 8px;
-}
-
-@media (max-width: 600px) {
-    .health-telemetry {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }

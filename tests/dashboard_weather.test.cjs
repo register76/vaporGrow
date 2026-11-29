@@ -1028,7 +1028,7 @@ test("disturbance classifications and indicators come from the section, independ
         assert.equal(app.element("disturbance-temperature-rate").textContent, "0.0");
         assert.equal(app.element("disturbance-humidity-rate").textContent, "+1.2");
         assert.equal(app.element("disturbance-window").textContent, "30 minutes");
-        assert.equal(app.element("disturbance-samples").textContent, 7);
+        assert.equal(app.element("disturbance-samples").textContent, "7");
         assert.equal(app.element("disturbance-basis").textContent, "Station pressure");
         assert.equal(app.element("disturbance-tide").textContent, "Not applied");
         for (const key of disturbanceKeys) {
@@ -1061,7 +1061,7 @@ test("partial disturbance results preserve valid fields and reject malformed val
     assert.equal(app.element("disturbance-temperature-rate").textContent, "Unavailable");
     assert.equal(app.element("disturbance-humidity-rate").textContent, "Unavailable");
     assert.equal(app.element("disturbance-window").textContent, "37.5 minutes");
-    assert.equal(app.element("disturbance-samples").textContent, 0);
+    assert.equal(app.element("disturbance-samples").textContent, "0");
     assert.equal(app.element("disturbance-basis").textContent, "Calculated sea-level pressure");
     assert.equal(app.element("disturbance-tide").textContent, "Applied");
     assert.equal(app.element("disturbance-rapid_cooling").textContent, "Detected");
@@ -1117,7 +1117,7 @@ test("disturbance status covers the section lifecycle and gates invalid assessme
         await settle();
         assert.equal(app.element("disturbance-status").textContent, "Unavailable");
         assert.equal(app.element("disturbance-classification").textContent, "Unavailable");
-        assert.equal(app.element("disturbance-samples").textContent, 7);
+        assert.equal(app.element("disturbance-samples").textContent, "7");
     }
 });
 
@@ -1337,7 +1337,7 @@ test("saturation support and measurements preserve valid values and convert Cels
     assert.equal(read("spread"), "0.0");
     assert.equal(read("outcome"), "Saturation projected within the prediction horizon");
     assert.equal(read("rate"), "+1.8");
-    assert.equal(read("samples"), 0);
+    assert.equal(read("samples"), "0");
     assert.equal(read("coverage"), "0%");
 
     await deliverSaturation(app, saturationReport(sensorA, "partial", {}, {
@@ -1815,10 +1815,10 @@ test("Signal overview and four cards read backend fields within an overall parti
     assert.equal(signalText(app, "temperature-start"), date.format((observation - 80700) * 1000));
     assert.equal(signalText(app, "temperature-end"), date.format(observation * 1000));
     for (const [id, quality, tone, trend, variability] of [
-        ["temperature", "Excellent", "good", "-0.12 °F/hr", "0.08 °F"],
-        ["humidity", "Good", "good", "+0.31 pp/hr", "0.24 pp"],
+        ["temperature", "Excellent", "good", "-0.1 °F/hr", "0.08 °F"],
+        ["humidity", "Good", "good", "+0.3 pp/hr", "0.24 pp"],
         ["pressure", "Fair", "warning", "+0.09 hPa/hr", "0.02 hPa"],
-        ["dew-point", "Poor", "error", "+0.03 °F/hr", "0.06 °F"]
+        ["dew-point", "Poor", "error", "0.0 °F/hr", "0.06 °F"]
     ]) {
         assert.equal(signalText(app, `${id}-quality`), `${quality} quality`);
         assert.equal(app.element(`signal-${id}-quality`).dataset.tone, tone);
@@ -1859,7 +1859,7 @@ test("Signal metadata and individual validity preserve zeros and reject malforme
     assert.equal(signalText(app, "interval"), "30 seconds");
     assert.equal(signalText(app, "samples"), "0");
     assert.equal(signalText(app, "coverage"), "0.0%");
-    assert.equal(signalText(app, "temperature-trend"), "0.00 °F/hr");
+    assert.equal(signalText(app, "temperature-trend"), "0.0 °F/hr");
     assert.equal(signalText(app, "temperature-variability"), "0.00 °F");
     assert.equal(signalText(app, "temperature-coverage"), "0.0%");
     assert.equal(signalText(app, "temperature-gaps"), "0");
@@ -1960,7 +1960,7 @@ test("Raw Pearson matrix preserves independent valid cells and renders heatmap m
     await publishSignalReport(app, body);
     assert.equal(signalText(app, "correlation-samples"), "Unavailable");
     assert.equal(signalText(app, "correlation-temperature-temperature"), "Unavailable");
-    assert.equal(signalText(app, "temperature-trend"), "-0.12 °F/hr");
+    assert.equal(signalText(app, "temperature-trend"), "-0.1 °F/hr");
 });
 
 test("Signal handles section statuses, cached provenance, and stale retained results", async () => {
@@ -1993,7 +1993,7 @@ test("Signal handles section statuses, cached provenance, and stale retained res
     app.requests.at(-1).fail();
     await settle();
     assert.equal(signalText(app, "status"), "Stale data · historical snapshot · retained report after failed refresh");
-    assert.equal(signalText(app, "temperature-trend"), "-0.12 °F/hr");
+    assert.equal(signalText(app, "temperature-trend"), "-0.1 °F/hr");
     assert.equal(signalText(app, "correlation-temperature-humidity"), "-1.00");
     assert.equal(signalText(app, "observation"), timestamp);
     assert.equal(signalText(app, "analysis"), analyzed);
@@ -2031,7 +2031,7 @@ test("Signal overview, individual cards, and matrix fail independently of neighb
     body.saturation_prediction = section("partial");
     await publishSignalReport(app, body);
     assert.equal(signalText(app, "status"), "Available");
-    assert.equal(signalText(app, "humidity-trend"), "+0.31 pp/hr");
+    assert.equal(signalText(app, "humidity-trend"), "+0.3 pp/hr");
     assert.equal(app.element("tide-status").textContent, "Insufficient data");
     assert.match(app.element("saturation-status").textContent, /^Partial/);
     assert.equal(app.element("temperature").textContent, "60.0");
@@ -2090,7 +2090,7 @@ test("health presents discovery, valid telemetry, partial analysis and backend p
     for (const [key, expected] of Object.entries({
         sensor: "Online", validity: "Valid", analysis: "Partially available",
         "progress-count": "3 / 9", errors: "0", warnings: "0", freshness: "Current",
-        age: "1 minute", interval: "5 minutes", limit: "15 minutes", input: "60",
+        age: "1.0 minute", interval: "5 minutes", limit: "15 minutes", input: "60",
         validated: "59", span: "2.0 hours", integrity: "Valid",
         "capability-atmospheric_tides": "Insufficient data", "app-version": "v0.6-dev",
         "engine-version": "0.1.0", "schema-version": "1.0.0", compensation: "Disabled",
@@ -2328,4 +2328,79 @@ test("health preserves independent metadata when telemetry or compensation field
     assert.equal(healthText(app, "input"), "0");
     assert.equal(healthText(app, "validated"), "Unavailable");
     assert.equal(healthText(app, "compensation"), "Unavailable");
+});
+
+test("section navigation uses six native links to unique headings in document order", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    const nav = html.match(/<\/header>\s*<nav class="section-nav" aria-label="Dashboard sections">([\s\S]*?)<\/nav>\s*<main\b/);
+    const links = [...nav[1].matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(link => link.slice(1)), [
+        ["overview-heading", "Overview"], ["atmosphere-heading", "Atmosphere"],
+        ["risks-heading", "Risks"], ["analytics-heading", "Analytics"],
+        ["health-heading", "Health"], ["history-heading", "History"]
+    ]);
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(ids).size, ids.length);
+    let previous = -1;
+    for (const [, id] of links) {
+        const target = html.indexOf(`<h2 class="section-heading" id="${id}" tabindex="-1">`);
+        assert.ok(target > previous, id);
+        previous = target;
+    }
+});
+
+test("native dashboard navigation has no handlers that change dashboard state", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = healthReport(sensorA);
+    app.requests[0].respond(body);
+    await settle();
+    const warning = app.element("health-warning-details");
+    warning.open = true;
+    app.change("hours", "6");
+    await settle();
+    for (const id of ["overview", "atmosphere", "risks", "analytics", "health", "history"]) {
+        assert.deepEqual(app.element(`${id}-heading`).listeners, {});
+    }
+    assert.equal(app.state().report, body);
+    assert.equal(app.element("sensor").value, sensorA);
+    assert.equal(app.element("hours").value, "6");
+    assert.equal(warning.open, true);
+    assert.equal(app.requests.length, 1);
+    assert.deepEqual([...app.intervals.keys()], [30000, 60000]);
+});
+
+test("numeric presentation preserves raw values, units, and genuine zero", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = disturbanceReport(sensorA);
+    body.data_quality.data.latest_age_seconds = 248.7384;
+    body.data_quality.data.historical_span_hours = 12.345;
+    body.atmospheric_dynamics.data.sample_count = 12345;
+    body.atmospheric_dynamics.data.analysis.pressure_slope_hpa_hr = -0.001;
+    body.atmospheric_dynamics.data.analysis.temperature_slope_f_hr = 0.01;
+    body.atmospheric_dynamics.data.analysis.humidity_slope_pct_hr = 1.24;
+    body.thermodynamics.data = {
+        dew_point_f: -0.01, dew_point_spread_f: 0,
+        vapor_pressure_deficit_kpa: 1.234,
+        actual_vapor_pressure_hpa: "2", saturation_vapor_pressure_hpa: null
+    };
+    app.requests[0].respond(body);
+    await settle();
+    for (const [id, expected] of Object.entries({
+        "health-age": "4.1 minutes", "health-span": "12.3 hours",
+        "disturbance-samples": (12345).toLocaleString(),
+        "disturbance-pressure-rate": "0.00", "disturbance-temperature-rate": "0.0",
+        "disturbance-humidity-rate": "+1.2", "dew-point": "0.0", "dew-point-spread": "0.0",
+        "vapor-pressure-deficit": "1.23", "actual-vapor-pressure": "Unavailable",
+        "saturation-vapor-pressure": "Unavailable"
+    })) {
+        assert.equal(app.element(id).textContent, expected, id);
+    }
+    const chart = app.charts[0];
+    const sample = { dataset: chart.data.datasets[0], parsed: { y: 59.372 } };
+    assert.equal(chart.options.plugins.tooltip.callbacks.label(sample), "Temperature °F: 59.4");
+    assert.equal(sample.parsed.y, 59.372);
+    assert.equal(app.state().report.data_quality.data.latest_age_seconds, 248.7384);
+    assert.equal(app.state().report.atmospheric_dynamics.data.analysis.pressure_slope_hpa_hr, -0.001);
 });

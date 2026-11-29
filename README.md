@@ -334,6 +334,24 @@ or insufficient-data analytical results.
 
 ### Web Dashboard
 
+The sticky section navigation links to Overview, Atmosphere, Risks, Analytics,
+Health, and History in the same dashboard. Jumping to a section preserves the
+selected sensor, history range, open diagnostic warnings, and current weather
+report. At narrow widths, the navigation, correlation matrix, and pressure
+trend table can scroll horizontally within their own regions. Use Tab to reach
+these regions, Enter to follow section links, and the arrow keys to scroll a
+focused table when it overflows. Long selected sensor IDs also appear in full
+below the header controls.
+
+Displayed measurements use quantity-specific precision. For example, temperature,
+relative humidity, and station and sea-level pressure use one decimal. Pressure
+rates, vapor pressure deficit, and Pearson coefficients use two. Observation age
+uses one decimal when shown in minutes, historical spans use one decimal in
+hours, and sample counts use locale-aware grouping. History tooltips show
+measurements to one decimal and chart axes retain adaptive tick spacing.
+Raw chart points, model outputs, and the specialized precision of tide
+harmonics, oscillations, and signal variability are preserved.
+
 The Environmental Overview shows the selected sensor's latest temperature
 (°F), relative humidity (%), and measured station pressure (hPa). Sensor
 discovery supplies the connectivity status and environmental observation

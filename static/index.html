@@ -22,12 +22,24 @@
                 </select>
                 <span class="version" id="app-version">v0.6-dev</span>
             </div>
+            <p class="selected-sensor" id="selected-sensor" hidden></p>
         </div>
     </header>
 
+    <nav class="section-nav" aria-label="Dashboard sections">
+        <div class="shell section-links">
+            <a href="#overview-heading">Overview</a>
+            <a href="#atmosphere-heading">Atmosphere</a>
+            <a href="#risks-heading">Risks</a>
+            <a href="#analytics-heading">Analytics</a>
+            <a href="#health-heading">Health</a>
+            <a href="#history-heading">History</a>
+        </div>
+    </nav>
+
     <main class="shell">
         <section aria-labelledby="overview-heading">
-            <h2 class="section-heading" id="overview-heading">Environmental Overview</h2>
+            <h2 class="section-heading" id="overview-heading" tabindex="-1">Environmental Overview</h2>
             <div class="metrics">
                 <div class="card measurement">
                     <h3 class="measurement-label">Temperature</h3>
@@ -64,7 +76,7 @@
         </section>
 
         <section aria-labelledby="atmosphere-heading">
-            <h2 class="section-heading" id="atmosphere-heading">Atmospheric Intelligence</h2>
+            <h2 class="section-heading" id="atmosphere-heading" tabindex="-1">Atmospheric Intelligence</h2>
             <p class="section-description">Derived from environmental sensor measurements.</p>
             <section class="weather-panel" aria-labelledby="thermodynamics-heading">
                 <h3 class="subsection-heading" id="thermodynamics-heading">Atmospheric Thermodynamics</h3>
@@ -129,58 +141,60 @@
                 </div>
 
                 <div class="card pressure-trends">
-                    <table>
-                        <caption>Atmospheric Pressure Trends</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Window</th>
-                                <th scope="col">Rate (hPa/hr)</th>
-                                <th scope="col">Tendency</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <th scope="row">1 Hour</th>
-                                <td id="pressure-1h-rate" data-unavailable>Unavailable</td>
-                                <td>
-                                    <span id="pressure-1h-tendency" data-unavailable>Unavailable</span>
-                                    <span class="pressure-window-status" id="pressure-1h-status"></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row">3 Hours</th>
-                                <td id="pressure-3h-rate" data-unavailable>Unavailable</td>
-                                <td>
-                                    <span id="pressure-3h-tendency" data-unavailable>Unavailable</span>
-                                    <span class="pressure-window-status" id="pressure-3h-status"></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row">6 Hours</th>
-                                <td id="pressure-6h-rate" data-unavailable>Unavailable</td>
-                                <td>
-                                    <span id="pressure-6h-tendency" data-unavailable>Unavailable</span>
-                                    <span class="pressure-window-status" id="pressure-6h-status"></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row">12 Hours</th>
-                                <td id="pressure-12h-rate" data-unavailable>Unavailable</td>
-                                <td>
-                                    <span id="pressure-12h-tendency" data-unavailable>Unavailable</span>
-                                    <span class="pressure-window-status" id="pressure-12h-status"></span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th scope="row">24 Hours</th>
-                                <td id="pressure-24h-rate" data-unavailable>Unavailable</td>
-                                <td>
-                                    <span id="pressure-24h-tendency" data-unavailable>Unavailable</span>
-                                    <span class="pressure-window-status" id="pressure-24h-status"></span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="pressure-trends-caption">
+                        <table>
+                            <caption id="pressure-trends-caption">Atmospheric Pressure Trends</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Window</th>
+                                    <th scope="col">Rate (hPa/hr)</th>
+                                    <th scope="col">Tendency</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">1 Hour</th>
+                                    <td id="pressure-1h-rate" data-unavailable>Unavailable</td>
+                                    <td>
+                                        <span id="pressure-1h-tendency" data-unavailable>Unavailable</span>
+                                        <span class="pressure-window-status" id="pressure-1h-status"></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">3 Hours</th>
+                                    <td id="pressure-3h-rate" data-unavailable>Unavailable</td>
+                                    <td>
+                                        <span id="pressure-3h-tendency" data-unavailable>Unavailable</span>
+                                        <span class="pressure-window-status" id="pressure-3h-status"></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">6 Hours</th>
+                                    <td id="pressure-6h-rate" data-unavailable>Unavailable</td>
+                                    <td>
+                                        <span id="pressure-6h-tendency" data-unavailable>Unavailable</span>
+                                        <span class="pressure-window-status" id="pressure-6h-status"></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">12 Hours</th>
+                                    <td id="pressure-12h-rate" data-unavailable>Unavailable</td>
+                                    <td>
+                                        <span id="pressure-12h-tendency" data-unavailable>Unavailable</span>
+                                        <span class="pressure-window-status" id="pressure-12h-status"></span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">24 Hours</th>
+                                    <td id="pressure-24h-rate" data-unavailable>Unavailable</td>
+                                    <td>
+                                        <span id="pressure-24h-tendency" data-unavailable>Unavailable</span>
+                                        <span class="pressure-window-status" id="pressure-24h-status"></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <p class="measurement-description">Trend basis · <span id="pressure-trend-basis">Unavailable</span></p>
                 </div>
 
@@ -258,7 +272,7 @@
         </section>
 
         <section class="environmental-risks" aria-labelledby="risks-heading">
-            <h2 class="section-heading" id="risks-heading">Environmental Risks</h2>
+            <h2 class="section-heading" id="risks-heading" tabindex="-1">Environmental Risks</h2>
             <p class="section-description">Experimental assessments based on ambient air temperature and relative humidity.</p>
 
             <div class="metrics risk-metrics">
@@ -412,7 +426,7 @@
         </section>
 
         <section class="advanced-analytics" aria-labelledby="analytics-heading">
-            <h2 class="section-heading" id="analytics-heading">Advanced Analytics</h2>
+            <h2 class="section-heading" id="analytics-heading" tabindex="-1">Advanced Analytics</h2>
             <section aria-labelledby="tide-heading">
                 <h3 class="subsection-heading" id="tide-heading">Atmospheric Tide Modeling</h3>
                 <p class="section-description">Experimental atmospheric harmonic characterization</p>
@@ -591,7 +605,7 @@
                     <dl class="overview-details">
                         <div><dt>Paired samples</dt><dd id="signal-correlation-samples" data-unavailable>Unavailable</dd></div>
                     </dl>
-                    <div class="signal-matrix-scroll" tabindex="0" role="region" aria-labelledby="signal-correlation-heading">
+                    <div class="table-scroll signal-matrix-scroll" tabindex="0" role="region" aria-labelledby="signal-correlation-heading">
                         <table class="signal-matrix" aria-label="Pearson correlation coefficients" aria-describedby="signal-correlation-note signal-correlation-legend">
                             <thead>
                                 <tr>
@@ -642,7 +656,7 @@
         </section>
 
         <section class="system-health" aria-labelledby="health-heading">
-            <h2 class="section-heading" id="health-heading">System Health and Diagnostics</h2>
+            <h2 class="section-heading" id="health-heading" tabindex="-1">System Health and Diagnostics</h2>
             <article class="card tide-block">
                 <h3 class="subsection-heading">System Health Overview</h3>
                 <p class="section-description" id="health-report-state" role="status">Weather report unavailable</p>
@@ -692,20 +706,22 @@
 
             <section class="card" aria-labelledby="health-capabilities-heading">
                 <h3 class="subsection-heading" id="health-capabilities-heading">Analytical Capability Status</h3>
-                <table class="health-capabilities" aria-labelledby="health-capabilities-heading">
-                    <thead><tr><th scope="col">Capability</th><th scope="col">Status</th></tr></thead>
-                    <tbody>
-                        <tr><th scope="row">Current Conditions</th><td><span class="status-indicator" id="health-capability-current_conditions">Unavailable</span></td></tr>
-                        <tr><th scope="row">Atmospheric Thermodynamics</th><td><span class="status-indicator" id="health-capability-thermodynamics">Unavailable</span></td></tr>
-                        <tr><th scope="row">Pressure Intelligence</th><td><span class="status-indicator" id="health-capability-pressure_intelligence">Unavailable</span></td></tr>
-                        <tr><th scope="row">Weather Forecast</th><td><span class="status-indicator" id="health-capability-forecast">Unavailable</span></td></tr>
-                        <tr><th scope="row">Environmental Risks</th><td><span class="status-indicator" id="health-capability-environmental_risks">Unavailable</span></td></tr>
-                        <tr><th scope="row">Atmospheric Disturbances</th><td><span class="status-indicator" id="health-capability-atmospheric_dynamics">Unavailable</span></td></tr>
-                        <tr><th scope="row">Saturation Prediction</th><td><span class="status-indicator" id="health-capability-saturation_prediction">Unavailable</span></td></tr>
-                        <tr><th scope="row">Atmospheric Tide Modeling</th><td><span class="status-indicator" id="health-capability-atmospheric_tides">Unavailable</span></td></tr>
-                        <tr><th scope="row">Signal Intelligence</th><td><span class="status-indicator" id="health-capability-signal_intelligence">Unavailable</span></td></tr>
-                    </tbody>
-                </table>
+                <div class="table-scroll" tabindex="0" role="region" aria-labelledby="health-capabilities-heading">
+                    <table class="health-capabilities" aria-labelledby="health-capabilities-heading">
+                        <thead><tr><th scope="col">Capability</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">Current Conditions</th><td><span class="status-indicator" id="health-capability-current_conditions">Unavailable</span></td></tr>
+                            <tr><th scope="row">Atmospheric Thermodynamics</th><td><span class="status-indicator" id="health-capability-thermodynamics">Unavailable</span></td></tr>
+                            <tr><th scope="row">Pressure Intelligence</th><td><span class="status-indicator" id="health-capability-pressure_intelligence">Unavailable</span></td></tr>
+                            <tr><th scope="row">Weather Forecast</th><td><span class="status-indicator" id="health-capability-forecast">Unavailable</span></td></tr>
+                            <tr><th scope="row">Environmental Risks</th><td><span class="status-indicator" id="health-capability-environmental_risks">Unavailable</span></td></tr>
+                            <tr><th scope="row">Atmospheric Disturbances</th><td><span class="status-indicator" id="health-capability-atmospheric_dynamics">Unavailable</span></td></tr>
+                            <tr><th scope="row">Saturation Prediction</th><td><span class="status-indicator" id="health-capability-saturation_prediction">Unavailable</span></td></tr>
+                            <tr><th scope="row">Atmospheric Tide Modeling</th><td><span class="status-indicator" id="health-capability-atmospheric_tides">Unavailable</span></td></tr>
+                            <tr><th scope="row">Signal Intelligence</th><td><span class="status-indicator" id="health-capability-signal_intelligence">Unavailable</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <section class="card" aria-labelledby="health-diagnostics-heading">
@@ -739,7 +755,7 @@
 
         <section aria-labelledby="history-heading">
             <div class="section-toolbar">
-                <h2 class="section-heading" id="history-heading">Historical Telemetry</h2>
+                <h2 class="section-heading" id="history-heading" tabindex="-1">Historical Telemetry</h2>
                 <div class="history-controls">
                     <label for="hours">History range</label>
                     <select id="hours">
