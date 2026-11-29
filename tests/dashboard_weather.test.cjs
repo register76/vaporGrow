@@ -53,10 +53,11 @@ function report(sensorId) {
     };
 }
 
-function loadDashboard({ dependency = "available", constructionFailure, readings = [reading] } = {}) {
+function loadDashboard({ dependency = "available", constructionFailure, readings = [reading], transport } = {}) {
     const elements = new Map();
     const intervals = new Map();
     const requests = [];
+    const timers = new Map();
     const history = [];
     const charts = [];
     let clock = retrievedAt;
@@ -125,7 +126,16 @@ function loadDashboard({ dependency = "available", constructionFailure, readings
             static now() { return Date.parse(clock); }
         },
         setInterval(callback, ms) { schedules.push(ms); intervals.set(ms, callback); },
-        async fetch(path) {
+        AbortController,
+        setTimeout(callback, ms) {
+            const timer = Symbol();
+            timers.set(timer, { callback, ms });
+            return timer;
+        },
+        clearTimeout(timer) { timers.delete(timer); },
+        async fetch(path, { signal }) {
+            const override = transport?.(path, signal);
+            if (override !== undefined) return override;
             if (path === "/api/sensors") {
                 sensorFetches++;
                 return { ok: telemetryAvailable, json: async () => availableSensors };
@@ -137,7 +147,7 @@ function loadDashboard({ dependency = "available", constructionFailure, readings
             assert.match(path, /^\/api\/weather\?sensor_id=/);
             return new Promise(resolve => {
                 requests.push({
-                    path,
+                    path, signal,
                     respond(body) { resolve({ ok: true, json: async () => body }); },
                     fail() { resolve({ ok: false, status: 503 }); }
                 });
@@ -157,7 +167,12 @@ function loadDashboard({ dependency = "available", constructionFailure, readings
     if (dependency !== "delayed") finishDependency(dependency);
     return {
         element, intervals, requests, history, charts, scripts, schedules, errors,
-        constructionAttempts, finishDependency,
+        constructionAttempts, finishDependency, timers,
+        expire(ms) {
+            const timer = [...timers.values()].find(timer => timer.ms === ms);
+            assert.ok(timer, `Expected active ${ms} ms deadline`);
+            timer.callback();
+        },
         get sensorFetches() { return sensorFetches; },
         setClock(value) { clock = value; },
         setSensors(value) { availableSensors = value; },
@@ -233,7 +248,7 @@ test("weather failure retains the previous retrieval and preserves telemetry and
     app.requests[1].fail();
     await settle();
     assert.equal(app.state().requestStatus, "error");
-    assert.match(app.state().error, /503/);
+    assert.equal(app.state().error, "http");
     assert.equal(app.element("weather-status").textContent,
         "Partial · retained after failed refresh");
     assert.equal(app.state().report, body);
@@ -254,7 +269,8 @@ test("weather failure retains the previous retrieval and preserves telemetry and
     app.requests[2].respond(body);
     await settle();
     assert.equal(app.state().requestStatus, "success");
-    assert.equal(app.element("status").textContent, "Sensor discovery unavailable");
+    assert.equal(app.element("status").textContent, "Online");
+    assert.equal(app.element("discovery-status").textContent, "Sensor discovery unavailable");
 });
 
 test("accepts stale reports while preserving backend freshness and absent conditions", async () => {
@@ -274,13 +290,13 @@ test("accepts stale reports while preserving backend freshness and absent condit
 
 test("rejects unsupported, mismatched and malformed reports", async () => {
     const invalid = [
-        [body => { body.metadata.schema_version = "2.0.0"; }, /Unsupported/],
-        [body => { body.metadata.sensor_id = sensorB; }, /Invalid weather report/],
-        [body => { delete body.forecast; }, /Invalid weather report section/],
-        [body => { body.thermodynamics.data = 0; }, /Invalid weather report section/],
-        [body => { body.data_quality.status = "unknown"; }, /Invalid weather report section/]
+        body => { body.metadata.schema_version = "2.0.0"; },
+        body => { body.metadata.sensor_id = sensorB; },
+        body => { delete body.forecast; },
+        body => { body.thermodynamics.data = 0; },
+        body => { body.data_quality.status = "unknown"; }
     ];
-    for (const [mutate, expected] of invalid) {
+    for (const mutate of invalid) {
         const app = loadDashboard();
         await settle();
         const body = report(sensorA);
@@ -288,7 +304,7 @@ test("rejects unsupported, mismatched and malformed reports", async () => {
         app.requests[0].respond(body);
         await settle();
         assert.equal(app.state().requestStatus, "error");
-        assert.match(app.state().error, expected);
+        assert.equal(app.state().error, "invalid");
         assert.equal(app.state().report, null);
         assert.equal(app.state().retrievedAt, null);
     }
@@ -309,13 +325,16 @@ test("an older response cannot overwrite a newer sensor report", async () => {
     assert.equal(app.element("weather-status").textContent, "Partial");
 });
 
-test("rapid A-B-A switching serializes A requests and discards the original A result", async () => {
+test("rapid A-B-A switching aborts superseded requests and discards their results", async () => {
     const app = loadDashboard();
     await settle();
     app.change("sensor", sensorB);
     app.change("sensor", sensorA);
     await app.intervals.get(60000)();
-    assert.equal(app.requests.length, 2);
+    assert.equal(app.requests.length, 3);
+    assert.equal(app.requests[0].signal.aborted, true);
+    assert.equal(app.requests[1].signal.aborted, true);
+    assert.equal(app.requests[2].signal.aborted, false);
 
     app.requests[0].respond(report(sensorA));
     await settle();
@@ -425,7 +444,7 @@ test("initial failure and stale retained reports have distinct status text", asy
     app.change("sensor", sensorB);
     assert.equal(app.element("weather-status").textContent, "Loading…");
     assert.equal(app.element("analysis-time").textContent, "Unavailable");
-    assert.equal(app.element("temperature").textContent, "Unavailable");
+    assert.equal(app.element("temperature").textContent, "60.0");
     assert.equal(app.charts[0].data.datasets[0].data.length, 0);
 });
 
@@ -462,7 +481,7 @@ test("a history failure preserves valid discovery measurements and weather polli
     await app.intervals.get(30000)();
     assert.equal(app.element("temperature").textContent, "60.0");
     assert.equal(app.element("status").textContent, "Online");
-    assert.equal(app.charts[0].data.datasets[0].data.length, 0);
+    assert.equal(app.charts[0].data.datasets[0].data.length, 1);
     app.requests[0].respond(report(sensorA));
     await settle();
     assert.equal(app.element("weather-status").textContent, "Partial");
@@ -2533,4 +2552,219 @@ test("late dependency renders the most recent selection once, at raw precision",
     assert.equal(app.charts[0].options.scales.x.min, Date.parse(retrievedAt) - 6 * 3600000);
     assert.equal(app.element("chart-status").hidden, true);
     assert.equal(app.history.length, 2);
+});
+
+test("discovery body timeout releases the guard despite a late transport result", async () => {
+    let finishBody;
+    let signal;
+    let attempts = 0;
+    const app = loadDashboard({
+        transport(path, requestSignal) {
+            if (path === "/api/sensors" && ++attempts === 1) {
+                signal = requestSignal;
+                return { ok: true, json: () => new Promise(resolve => { finishBody = resolve; }) };
+            }
+        }
+    });
+    await settle();
+    await app.intervals.get(30000)();
+    assert.equal(attempts, 1);
+    assert.deepEqual([...app.timers.values()].map(timer => timer.ms), [10000]);
+    app.expire(10000);
+    await settle();
+    assert.equal(signal.aborted, true);
+    assert.equal(app.timers.size, 0);
+    assert.match(app.element("discovery-status").textContent, /timed out/);
+    assert.equal(app.history.length + app.requests.length, 0);
+
+    await app.intervals.get(30000)();
+    app.requests[0].respond(report(sensorA));
+    finishBody([sensors[1]]);
+    await settle();
+    assert.equal(app.element("sensor").value, sensorA);
+    assert.equal(app.timers.size, 0);
+});
+
+test("weather body timeout retains the report and recovers during the next scheduled poll", async () => {
+    let rejectBody;
+    let signal;
+    let weatherAttempts = 0;
+    const app = loadDashboard({
+        transport(path, requestSignal) {
+            if (path.startsWith("/api/weather?") && ++weatherAttempts === 2) {
+                signal = requestSignal;
+                return { ok: true, json: () => new Promise((_, reject) => { rejectBody = reject; }) };
+            }
+        }
+    });
+    await settle();
+    const first = report(sensorA);
+    app.requests[0].respond(first);
+    await settle();
+    app.intervals.get(60000)();
+    await settle();
+    app.expire(20000);
+    await settle();
+    assert.equal(signal.aborted, true);
+    assert.equal(app.state().error, "timeout");
+    assert.equal(app.state().report, first);
+    assert.equal(app.timers.size, 0);
+    await app.intervals.get(30000)();
+    app.intervals.get(60000)();
+    rejectBody(new Error("late transport failure"));
+    await settle();
+    assert.equal(app.state().requestStatus, "loading");
+    assert.equal(app.timers.size, 1);
+    app.requests[1].respond(report(sensorA));
+    await settle();
+    assert.equal(app.state().requestStatus, "success");
+    assert.equal(app.timers.size, 0);
+});
+
+test("history body timeout retains only matching data, then an empty success clears the series", async () => {
+    let finishBody;
+    let signal;
+    let attempts = 0;
+    const app = loadDashboard({
+        transport(path, requestSignal) {
+            if (!path.startsWith("/api/history?")) return;
+            if (++attempts === 2) {
+                signal = requestSignal;
+                return { ok: true, json: () => new Promise(resolve => { finishBody = resolve; }) };
+            }
+            if (attempts === 3) return { ok: true, json: async () => [] };
+        }
+    });
+    await settle();
+    app.requests[0].respond(report(sensorA));
+    await settle();
+    const stamp = app.element("history-retrieved-at").textContent;
+    app.setClock("2026-11-28T00:01:00.000Z");
+    const stalled = app.intervals.get(30000)();
+    await settle();
+    assert.equal(app.element("history-activity").hidden, false);
+    await app.intervals.get(30000)();
+    assert.equal(attempts, 2);
+    app.expire(15000);
+    await stalled;
+    assert.ok(signal.aborted);
+    assert.equal(app.element("history-retrieved-at").textContent, stamp);
+    assert.match(app.element("history-status").textContent, /timed out.*previously retrieved/);
+    assert.equal(app.charts[0].data.datasets[0].data.length, 1);
+    await app.intervals.get(30000)();
+    finishBody([reading]);
+    await settle();
+    assert.match(app.element("history-status").textContent, /No observations/);
+    assert.notEqual(app.element("history-retrieved-at").textContent, stamp);
+    assert.equal(app.charts[0].data.datasets[0].data.length, 0);
+    assert.equal(app.timers.size, 0);
+});
+
+for (const selection of [
+    { control: "sensor", values: [sensorB, sensorA], range: null },
+    { control: "hours", values: ["6", "24"], range: null },
+    { control: "hours", values: ["168", "1"], range: "1" }
+]) {
+    test(`history rejects intermediate responses during rapid ${selection.control} selections to ${selection.values.at(-1)}`, async () => {
+        const held = [];
+        const app = loadDashboard({
+            dependency: "delayed",
+            transport(path, signal) {
+                if (!path.startsWith("/api/history?")) return;
+                return new Promise(resolve => held.push({ signal, resolve }));
+            }
+        });
+        await settle();
+        if (selection.range) app.change(selection.control, selection.range);
+        for (const value of selection.values) app.change(selection.control, value);
+        const current = held.pop();
+        assert.ok(held.every(item => item.signal.aborted));
+        assert.ok(!current.signal.aborted);
+        for (const [index, { resolve }] of held.entries()) {
+            resolve({ ok: true, json: async () => [{ ...reading, temperature_f: 76 + index }] });
+            await settle();
+            assert.match(app.element("history-status").textContent, /Loading/);
+            assert.equal(app.element("history-retrieved-at").textContent, "Unavailable");
+        }
+        app.finishDependency("available");
+        assert.equal(app.charts[0].data.datasets[0].data.length, 0);
+        const raw = 61.123456789;
+        current.resolve({ ok: true, json: async () => [{ ...reading, temperature_f: raw }] });
+        await settle();
+        assert.equal(app.charts[0].data.datasets[0].data[0].y, raw);
+        assert.equal(app.requests.length, selection.control === "sensor" ? 3 : 1);
+        app.requests.at(-1).respond(report(sensorA));
+        await settle();
+        assert.equal(app.timers.size, 0);
+    });
+}
+
+for (const [outcome, response] of [
+    ["http", () => ({ ok: false, status: 503 })],
+    ["network", () => { throw new Error("offline"); }],
+    ["decoding", () => ({ ok: true, json: async () => { throw new SyntaxError("invalid JSON"); } })],
+    ["validation", () => ({ ok: true, json: async () => ({ readings: [] }) })]
+]) {
+    test(`history ${outcome} failure cleans up and enables scheduled recovery`, async () => {
+        let attempts = 0;
+        const app = loadDashboard({
+            dependency: "failed",
+            transport(path) {
+                if (path.startsWith("/api/history?") && ++attempts === 1) return response();
+            }
+        });
+        await settle();
+        app.requests[0].respond(report(sensorA));
+        await settle();
+        assert.equal(app.timers.size, 0);
+        assert.match(app.element("history-status").textContent, /Unable.*unavailable/);
+        assert.match(app.element("chart-status").textContent, /unavailable/i);
+        await app.intervals.get(30000)();
+        assert.match(app.element("history-status").textContent, /retrieved\./);
+        assert.match(app.element("chart-status").textContent, /unavailable/i);
+        assert.equal(app.timers.size, 0);
+    });
+}
+
+test("repeated history deadlines recover with no active timers or duplicate polling streams", async () => {
+    const held = [];
+    let stall = false;
+    const app = loadDashboard({
+        transport(path, signal) {
+            if (stall && path.startsWith("/api/history?")) {
+                return new Promise((_, reject) => held.push({ signal, reject }));
+            }
+        }
+    });
+    await settle();
+    app.requests[0].respond(report(sensorA));
+    await settle();
+    for (let cycle = 0; cycle < 3; cycle++) {
+        stall = true;
+        const refresh = app.intervals.get(30000)();
+        await settle();
+        app.expire(15000);
+        await refresh;
+        assert.ok(held[cycle].signal.aborted);
+        assert.equal(app.timers.size, 0);
+        stall = false;
+        const next = app.intervals.get(30000)();
+        held[cycle].reject(new Error("late transport rejection"));
+        await next;
+        assert.match(app.element("history-status").textContent, /retrieved\./);
+        assert.equal(app.timers.size, 0);
+    }
+    assert.deepEqual(app.schedules, [30000, 60000]);
+});
+
+test("failed refresh after empty success clears the retrieval time without claiming retention", async () => {
+    const app = loadDashboard({ readings: [] });
+    await settle();
+    assert.match(app.element("history-status").textContent, /No observations/);
+    assert.notEqual(app.element("history-retrieved-at").textContent, "Unavailable");
+    app.failHistory();
+    await app.intervals.get(30000)();
+    assert.match(app.element("history-status").textContent, /Unable.*unavailable/);
+    assert.equal(app.element("history-retrieved-at").textContent, "Unavailable");
+    assert.equal(app.charts[0].data.datasets[0].data.length, 0);
 });

@@ -1,4 +1,44 @@
-let refreshing = false;
+const DISCOVERY_TIMEOUT = 10000;
+const HISTORY_TIMEOUT = 15000;
+const WEATHER_TIMEOUT = 20000;
+
+function requestJson(url, timeout, validate) {
+    const controller = new AbortController();
+    let stop;
+    const interrupted = new Promise(resolve => {
+        stop = outcome => {
+            resolve({ outcome });
+            controller.abort();
+        };
+    });
+    const timer = setTimeout(() => stop("timeout"), timeout);
+    const retrieval = (async () => {
+        let response;
+        try {
+            response = await fetch(url, { signal: controller.signal });
+        } catch {
+            return { outcome: "network" };
+        }
+        if (!response.ok) return { outcome: "http" };
+        try {
+            return { outcome: "success", data: validate(await response.json()) };
+        } catch {
+            return { outcome: "invalid" };
+        }
+    })();
+
+    return {
+        result: Promise.race([interrupted, retrieval]).finally(() => clearTimeout(timer)),
+        cancel() { stop("canceled"); }
+    };
+}
+
+function validateArray(value, validateItem) {
+    if (!Array.isArray(value) || !value.every(validateItem)) {
+        throw new Error("Invalid response");
+    }
+    return value;
+}
 
 const weatherSections = [
     "current_conditions", "thermodynamics", "pressure_intelligence",
@@ -12,15 +52,14 @@ const weatherStatuses = new Set([
     "invalid_data", "stale_data", "unavailable", "disabled", "error"
 ]);
 
-const weatherRequests = new Map();
-
 function createWeatherState(sensorId) {
     return {
         sensorId,
         requestStatus: "idle",
         report: null,
         retrievedAt: null,
-        error: null
+        error: null,
+        request: null
     };
 }
 
@@ -60,61 +99,38 @@ function validateWeatherReport(report, sensorId) {
     return report;
 }
 
-async function fetchWeatherReport(sensorId) {
-    const response = await fetch(
-        `/api/weather?sensor_id=${encodeURIComponent(sensorId)}`
-    );
-    if (!response.ok) {
-        throw new Error(`Weather API request failed (${response.status})`);
-    }
-    return validateWeatherReport(await response.json(), sensorId);
-}
-
 async function refreshWeather() {
     const state = weatherState;
     const { sensorId } = state;
-    if (!sensorId || state.requestStatus === "loading") {
-        return;
-    }
+    if (!sensorId || state.request) return;
 
     state.requestStatus = "loading";
+    const request = requestJson(
+        `/api/weather?sensor_id=${encodeURIComponent(sensorId)}`,
+        WEATHER_TIMEOUT, report => validateWeatherReport(report, sensorId)
+    );
+    state.request = request;
     renderWeather();
 
-    // A request from an earlier selection can still be running. Let it
-    // finish before starting a fresh request for the same sensor.
-    const previousRequest = weatherRequests.get(sensorId);
-    if (previousRequest) {
-        await previousRequest.catch(() => {});
-        if (state !== weatherState) {
-            return;
-        }
-    }
+    const result = await request.result;
+    if (state !== weatherState || state.request !== request) return;
+    state.request = null;
 
-    const request = fetchWeatherReport(sensorId);
-    weatherRequests.set(sensorId, request);
-    try {
-        const report = await request;
-        if (state === weatherState) {
-            state.report = report;
-            state.retrievedAt = new Date().toISOString();
-            state.requestStatus = "success";
-            state.error = null;
-        }
-    } catch (error) {
-        if (state === weatherState) {
-            state.requestStatus = "error";
-            state.error = error.message;
-        }
-    } finally {
-        weatherRequests.delete(sensorId);
-        if (state === weatherState) {
-            renderWeather();
-        }
+    if (result.outcome === "success") {
+        state.report = result.data;
+        state.retrievedAt = new Date().toISOString();
+        state.requestStatus = "success";
+        state.error = null;
+    } else {
+        state.requestStatus = "error";
+        state.error = result.outcome;
     }
+    renderWeather();
 }
 
 function selectWeatherSensor(sensorId) {
     if (weatherState.sensorId !== sensorId) {
+        weatherState.request?.cancel();
         weatherState = createWeatherState(sensorId);
         renderWeatherPanel(() => {
             document.getElementById("health-warning-details").open = false;
@@ -1005,7 +1021,7 @@ const historicalCharts = [
     { id: "pressureChart", label: "Pressure hPa", color: "#fbbf24", field: "pressure_hpa", chart: null }
 ];
 let chartDependencyPending = true;
-let pendingHistory;
+
 
 function createChart(ChartConstructor, canvas, label, color) {
     return new ChartConstructor(canvas, {
@@ -1114,10 +1130,7 @@ function initializeHistoricalCharts(ChartConstructor) {
         }
     }
 
-    if (pendingHistory) {
-        renderHistory(...pendingHistory);
-        pendingHistory = undefined;
-    }
+    renderCurrentHistory();
     showChartAvailability();
 }
 
@@ -1198,10 +1211,7 @@ function renderObservation(latest) {
 }
 
 function renderHistory(readings, hours, reportingInterval = 30) {
-    if (chartDependencyPending) {
-        pendingHistory = [readings, hours, reportingInterval];
-        return;
-    }
+    if (chartDependencyPending) return;
 
     const gapThreshold = reportingInterval <= 30 ? 90000 : reportingInterval * 1500;
     for (const entry of historicalCharts) {
@@ -1215,116 +1225,139 @@ function renderHistory(readings, hours, reportingInterval = 30) {
     }
 }
 
-let refreshPending = false;
+let discoveryRequest = null;
+let lastDiscoveredSensors = [];
+let selectedSensor = "";
+let sensorGeneration = 0;
+let historyState;
+
+function renderCurrentHistory() {
+    if (historyState) {
+        renderHistory(historyState.readings, historyState.hours,
+            discoveredSensor?.reporting_interval_seconds);
+    }
+}
+
+function showHistoryStatus(label, tone) {
+    setStatus("history-status", label, tone);
+    setAvailableText("history-retrieved-at", formatOverviewTime(historyState?.retrievedAt ?? NaN));
+}
+
+function resetHistory() {
+    historyState?.request?.cancel();
+    document.getElementById("history-activity").hidden = true;
+    historyState = {
+        sensorId: selectedSensor,
+        generation: sensorGeneration,
+        hours: Number(document.getElementById("hours").value),
+        request: null,
+        readings: [],
+        retrievedAt: null
+    };
+    renderCurrentHistory();
+    if (!selectedSensor) showHistoryStatus("Historical telemetry unavailable.", "warning");
+}
+
+async function refreshHistory() {
+    const state = historyState;
+    if (!state?.sensorId || state.request) return;
+
+    // Keep the previous live-region message during a scheduled refresh.
+    // The visible activity indicator can change without announcing every poll.
+    if (state.retrievedAt === null) {
+        showHistoryStatus("Loading historical telemetry…");
+    }
+    const activity = document.getElementById("history-activity");
+    activity.hidden = state.retrievedAt === null;
+    const request = requestJson(
+        `/api/history?hours=${state.hours}&sensor_id=${encodeURIComponent(state.sensorId)}`,
+        HISTORY_TIMEOUT,
+        value => validateArray(value, row =>
+            typeof row?.timestamp === "string" && Number.isFinite(Date.parse(row.timestamp)) &&
+            ["temperature_f", "humidity", "pressure_hpa"].every(
+                field => row[field] === null || Number.isFinite(row[field])
+            ))
+    );
+    state.request = request;
+
+    const result = await request.result;
+    if (state !== historyState || state.generation !== sensorGeneration ||
+        state.request !== request) return;
+    state.request = null;
+    activity.hidden = true;
+
+    if (result.outcome === "success") {
+        state.readings = result.data;
+        state.retrievedAt = Date.now();
+        renderCurrentHistory();
+        showHistoryStatus(state.readings.length ? "Historical telemetry retrieved." :
+            "No observations available for the selected sensor and range.");
+    } else {
+        const retained = state.readings.length > 0;
+        if (!retained) state.retrievedAt = null;
+        const message = result.outcome === "timeout" ? "Historical telemetry request timed out." :
+            "Unable to retrieve historical telemetry.";
+        showHistoryStatus(message + (retained ? " Showing previously retrieved historical data." :
+            " Historical telemetry unavailable."), "warning");
+    }
+}
+
+function updateSelection(sensorId) {
+    const changed = sensorId !== selectedSensor;
+    if (changed) {
+        selectedSensor = sensorId;
+        sensorGeneration++;
+    }
+    discoveredSensor = lastDiscoveredSensors.find(sensor => sensor.sensor_id === sensorId);
+    renderObservation(discoveredSensor);
+    renderWeatherPanel(renderHealthOverview);
+    renderWeatherPanel(renderTelemetryHealth);
+    if (changed || !historyState) resetHistory();
+    selectWeatherSensor(sensorId);
+}
 
 async function refreshDashboard() {
-    if (refreshing) {
-        refreshPending = true;
-        return;
-    }
+    if (discoveryRequest) return;
+    const request = requestJson("/api/sensors", DISCOVERY_TIMEOUT,
+        value => validateArray(value, sensor =>
+            typeof sensor?.sensor_id === "string" && sensor.sensor_id.length > 0));
+    discoveryRequest = request;
+    const result = await request.result;
+    if (discoveryRequest !== request) return;
+    discoveryRequest = null;
+    sensorDiscoveryLoading = false;
 
-    refreshing = true;
-
-    const selector = document.getElementById("sensor");
-    const hoursSelector = document.getElementById("hours");
-
-    let observationLoaded = false;
-
-    try {
-        const sensorResponse = await fetch("/api/sensors");
-
-        if (!sensorResponse.ok) {
-            throw new Error("Sensor API request failed");
-        }
-
-        const sensors = await sensorResponse.json();
-
-        const previousSensorId = selector.value;
-        updateSensorSelector(sensors);
-
-        const sensorId = selector.value;
-        discoveredSensor = sensors.find(sensor => sensor.sensor_id === sensorId);
-        sensorDiscoveryLoading = false;
-        selectWeatherSensor(sensorId);
-        renderWeatherPanel(renderHealthOverview);
-        renderWeatherPanel(renderTelemetryHealth);
-        const hours = Number(hoursSelector.value);
-        if (previousSensorId !== sensorId) {
-            renderHistory([], hours);
-        }
-
-        const latest = discoveredSensor;
-
-        renderObservation(latest);
-        observationLoaded = true;
-
-        let readings = [];
-
-        if (latest) {
-            const historyResponse = await fetch(
-                `/api/history?hours=${hours}` +
-                `&sensor_id=${encodeURIComponent(sensorId)}`
-            );
-
-            if (!historyResponse.ok) {
-                throw new Error("History API request failed");
-            }
-
-            readings = await historyResponse.json();
-        }
-
-        // Prevent stale results if selection changes
-        // while an API request is in progress.
-        if (selector.value !== sensorId ||
-            Number(hoursSelector.value) !== hours) {
-            refreshPending = true;
-            return;
-        }
-
-        renderHistory(readings, hours, latest?.reporting_interval_seconds ?? 30);
-
-    } catch (error) {
-        if (!observationLoaded) {
-            discoveredSensor = null;
-            sensorDiscoveryLoading = false;
+    if (result.outcome !== "success") {
+        setStatus("discovery-status", result.outcome === "timeout" ?
+            "Sensor discovery timed out" : "Sensor discovery unavailable", "warning");
+        if (!selectedSensor) {
             renderWeatherPanel(renderHealthOverview);
             renderWeatherPanel(renderTelemetryHealth);
             renderObservation();
             setStatus("status", "Sensor discovery unavailable", "error");
-            if (!weatherState.sensorId) {
-                renderWeather();
-            }
+            showHistoryStatus("Historical telemetry unavailable.", "warning");
+            renderWeather();
         }
-
-        renderHistory([], Number(hoursSelector.value));
-        console.error(error);
-
-    } finally {
-        refreshing = false;
-
-        if (refreshPending) {
-            refreshPending = false;
-            refreshDashboard();
-        }
+        return;
     }
+
+    setStatus("discovery-status", "");
+    lastDiscoveredSensors = result.data;
+    updateSensorSelector(lastDiscoveredSensors);
+    updateSelection(document.getElementById("sensor").value);
+    await refreshHistory();
 }
 
-document.getElementById("sensor").addEventListener(
-    "change", event => {
-        renderSelectedSensor(event.target.value);
-        discoveredSensor = null;
-        sensorDiscoveryLoading = true;
-        renderObservation();
-        setStatus("status", "Loading sensor…");
-        renderHistory([], Number(document.getElementById("hours").value));
-        selectWeatherSensor(event.target.value);
-        refreshDashboard();
-    }
-);
+document.getElementById("sensor").addEventListener("change", event => {
+    renderSelectedSensor(event.target.value);
+    updateSelection(event.target.value);
+    refreshHistory();
+});
 
-document.getElementById("hours").addEventListener(
-    "change", refreshDashboard
-);
+document.getElementById("hours").addEventListener("change", () => {
+    resetHistory();
+    refreshHistory();
+});
 
 refreshDashboard();
 setInterval(refreshDashboard, 30000);

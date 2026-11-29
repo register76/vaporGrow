@@ -300,6 +300,7 @@ summary:focus-visible,
     position: relative;
     min-inline-size: 0;
     height: clamp(215px, 30vw, 320px);
+    overflow: hidden;
 }
 
 footer {

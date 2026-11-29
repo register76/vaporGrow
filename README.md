@@ -733,6 +733,37 @@ Run the dashboard integration tests with Node.js 18 or later:
 node --test tests/*.test.cjs
 ```
 
+### Dashboard polling and historical retrieval
+
+The dashboard runs one telemetry timer every 30 seconds and one Weather
+Intelligence timer every 60 seconds. A successful telemetry cycle discovers
+sensors and refreshes history for the current selection. If discovery fails,
+the last known selection and its telemetry remain visible with a discovery
+warning. Weather polling continues for that sensor, and scheduled history
+refresh resumes after discovery succeeds. Before discovery establishes a
+sensor, the dashboard makes no sensor-specific requests.
+
+Discovery, history, and weather requests have deadlines of 10, 15, and
+20 seconds respectively, including response-body retrieval and asynchronous
+JSON decoding. Each request has its own abort signal. A request already
+active for the current context coalesces overlapping refreshes. After a
+failure or timeout, the next scheduled cycle can make a fresh request.
+
+A sensor change starts fresh history and weather retrieval. A range change
+starts history only. Each history selection has its own context, even when
+returning to an earlier sensor or range. Superseded requests are canceled,
+and only the active owner can update the current status or data.
+
+Historical Telemetry reports loading, refreshing, successful retrieval,
+empty results, timeout, and retrieval failure. A failed refresh keeps
+matching nonempty data and its last successful retrieval time. A new
+selection clears the previous series, and a successful empty result clears
+the series and records the new retrieval time. The timestamp is the
+dashboard's local time when it accepted history and is separate from
+observation and weather analysis times. Chart availability is shown
+independently. If Chart.js loads late, it renders the current history
+selection without sending more API requests.
+
 ## Software Verification
 
 VaporGrow maintains an automated regression test suite
