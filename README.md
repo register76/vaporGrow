@@ -343,6 +343,19 @@ these regions, Enter to follow section links, and the arrow keys to scroll a
 focused table when it overflows. Long selected sensor IDs also appear in full
 below the header controls.
 
+Historical charts use [locally hosted Chart.js 4.4.9](static/vendor/chartjs/README.md).
+The dashboard starts sensor discovery and schedules its 30-second telemetry and
+60-second weather refreshes before requesting the chart script asynchronously.
+While the script loads, the dashboard retains the latest historical result so
+the charts can render it as soon as they initialize. Local dashboard assets and
+APIs continue to work when external internet access is unavailable.
+
+If the chart script fails, Historical Telemetry displays an availability
+message while selection, historical data retrieval, weather intelligence, and
+polling continue. A chart that fails during construction or a telemetry update
+is hidden while the other charts remain available. Reload the page to try
+loading or initializing the charts again.
+
 Displayed measurements use quantity-specific precision. For example, temperature,
 relative humidity, and station and sea-level pressure use one decimal. Pressure
 rates, vapor pressure deficit, and Pearson coefficients use two. Observation age
