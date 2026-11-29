@@ -1456,3 +1456,271 @@ test("saturation rendering failures leave neighboring sections, telemetry and hi
     assert.equal(app.charts.length, 3);
     assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
 });
+
+function tideReport(sensorId, status = "ok", overrides = {}) {
+    const body = report(sensorId);
+    body.atmospheric_tides = {
+        ...section(status, {
+            analysis_timestamp: analysis,
+            observation_timestamp: observation - 300,
+            training: {
+                sample_count: 6350, historical_span_hours: 100.8, minimum_training_hours: 168,
+                remaining_span_hours: 67.2, span_requirement_met: false, span_progress_pct: 60,
+                training_data_validated: false
+            },
+            model_available: true,
+            model_status: "structurally_valid",
+            model_characteristics: {
+                reference_timestamp: observation - 3600,
+                diurnal: {period_hours: 24, amplitude_hpa: 1.25, phase_degrees: 0},
+                semidiurnal: {period_hours: 12, amplitude_hpa: 0, phase_degrees: null}
+            },
+            compensation_enabled: true,
+            compensation_applied: true,
+            operational_forecast_compensation: false,
+            ...overrides
+        }),
+        experimental: true
+    };
+    return body;
+}
+
+function tideText(app, id) {
+    return app.element(`tide-${id}`).textContent;
+}
+
+test("Advanced Analytics follows intact Environmental Risks and supplies accessible tide markup", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    assert.match(html, /id="risks-heading"[\s\S]+id="saturation-heading"[\s\S]+<\/section>\s*<\/section>\s*<section class="advanced-analytics"[\s\S]+id="tide-heading"[\s\S]+id="history-heading"/);
+    assert.match(html, /<progress id="tide-progress" max="100" aria-labelledby="tide-progress-label" hidden>/);
+    assert.match(html, /Diurnal \(S1\)<\/h5>\s*<p[^>]+>Nominal period · 24 hours/);
+    assert.match(html, /Semidiurnal \(S2\)<\/h5>\s*<p[^>]+>Nominal period · 12 hours/);
+    assert.match(html, /Experimental atmospheric harmonic characterization/);
+    assert.match(html, /continuous coverage, suitable training data, model accuracy, independent scientific validation, or readiness for operational compensation/);
+});
+
+test("Tide span and training support render independently of usability", async () => {
+    const app = loadDashboard();
+    await settle();
+    const incomplete = tideReport(sensorA, "insufficient_data", {
+        model_available: false, model_status: "not_supplied",
+        compensation_enabled: false, compensation_applied: false
+    });
+    app.requests[0].respond(incomplete);
+    await settle();
+    const indicator = app.element("tide-progress");
+    assert.equal(indicator.hidden, false);
+    assert.equal(indicator.value, 60);
+    assert.equal(tideText(app, "progress-text"), "60.0%");
+    assert.equal(tideText(app, "span"), "100.8 hours");
+    assert.equal(tideText(app, "minimum"), "168.0 hours");
+    assert.equal(tideText(app, "remaining"), "67.2 hours");
+    assert.equal(tideText(app, "samples"), (6350).toLocaleString());
+    assert.equal(tideText(app, "readiness"), "Accumulating historical telemetry");
+
+    app.intervals.get(60000)();
+    const complete = structuredClone(incomplete);
+    complete.atmospheric_tides.status = "unavailable";
+    Object.assign(complete.atmospheric_tides.data.training, {
+        historical_span_hours: 192, minimum_training_hours: 192, remaining_span_hours: 0,
+        span_requirement_met: true, span_progress_pct: 100
+    });
+    app.requests[1].respond(complete);
+    await settle();
+    assert.equal(indicator.value, 100);
+    assert.equal(tideText(app, "progress-text"), "100.0%");
+    assert.equal(tideText(app, "readiness"), "Minimum historical span reached");
+    assert.equal(tideText(app, "minimum"), "192.0 hours");
+    assert.equal(tideText(app, "remaining"), "0.0 hours");
+    assert.equal(tideText(app, "training-validation"), "Not performed");
+    assert.equal(tideText(app, "model-available"), "Unavailable");
+    assert.equal(tideText(app, "model-status"), "Not supplied");
+    assert.equal(tideText(app, "diurnal-amplitude"), "Unavailable");
+    assert.equal(tideText(app, "compensation-enabled"), "Disabled");
+    assert.equal(tideText(app, "compensation-applied"), "Not applied");
+});
+
+test("Tide numeric boundaries preserve zero and reject missing or malformed fields", async () => {
+    const app = loadDashboard();
+    await settle();
+    const indicator = app.element("tide-progress");
+    const refresh = app.intervals.get(60000);
+    const invalid = [undefined, null, "0", Infinity, NaN, -1, true, {}];
+    const cases = [0, ...invalid, 101];
+    for (const [index, progress] of cases.entries()) {
+        if (index) refresh();
+        const support = cases[index] === 101 ? -1 : progress;
+        app.requests[index].respond(tideReport(sensorA, "partial", {training: {
+            sample_count: support, historical_span_hours: support, minimum_training_hours: support,
+            remaining_span_hours: support, span_progress_pct: progress,
+            training_data_validated: typeof support === "number" && support === 0 ? true : support
+        }}));
+        await settle();
+        const genuineZero = index === 0;
+        assert.equal(indicator.hidden, !genuineZero);
+        if (genuineZero) assert.equal(indicator.value, 0);
+        assert.equal(tideText(app, "progress-text"), genuineZero ? "0.0%" : "Unavailable");
+        assert.equal(tideText(app, "samples"), genuineZero ? "0" : "Unavailable");
+        assert.equal(tideText(app, "span"), genuineZero ? "0.0 hours" : "Unavailable");
+        assert.equal(tideText(app, "remaining"), genuineZero ? "0.0 hours" : "Unavailable");
+        assert.equal(tideText(app, "readiness"), "Historical span status unavailable");
+    }
+    refresh();
+    app.requests[cases.length].respond(tideReport(sensorA, "ok", {training: {
+        span_progress_pct: 99.99, span_requirement_met: false, training_data_validated: true,
+        sample_count: 2.5
+    }}));
+    await settle();
+    assert.equal(indicator.value, 99.99);
+    assert.equal(tideText(app, "progress-text"), ">99.9%");
+    assert.equal(tideText(app, "readiness"), "Accumulating historical telemetry");
+    assert.equal(tideText(app, "training-validation"), "Validated");
+    assert.equal(tideText(app, "samples"), "Unavailable");
+});
+
+test("Tide model reports epoch-relative angles and diagnostic compensation inside an overall partial report", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = tideReport(sensorA, "partial");
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(tideText(app, "status"), "Partial");
+    assert.equal(tideText(app, "model-available"), "Available");
+    assert.equal(tideText(app, "model-status"), "Structurally valid");
+    assert.equal(tideText(app, "diurnal-period"), "24 hours");
+    assert.equal(tideText(app, "semidiurnal-period"), "12 hours");
+    assert.equal(tideText(app, "diurnal-amplitude"), "1.25 hPa");
+    assert.equal(tideText(app, "diurnal-phase"), "0.0°");
+    assert.equal(tideText(app, "semidiurnal-amplitude"), "0.00 hPa");
+    assert.equal(tideText(app, "semidiurnal-phase"), "Unavailable");
+    assert.equal(tideText(app, "compensation-enabled"), "Enabled");
+    assert.equal(tideText(app, "compensation-applied"), "Applied (diagnostic only)");
+    assert.equal(tideText(app, "operational"), "Disabled");
+
+    const local = ts => new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric",
+        hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    }).format(new Date(ts * 1000));
+    assert.equal(tideText(app, "reference"), local(observation - 3600));
+    assert.equal(tideText(app, "observation"), local(observation - 300));
+    assert.equal(tideText(app, "analysis"), local(analysis));
+});
+
+test("Tide harmonics require a usable model and reject malformed values", async () => {
+    const app = loadDashboard();
+    await settle();
+    const injected = "<img src=x onerror=alert(1)>";
+    const cases = [
+        ["ok", { model_characteristics: { diurnal: { amplitude_hpa: -1, phase_degrees: Infinity },
+            semidiurnal: { amplitude_hpa: "0", phase_degrees: -1 } } }],
+        ["ok", { model_available: false }],
+        ["ok", { model_status: "invalid" }],
+        ["invalid_data", {}],
+        ["ok", { model_status: injected, model_available: "true", compensation_enabled: "true",
+            compensation_applied: null, operational_forecast_compensation: 0 }]
+    ];
+    for (const [index, [status, fields]] of cases.entries()) {
+        if (index) app.intervals.get(60000)();
+        app.requests[index].respond(tideReport(sensorA, status, fields));
+        await settle();
+        for (const key of ["diurnal-amplitude", "diurnal-phase", "semidiurnal-amplitude", "semidiurnal-phase"]) {
+            assert.equal(tideText(app, key), "Unavailable");
+        }
+        if (fields.model_status === "invalid") assert.equal(tideText(app, "model-status"), "Invalid model");
+    }
+    assert.equal(tideText(app, "model-status"), "Unavailable");
+    assert.equal(app.element("tide-model-status").innerHTML, undefined);
+    assert.equal(tideText(app, "model-available"), "Unknown");
+    for (const key of ["compensation-enabled", "compensation-applied", "operational"]) {
+        assert.equal(tideText(app, key), "Unavailable");
+    }
+});
+
+test("Tide section labels all analytical statuses and handles initial failure, cache and stale retention", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(tideText(app, "status"), "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(tideText(app, "status"), "Unavailable · retrieval failed");
+    const statuses = [
+        ["not_evaluated", "Not evaluated"], ["ok", "Available"], ["partial", "Partial"],
+        ["insufficient_data", "Insufficient data"], ["invalid_data", "Invalid data"],
+        ["unavailable", "Unavailable"], ["disabled", "Disabled"], ["error", "Analysis failed"],
+        ["stale_data", "Stale data · historical snapshot"]
+    ];
+    const refresh = app.intervals.get(60000);
+    for (const [index, [status, label]] of statuses.entries()) {
+        refresh();
+        app.requests[index + 1].respond(tideReport(sensorA, status));
+        await settle();
+        assert.equal(tideText(app, "status"), label);
+    }
+    const timestamps = ["observation", "analysis"].map(field => tideText(app, field));
+    assert.equal(tideText(app, "diurnal-phase"), "Unavailable");
+    const staleReport = tideReport(sensorA);
+    staleReport.metadata.status = "stale_data";
+    refresh();
+    app.requests.at(-1).respond(staleReport);
+    await settle();
+    assert.equal(tideText(app, "status"), "Available · stale observations");
+    assert.equal(tideText(app, "diurnal-phase"), "Unavailable");
+    refresh();
+    app.requests.at(-1).respond(structuredClone(staleReport));
+    await settle();
+    refresh();
+    app.requests.at(-1).fail();
+    await settle();
+    assert.equal(tideText(app, "status"), "Available · stale observations · retained report after failed refresh");
+    assert.equal(tideText(app, "progress-text"), "60.0%");
+    assert.deepEqual(["observation", "analysis"].map(field => tideText(app, field)), timestamps);
+});
+
+test("Tide panel clears immediately on sensor selection and ignores late results", async () => {
+    const app = loadDashboard();
+    await settle();
+    const older = tideReport(sensorA);
+    app.requests[0].respond(older);
+    await settle();
+    assert.equal(tideText(app, "diurnal-amplitude"), "1.25 hPa");
+
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(tideText(app, "status"), "Loading…");
+    assert.equal(tideText(app, "diurnal-amplitude"), "Unavailable");
+    assert.equal(tideText(app, "progress-text"), "Unavailable");
+    assert.equal(tideText(app, "observation"), "Unavailable");
+
+    app.requests[2].respond(tideReport(sensorB, "insufficient_data", {
+        training: {span_progress_pct: 0}, model_available: false, model_status: "not_supplied"
+    }));
+    await settle();
+    app.requests[1].respond(older);
+    await settle();
+    assert.equal(tideText(app, "progress-text"), "0.0%");
+    assert.equal(tideText(app, "diurnal-amplitude"), "Unavailable");
+    assert.equal(app.requests.length, 3);
+});
+
+test("Tide rendering failures leave adjacent analyses and telemetry functional", async () => {
+    const app = loadDashboard();
+    await settle();
+    Object.defineProperty(app.element("tide-readiness"), "textContent", {
+        set() { throw new Error("Simulated tide render failure"); }
+    });
+    const body = tideReport(sensorA);
+    body.environmental_risks = section("ok");
+    body.atmospheric_dynamics = section("partial");
+    body.saturation_prediction = section("insufficient_data");
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(app.element("risk-status").textContent, "Available · no assessment available");
+    assert.match(app.element("disturbance-status").textContent, /^Partial/);
+    assert.match(app.element("saturation-status").textContent, /^Insufficient data/);
+    assert.equal(app.element("temperature").textContent, "60.0");
+    app.change("hours", "6");
+    await settle();
+    assert.match(app.history.at(-1), /hours=6/);
+    assert.equal(app.charts.length, 3);
+    assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
+});

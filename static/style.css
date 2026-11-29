@@ -361,3 +361,39 @@ main .weather-panel {
         grid-template-columns: 1fr;
     }
 }
+
+.advanced-analytics {
+    overflow-wrap: anywhere;
+}
+
+.advanced-analytics [data-unavailable],
+.tide-progress {
+    color: var(--muted);
+}
+
+.tide-block {
+    margin-top: 14px;
+}
+
+.tide-readiness {
+    margin: 4px 0;
+}
+
+.tide-progress {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 0.875rem;
+}
+
+.tide-progress progress {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+    .tide-harmonics {
+        grid-template-columns: 1fr;
+    }
+}

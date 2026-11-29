@@ -197,7 +197,7 @@ function renderWeather() {
     for (const render of [
         renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
         renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation,
-        renderAtmosphericDisturbances, renderSaturationPrediction
+        renderAtmosphericDisturbances, renderSaturationPrediction, renderAtmosphericTides
     ]) {
         try {
             render();
@@ -567,6 +567,92 @@ function renderSaturationPrediction() {
         detail = " · prediction unavailable";
     }
     renderAnalysisStatus("saturation-status", section, detail);
+}
+
+const tideModelStatuses = new Map([
+    ["not_supplied", "Not supplied"],
+    ["invalid", "Invalid model"],
+    ["structurally_valid", "Structurally valid"]
+]);
+
+function formatTideQuantity(value, digits, unit) {
+    return Number.isFinite(value) && value >= 0 ? `${value.toFixed(digits)} ${unit}` : null;
+}
+
+function tideFlag(value, trueLabel, falseLabel) {
+    if (typeof value !== "boolean") {
+        return null;
+    }
+    return value ? trueLabel : falseLabel;
+}
+
+function renderTideTraining(training) {
+    const met = training?.span_requirement_met;
+    setStatus("tide-readiness", tideFlag(met, "Minimum historical span reached",
+        "Accumulating historical telemetry") ?? "Historical span status unavailable",
+        met === false ? "warning" : "neutral");
+
+    const progress = training?.span_progress_pct;
+    const valid = Number.isFinite(progress) && progress >= 0 && progress <= 100;
+    const indicator = document.getElementById("tide-progress");
+    indicator.hidden = !valid;
+    if (valid) {
+        indicator.value = progress;
+    } else {
+        indicator.toggleAttribute("value", false);
+    }
+    setAvailableText("tide-progress-text", valid
+        ? (progress > 0 && progress < 0.1 ? "<0.1%"
+            : progress > 99.9 && progress < 100 ? ">99.9%" : `${progress.toFixed(1)}%`)
+        : null);
+
+    setAvailableText("tide-span", formatTideQuantity(training?.historical_span_hours, 1, "hours"));
+    setAvailableText("tide-minimum", formatTideQuantity(training?.minimum_training_hours, 1, "hours"));
+    setAvailableText("tide-remaining", formatTideQuantity(training?.remaining_span_hours, 1, "hours"));
+    const samples = training?.sample_count;
+    setAvailableText("tide-samples", Number.isSafeInteger(samples) && samples >= 0
+        ? samples.toLocaleString() : null);
+    setAvailableText("tide-training-validation",
+        tideFlag(training?.training_data_validated, "Validated", "Not performed"));
+}
+
+function renderTideHarmonic(name, harmonic) {
+    const period = harmonic?.period_hours;
+    setAvailableText(`tide-${name}-period`, Number.isFinite(period) && period > 0
+        ? formatTideQuantity(period, 0, "hours") : null);
+    setAvailableText(`tide-${name}-amplitude`, formatTideQuantity(harmonic?.amplitude_hpa, 2, "hPa"));
+    const angle = harmonic?.phase_degrees;
+    setAvailableText(`tide-${name}-phase`, Number.isFinite(angle) && angle >= 0 && angle <= 360
+        ? `${angle.toFixed(1)}°` : null);
+}
+
+function renderAtmosphericTides() {
+    const report = weatherState.report;
+    const section = report?.atmospheric_tides;
+    const data = section?.data;
+    // The engine can report usable historical support even when current observations are stale.
+    const reportStale = report?.metadata.status === "stale_data";
+    const stale = section?.status === "stale_data" || reportStale;
+    const detail = stale
+        ? (section.status === "stale_data" ? " · historical snapshot" : " · stale observations")
+        : "";
+    renderAnalysisStatus("tide-status", section, detail);
+    renderTideTraining(data?.training);
+
+    setAvailableText("tide-model-available", tideFlag(data?.model_available, "Available", "Unavailable") ?? "Unknown");
+    setAvailableText("tide-model-status", tideModelStatuses.get(data?.model_status));
+    const characteristics = !stale && ["ok", "partial"].includes(section?.status) &&
+        data?.model_available === true && data.model_status === "structurally_valid"
+        ? data.model_characteristics : null;
+    renderTideHarmonic("diurnal", characteristics?.diurnal);
+    renderTideHarmonic("semidiurnal", characteristics?.semidiurnal);
+    setAvailableText("tide-reference", formatObservationTime(characteristics?.reference_timestamp));
+
+    setAvailableText("tide-compensation-enabled", tideFlag(data?.compensation_enabled, "Enabled", "Disabled"));
+    setAvailableText("tide-compensation-applied", tideFlag(data?.compensation_applied, "Applied (diagnostic only)", "Not applied"));
+    setAvailableText("tide-operational", tideFlag(data?.operational_forecast_compensation, "Enabled", "Disabled"));
+    setAvailableText("tide-observation", formatObservationTime(data?.observation_timestamp));
+    setAvailableText("tide-analysis", formatObservationTime(data?.analysis_timestamp));
 }
 
 function createChart(id, label, color) {
