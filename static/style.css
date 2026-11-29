@@ -397,3 +397,73 @@ main .weather-panel {
         grid-template-columns: 1fr;
     }
 }
+
+.signal-block {
+    margin-top: 14px;
+}
+
+.signal-status {
+    margin: 4px 0 0;
+}
+
+.signal-oscillation-heading {
+    margin: 14px 0 0;
+    font-size: 0.9rem;
+}
+
+.signal-cards [hidden] {
+    display: none;
+}
+
+.signal-matrix-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 14px;
+}
+
+.signal-matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.signal-matrix th,
+.signal-matrix td {
+    padding: 8px;
+    border: 1px solid var(--border);
+    text-align: center;
+    white-space: nowrap;
+}
+
+.signal-matrix th[scope="row"] {
+    text-align: left;
+    font-weight: 500;
+}
+
+[data-correlation="negative-1"] { background: #23333e; }
+[data-correlation="negative-2"] { background: #253e52; }
+[data-correlation="negative-3"] { background: #284c68; }
+[data-correlation="neutral"] { background: #293730; }
+[data-correlation="positive-1"] { background: #393426; }
+[data-correlation="positive-2"] { background: #4b3a24; }
+[data-correlation="positive-3"] { background: #5e4327; }
+.signal-matrix [data-unavailable],
+[data-correlation="unavailable"] { background: #292f2d; }
+
+#signal-correlation-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#signal-correlation-legend span {
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+    .signal-cards {
+        grid-template-columns: 1fr;
+    }
+}

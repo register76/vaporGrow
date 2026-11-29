@@ -441,6 +441,58 @@ separately in browser-local time. It retains original timestamps when a report
 is cached or retained, and hides harmonic values for stale observations while
 labeling the historical support snapshot.
 
+Signal Intelligence follows Atmospheric Tide Modeling in Advanced Analytics.
+It presents the experimental `signal_intelligence` section of the selected
+sensor's existing Weather Intelligence report. The overview shows the configured
+window and reporting interval, the number of validated input observations in
+the window, and elapsed historical coverage. Coverage is the observed span
+between the first and last selected observations divided by the requested
+duration, capped at 100%. A wide span can still include gaps. The reporting
+interval is the configured resampling interval.
+
+| Dashboard signal | Backend identifier | Trend | Robust variability |
+|---|---|---|---|
+| Temperature | `temperature_f` | °F/hr | °F |
+| Relative Humidity | `humidity_pct` | percentage points/hr | percentage points |
+| Atmospheric Pressure (measured station pressure) | `pressure_hpa` | hPa/hr | hPa |
+| Dew Point (derived from temperature and humidity) | `dew_point_f` | °F/hr | °F |
+
+Per-signal coverage is the fraction of populated time bins in the resampled
+span. A gap is a run of empty bins. Quality (excellent, good, fair, or poor)
+describes analytical suitability and is based on coverage and continuity.
+Quality and continuity can be available even when there are too few contiguous
+samples for a trend. The backend selects the longest eligible contiguous
+segment, breaks ties using the latest end, and caps its length by retaining
+the most recent samples in that segment. Analyzed counts and bin-center
+timestamps describe that segment, which can precede a gap. The trend is
+the least-squares slope per hour; robust variability is 1.4826 times the
+median absolute deviation of first differences, divided by the square root
+of two. Variability may include both environmental changes and measurement
+effects.
+
+Dominant oscillation details use the backend's `period_minutes` and
+`frequency_mhz` for a qualifying detection. Detection uses a spectral peak
+with autocorrelation corroboration and is limited by the sampling, segment
+duration and coverage, and the model's detection criteria. The absence of a
+qualifying detection leaves other periodic behavior possible. Identifying
+physical causes requires independent investigation.
+
+Environmental Correlation displays the backend's raw Pearson matrix
+(`analysis.raw_correlation.matrix`) and paired sample count. The coefficients
+use synchronized, contiguous, resampled measurements before detrending.
+Constant signals can produce unavailable cells. Blue and amber indicate
+negative and positive coefficients, with intensity increasing by magnitude.
+Near-zero coefficients use a neutral background, and unavailable cells are
+gray. These color bands are presentation choices. Correlation does not
+establish causation, and derived dew point is mathematically linked to
+temperature and humidity.
+
+Signal Intelligence shows its own availability and preserves valid historical
+results when the latest observation is stale. Source observation, analysis,
+and per-signal segment times use browser-local time with a UTC offset.
+Cached and retained reports keep their original timestamps. The dashboard
+supports independent scientific investigation of these experimental results.
+
 Historical temperature, humidity, and station pressure charts follow
 Advanced Analytics, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
@@ -453,7 +505,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Environmental signal intelligence
 - Analytical quality and diagnostics
 
 The existing VaporGrow visual identity and historical

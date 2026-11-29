@@ -1724,3 +1724,315 @@ test("Tide rendering failures leave adjacent analyses and telemetry functional",
     assert.equal(app.charts.length, 3);
     assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
 });
+
+function signalReport(sensorId, status = "ok") {
+    const body = report(sensorId);
+    const common = {
+        status: "ok", quality: "excellent",
+        analysis_sample_count: 270, analysis_start_timestamp: observation - 80700,
+        analysis_end_timestamp: observation, coverage_fraction: 1, gap_count: 0,
+        robust_variability_stddev: 0, trend_slope_per_hour: 0,
+        oscillation_status: "no_dominant_oscillation", dominant_oscillation: null
+    };
+    body.signal_intelligence = section(status, {
+        analysis_timestamp: analysis, observation_timestamp: observation,
+        current_data_available: status !== "stale_data",
+        window_hours: 24, reporting_interval_seconds: 300,
+        input_sample_count: 288, requested_window_coverage_fraction: 0.997,
+        source_status: "ok",
+        signal_summary: {
+            temperature_f: { ...common, trend_slope_per_hour: -0.12, robust_variability_stddev: 0.08,
+                oscillation_status: "oscillation_detected",
+                dominant_oscillation: { period_minutes: 40, frequency_mhz: 0.4167 } },
+            humidity_pct: { ...common, quality: "good", trend_slope_per_hour: 0.31,
+                coverage_fraction: 0.88, gap_count: 2, robust_variability_stddev: 0.24 },
+            pressure_hpa: { ...common, quality: "fair", trend_slope_per_hour: 0.09,
+                robust_variability_stddev: 0.02, oscillation_status: "constant_or_linear_signal" },
+            dew_point_f: { ...common, quality: "poor", trend_slope_per_hour: 0.03,
+                robust_variability_stddev: 0.06, oscillation_status: "uncorroborated_candidates" }
+        },
+        analysis: {
+            status: "ok",
+            raw_correlation: {
+                sample_count: 240,
+                matrix: {
+                    temperature_f: { temperature_f: 1, humidity_pct: -1, pressure_hpa: 0.12, dew_point_f: 0.43 },
+                    humidity_pct: { temperature_f: -1, humidity_pct: 1, pressure_hpa: 0, dew_point_f: 0.67 },
+                    pressure_hpa: { temperature_f: 0.12, humidity_pct: 0, pressure_hpa: 1, dew_point_f: 0.05 },
+                    dew_point_f: { temperature_f: 0.43, humidity_pct: 0.67, pressure_hpa: 0.05, dew_point_f: 1 }
+                }
+            },
+            detrended_correlation: { matrix: { temperature_f: { humidity_pct: 0.99 } } }
+        }
+    });
+    return body;
+}
+
+async function publishSignalReport(app, body) {
+    if (app.requests.length) app.intervals.get(60000)();
+    await settle();
+    app.requests.at(-1).respond(body);
+    await settle();
+}
+
+function signalText(app, id) {
+    return app.element(`signal-${id}`).textContent;
+}
+
+test("Signal Intelligence is between tide modeling and history with semantic correlation headers", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    assert.match(html, /id="analytics-heading"[\s\S]*id="tide-heading"[\s\S]*id="signal-heading"[\s\S]*<\/section>\s*<\/section>\s*<section aria-labelledby="history-heading">/);
+    assert.match(html, /Experimental environmental signal characterization/);
+    const matrix = html.match(/<table class="signal-matrix"[\s\S]*?<\/table>/)[0];
+    const names = ["Temperature", "Relative Humidity", "Atmospheric Pressure", "Dew Point"];
+    assert.deepEqual([...matrix.matchAll(/scope="col" aria-label="([^"]+)"/g)].map(match => match[1]), names);
+    assert.deepEqual([...matrix.matchAll(/scope="row">([^<]+)</g)].map(match => match[1]), names);
+    assert.match(html, /Raw Pearson coefficients on synchronized, resampled samples/);
+    assert.match(html, /Correlation does not establish causation/);
+    assert.match(html, /No qualifying oscillation detected does not establish absence of periodicity/);
+    assert.match(html, /Derived dew point is mathematically linked/);
+});
+
+test("Signal overview and four cards read backend fields within an overall partial report", async () => {
+    const app = loadDashboard();
+    await publishSignalReport(app, signalReport(sensorA));
+    assert.equal(signalText(app, "status"), "Available");
+    assert.equal(signalText(app, "window"), "24 hours");
+    assert.equal(signalText(app, "interval"), "5 minutes");
+    assert.equal(signalText(app, "samples"), "288");
+    assert.equal(signalText(app, "coverage"), "99.7%");
+    const date = new Intl.DateTimeFormat(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric",
+        minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset"
+    });
+    assert.equal(signalText(app, "observation"), date.format(observation * 1000));
+    assert.equal(signalText(app, "analysis"), date.format(analysis * 1000));
+    assert.equal(signalText(app, "temperature-start"), date.format((observation - 80700) * 1000));
+    assert.equal(signalText(app, "temperature-end"), date.format(observation * 1000));
+    for (const [id, quality, tone, trend, variability] of [
+        ["temperature", "Excellent", "good", "-0.12 °F/hr", "0.08 °F"],
+        ["humidity", "Good", "good", "+0.31 pp/hr", "0.24 pp"],
+        ["pressure", "Fair", "warning", "+0.09 hPa/hr", "0.02 hPa"],
+        ["dew-point", "Poor", "error", "+0.03 °F/hr", "0.06 °F"]
+    ]) {
+        assert.equal(signalText(app, `${id}-quality`), `${quality} quality`);
+        assert.equal(app.element(`signal-${id}-quality`).dataset.tone, tone);
+        assert.equal(signalText(app, `${id}-trend`), trend);
+        assert.equal(signalText(app, `${id}-variability`), variability);
+        assert.equal(signalText(app, `${id}-samples`), "270");
+    }
+    assert.equal(signalText(app, "temperature-coverage"), "100.0%");
+    assert.equal(signalText(app, "humidity-coverage"), "88.0%");
+    assert.equal(signalText(app, "humidity-gaps"), "2");
+});
+
+test("Signal metadata and individual validity preserve zeros and reject malformed values", async () => {
+    const app = loadDashboard();
+    const body = signalReport(sensorA, "partial");
+    const data = body.signal_intelligence.data;
+    Object.assign(data, {
+        window_hours: 0.5, reporting_interval_seconds: 30,
+        input_sample_count: 0, requested_window_coverage_fraction: 0
+    });
+    Object.assign(data.signal_summary.temperature_f, {
+        quality: "<img src=x onerror=alert(1)>", trend_slope_per_hour: -0.001,
+        coverage_fraction: 0, gap_count: 0, robust_variability_stddev: 0
+    });
+    Object.assign(data.signal_summary.humidity_pct, {
+        status: "insufficient_data", analysis_sample_count: 0,
+        trend_slope_per_hour: 99, robust_variability_stddev: 99
+    });
+    Object.assign(data.signal_summary.pressure_hpa, {
+        quality: {}, trend_slope_per_hour: "0", robust_variability_stddev: -1,
+        coverage_fraction: 1.1, analysis_sample_count: 2.5, gap_count: -1,
+        analysis_start_timestamp: "1", analysis_end_timestamp: Infinity
+    });
+    delete data.signal_summary.dew_point_f;
+    await publishSignalReport(app, body);
+    assert.equal(signalText(app, "status"), "Partial");
+    assert.equal(signalText(app, "window"), "30 minutes");
+    assert.equal(signalText(app, "interval"), "30 seconds");
+    assert.equal(signalText(app, "samples"), "0");
+    assert.equal(signalText(app, "coverage"), "0.0%");
+    assert.equal(signalText(app, "temperature-trend"), "0.00 °F/hr");
+    assert.equal(signalText(app, "temperature-variability"), "0.00 °F");
+    assert.equal(signalText(app, "temperature-coverage"), "0.0%");
+    assert.equal(signalText(app, "temperature-gaps"), "0");
+    assert.equal(signalText(app, "temperature-quality"), "Quality unavailable");
+    assert.equal(signalText(app, "humidity-samples"), "0");
+    assert.equal(signalText(app, "humidity-quality"), "Good quality");
+    assert.equal(signalText(app, "humidity-oscillation"), "Insufficient data for oscillation detection");
+    assert.equal(signalText(app, "dew-point-oscillation"), "Oscillation analysis unavailable");
+    for (const field of ["humidity-trend", "humidity-variability", "pressure-trend",
+        "pressure-variability", "pressure-coverage", "pressure-gaps", "pressure-samples",
+        "pressure-start", "pressure-end", "dew-point-trend"]) {
+        assert.equal(signalText(app, field), "Unavailable", field);
+    }
+    assert.equal(signalText(app, "pressure-quality"), "Quality unavailable");
+
+    for (const bad of [null, undefined, "0", false, -1, Infinity, NaN]) {
+        Object.assign(data, {
+            window_hours: bad, reporting_interval_seconds: bad,
+            input_sample_count: bad, requested_window_coverage_fraction: bad, observation_timestamp: "0"
+        });
+        await publishSignalReport(app, body);
+        for (const field of ["window", "interval", "samples", "coverage", "observation"]) {
+            assert.equal(signalText(app, field), "Unavailable", field);
+        }
+    }
+});
+
+test("Oscillation states and period and frequency validity follow the backend independently", async () => {
+    const app = loadDashboard();
+    const body = signalReport(sensorA);
+    const temperature = body.signal_intelligence.data.signal_summary.temperature_f;
+    await publishSignalReport(app, body);
+    assert.equal(signalText(app, "temperature-oscillation"), "Qualifying dominant oscillation detected");
+    assert.equal(signalText(app, "temperature-period"), "40.00 min");
+    assert.equal(signalText(app, "temperature-frequency"), "0.42 mHz");
+    assert.equal(app.element("signal-temperature-oscillation-details").hidden, false);
+    assert.equal(signalText(app, "humidity-oscillation"), "No qualifying oscillation detected");
+    assert.match(signalText(app, "pressure-oscillation"), /constant or linear/);
+    assert.match(signalText(app, "dew-point-oscillation"), /lacked corroboration/);
+
+    for (const [status, expected] of [
+        ["no_dominant_oscillation", "No qualifying oscillation detected"],
+        ["insufficient_data", "Insufficient data for oscillation detection"],
+        [null, "Oscillation analysis unavailable"],
+        [{}, "Invalid or unsupported oscillation result"],
+        ["invalid_data", "Invalid or unsupported oscillation result"]
+    ]) {
+        temperature.oscillation_status = status;
+        await publishSignalReport(app, body);
+        assert.equal(signalText(app, "temperature-oscillation"), expected);
+        assert.equal(signalText(app, "temperature-period"), "Unavailable");
+        assert.equal(app.element("signal-temperature-oscillation-details").hidden, true);
+    }
+    temperature.oscillation_status = "oscillation_detected";
+    for (const dominant of [null, {}, { period_minutes: "40", frequency_mhz: Infinity },
+        { period_minutes: -1, frequency_mhz: 0 }]) {
+        temperature.dominant_oscillation = dominant;
+        await publishSignalReport(app, body);
+        assert.equal(signalText(app, "temperature-oscillation"), "Qualifying dominant oscillation detected");
+        assert.equal(signalText(app, "temperature-period"), "Unavailable");
+        assert.equal(signalText(app, "temperature-frequency"), "Unavailable");
+    }
+});
+
+test("Raw Pearson matrix preserves independent valid cells and renders heatmap magnitude", async () => {
+    const app = loadDashboard();
+    const body = signalReport(sensorA, "partial");
+    const analysisData = body.signal_intelligence.data.analysis;
+    const matrix = analysisData.raw_correlation.matrix;
+    matrix.dew_point_f = { temperature_f: -0.002, humidity_pct: "0.5", pressure_hpa: 1.01 };
+    matrix.pressure_hpa.pressure_hpa = null;
+    matrix.pressure_hpa.dew_point_f = NaN;
+    matrix.humidity_pct.temperature_f = Infinity;
+    matrix.humidity_pct.dew_point_f = -1.01;
+    await publishSignalReport(app, body);
+    for (const [cell, value, tone] of [
+        ["temperature-temperature", "1.00", "positive-3"],
+        ["temperature-humidity", "-1.00", "negative-3"],
+        ["temperature-pressure", "0.12", "positive-1"],
+        ["temperature-dew-point", "0.43", "positive-2"],
+        ["humidity-pressure", "0.00", "neutral"],
+        ["dew-point-temperature", "0.00", "neutral"],
+        ["humidity-temperature", "Unavailable", "unavailable"],
+        ["humidity-dew-point", "Unavailable", "unavailable"],
+        ["dew-point-dew-point", "Unavailable", "unavailable"],
+        ["dew-point-humidity", "Unavailable", "unavailable"],
+        ["dew-point-pressure", "Unavailable", "unavailable"],
+        ["pressure-dew-point", "Unavailable", "unavailable"],
+        ["pressure-pressure", "Unavailable", "unavailable"]
+    ]) {
+        assert.equal(signalText(app, `correlation-${cell}`), value);
+        assert.equal(app.element(`signal-correlation-${cell}`).dataset.correlation, tone);
+    }
+    assert.equal(signalText(app, "correlation-samples"), "240");
+    analysisData.status = "unsynchronized_signals";
+    body.signal_intelligence.status = "unavailable";
+    body.signal_intelligence.data.source_status = analysisData.status;
+    await publishSignalReport(app, body);
+    assert.equal(signalText(app, "correlation-samples"), "Unavailable");
+    assert.equal(signalText(app, "correlation-temperature-temperature"), "Unavailable");
+    assert.equal(signalText(app, "temperature-trend"), "-0.12 °F/hr");
+});
+
+test("Signal handles section statuses, cached provenance, and stale retained results", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(signalText(app, "status"), "Loading…");
+    app.requests[0].fail();
+    await settle();
+    assert.equal(signalText(app, "status"), "Unavailable · retrieval failed");
+    for (const [status, label] of [
+        ["not_evaluated", "Not evaluated"], ["ok", "Available"], ["partial", "Partial"],
+        ["insufficient_data", "Insufficient data"], ["invalid_data", "Invalid data"],
+        ["unavailable", "Unavailable"], ["disabled", "Disabled"], ["error", "Analysis failed"],
+        ["stale_data", "Stale data · historical snapshot"]
+    ]) {
+        const body = signalReport(sensorA, status);
+        if (!["ok", "partial", "stale_data"].includes(status)) {
+            delete body.signal_intelligence.data.signal_summary;
+        }
+        await publishSignalReport(app, body);
+        assert.equal(signalText(app, "status"), label);
+        assert.equal(signalText(app, "window"), "24 hours");
+        assert.equal(signalText(app, "correlation-temperature-temperature"),
+            ["ok", "partial", "stale_data"].includes(status) ? "1.00" : "Unavailable");
+    }
+    const timestamp = signalText(app, "observation");
+    const analyzed = signalText(app, "analysis");
+    await publishSignalReport(app, signalReport(sensorA, "stale_data"));
+    app.intervals.get(60000)();
+    app.requests.at(-1).fail();
+    await settle();
+    assert.equal(signalText(app, "status"), "Stale data · historical snapshot · retained report after failed refresh");
+    assert.equal(signalText(app, "temperature-trend"), "-0.12 °F/hr");
+    assert.equal(signalText(app, "correlation-temperature-humidity"), "-1.00");
+    assert.equal(signalText(app, "observation"), timestamp);
+    assert.equal(signalText(app, "analysis"), analyzed);
+});
+
+test("Signal clears on selection and rejects late reports for the previous sensor", async () => {
+    const app = loadDashboard();
+    await publishSignalReport(app, signalReport(sensorA));
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(signalText(app, "status"), "Loading…");
+    assert.equal(signalText(app, "observation"), "Unavailable");
+    assert.equal(signalText(app, "temperature-quality"), "Quality unavailable");
+    assert.equal(signalText(app, "temperature-period"), "Unavailable");
+    assert.equal(signalText(app, "correlation-temperature-humidity"), "Unavailable");
+    app.requests[2].respond(signalReport(sensorB, "disabled"));
+    await settle();
+    app.requests[1].respond(signalReport(sensorA));
+    await settle();
+    assert.equal(signalText(app, "status"), "Disabled");
+    assert.equal(signalText(app, "temperature-trend"), "Unavailable");
+    assert.equal(app.requests.length, 3);
+    assert.deepEqual([...app.intervals.keys()].sort(), [30000, 60000]);
+});
+
+test("Signal overview, individual cards, and matrix fail independently of neighboring panels", async () => {
+    const app = loadDashboard();
+    for (const id of ["signal-window", "signal-temperature-quality", "signal-correlation-temperature-temperature"]) {
+        Object.defineProperty(app.element(id), "textContent", {
+            set() { throw new Error("Simulated Signal Intelligence rendering failure"); }
+        });
+    }
+    const body = signalReport(sensorA);
+    body.atmospheric_tides = section("insufficient_data");
+    body.saturation_prediction = section("partial");
+    await publishSignalReport(app, body);
+    assert.equal(signalText(app, "status"), "Available");
+    assert.equal(signalText(app, "humidity-trend"), "+0.31 pp/hr");
+    assert.equal(app.element("tide-status").textContent, "Insufficient data");
+    assert.match(app.element("saturation-status").textContent, /^Partial/);
+    assert.equal(app.element("temperature").textContent, "60.0");
+    app.change("hours", "6");
+    await settle();
+    assert.match(app.history.at(-1), /hours=6/);
+    assert.equal(app.charts.length, 3);
+    assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
+});
