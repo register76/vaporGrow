@@ -402,8 +402,47 @@ The experimental linear projection extrapolates historical dew point spread.
 Changes in temperature and humidity can invalidate it. Atmospheric saturation
 does not guarantee fog formation.
 
+Advanced Analytics follows Environmental Risks and starts with Atmospheric
+Tide Modeling. It uses the selected sensor's `atmospheric_tides.data` from
+schema 1.0.0. The `training` fields report sample count, elapsed span between
+the first and latest validated observations, configured minimum span (168 hours
+by default), remaining span, the backend's span requirement flag, and its
+capped 0–100% span accumulation. This snapshot measures elapsed historical
+span. Continuous coverage and suitability require separate checks. The engine
+currently reports `training_data_validated: false` because it does not perform
+training data validation here.
+
+The model availability flag is independent of span accumulation. Model status
+is `not_supplied`, `invalid`, or `structurally_valid`. Structural checks
+cover required fields, reference and training interval consistency, minimum
+duration, and sample count. Scientific accuracy and sensor identity require
+independent verification. The report does not expose a fit score or an
+independent validation result in this section. Operational API requests do not
+supply a fitted model.
+
+For usable results, the dashboard reads `model_characteristics.diurnal` and
+`model_characteristics.semidiurnal`. Each supplies `period_hours`,
+`amplitude_hpa`, and `phase_degrees` alongside the radian phase and peak and
+trough offsets. The backend computes amplitude as the magnitude of the two
+harmonic coefficients and phase as the angle of the peak within the cycle
+relative to `model_characteristics.reference_timestamp`. The fitter uses
+the midpoint of the model training interval as that reference. Zero amplitude
+has undefined phase. The peak angle describes the fitted harmonic component
+relative to its model reference. It does not give a local peak clock time.
+The fitted components characterize periodic pressure variations. Identifying
+their physical causes requires independent observations.
+
+`compensation_enabled` describes configuration within the tide analysis.
+`compensation_applied` describes diagnostic pressure compensation for the
+source observation. `operational_forecast_compensation` is separate and
+disabled in the operational configuration. The dashboard displays the tide
+analysis timestamp, source observation timestamp, and model phase reference
+separately in browser-local time. It retains original timestamps when a report
+is cached or retained, and hides harmonic values for stale observations while
+labeling the historical support snapshot.
+
 Historical temperature, humidity, and station pressure charts follow
-Environmental Risks, with a selectable history range for the active sensor.
+Advanced Analytics, with a selectable history range for the active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
 Intelligence report refreshes independently every 60 seconds and on
 selection. The indicator reflects the report's analytical availability,
@@ -414,7 +453,6 @@ report keeps its original analysis time across successful retrievals.
 
 Future dashboard panels will display:
 
-- Atmospheric tide training progress
 - Environmental signal intelligence
 - Analytical quality and diagnostics
 

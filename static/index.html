@@ -411,6 +411,77 @@
             </section>
         </section>
 
+        <section class="advanced-analytics" aria-labelledby="analytics-heading">
+            <h2 class="section-heading" id="analytics-heading">Advanced Analytics</h2>
+            <section aria-labelledby="tide-heading">
+                <h3 class="subsection-heading" id="tide-heading">Atmospheric Tide Modeling</h3>
+                <p class="section-description">Experimental atmospheric harmonic characterization</p>
+
+                <article class="card tide-block">
+                    <h4 class="subsection-heading">Model Readiness</h4>
+                    <p class="status-indicator tide-readiness" id="tide-readiness">Historical span status unavailable</p>
+                    <div class="tide-progress">
+                        <span id="tide-progress-label">Historical span accumulation</span>
+                        <span id="tide-progress-text" data-unavailable>Unavailable</span>
+                        <progress id="tide-progress" max="100" aria-labelledby="tide-progress-label" hidden></progress>
+                    </div>
+                    <dl class="overview-details">
+                        <div><dt>Historical span</dt><dd id="tide-span" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Minimum required</dt><dd id="tide-minimum" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Remaining span</dt><dd id="tide-remaining" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Historical samples</dt><dd id="tide-samples" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Training data validation</dt><dd id="tide-training-validation" data-unavailable>Unavailable</dd></div>
+                    </dl>
+                </article>
+
+                <h4 class="subsection-heading tide-block">Atmospheric Harmonics</h4>
+                <div class="overview-details tide-harmonics">
+                    <article class="card">
+                        <h5 class="subsection-heading">Diurnal (S1)</h5>
+                        <p class="section-description">Nominal period · 24 hours</p>
+                        <dl class="overview-details">
+                            <div><dt>Model period</dt><dd id="tide-diurnal-period" data-unavailable>Unavailable</dd></div>
+                            <div><dt>Amplitude</dt><dd id="tide-diurnal-amplitude" data-unavailable>Unavailable</dd></div>
+                            <div><dt>Peak phase (angle from model reference)</dt><dd id="tide-diurnal-phase" data-unavailable>Unavailable</dd></div>
+                        </dl>
+                    </article>
+                    <article class="card">
+                        <h5 class="subsection-heading">Semidiurnal (S2)</h5>
+                        <p class="section-description">Nominal period · 12 hours</p>
+                        <dl class="overview-details">
+                            <div><dt>Model period</dt><dd id="tide-semidiurnal-period" data-unavailable>Unavailable</dd></div>
+                            <div><dt>Amplitude</dt><dd id="tide-semidiurnal-amplitude" data-unavailable>Unavailable</dd></div>
+                            <div><dt>Peak phase (angle from model reference)</dt><dd id="tide-semidiurnal-phase" data-unavailable>Unavailable</dd></div>
+                        </dl>
+                    </article>
+                </div>
+                <dl class="overview-details">
+                    <div><dt>Model phase reference</dt><dd class="timestamp" id="tide-reference" data-unavailable>Unavailable</dd></div>
+                </dl>
+
+                <article class="card tide-block">
+                    <h4 class="subsection-heading">Model Status</h4>
+                    <dl class="overview-details">
+                        <div><dt>Model availability</dt><dd id="tide-model-available" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Model status</dt><dd id="tide-model-status" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Compensation enabled</dt><dd id="tide-compensation-enabled" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Compensation applied</dt><dd id="tide-compensation-applied" data-unavailable>Unavailable</dd></div>
+                        <div><dt>Operational forecast compensation</dt><dd id="tide-operational" data-unavailable>Unavailable</dd></div>
+                    </dl>
+                </article>
+
+                <dl class="overview-details">
+                    <div>
+                        <dt>Tide Analysis</dt>
+                        <dd><span class="status-indicator" id="tide-status" role="status">Unavailable</span></dd>
+                    </div>
+                    <div><dt>Source observation</dt><dd class="timestamp" id="tide-observation" data-unavailable>Unavailable</dd></div>
+                    <div><dt>Tide analysis time</dt><dd class="timestamp" id="tide-analysis" data-unavailable>Unavailable</dd></div>
+                </dl>
+                <p class="section-description tide-block">This experimental model characterizes periodic pressure variations with diurnal and semidiurnal harmonics. Sufficient historical span does not establish continuous coverage, suitable training data, model accuracy, independent scientific validation, or readiness for operational compensation.</p>
+            </section>
+        </section>
+
         <section aria-labelledby="history-heading">
             <div class="section-toolbar">
                 <h2 class="section-heading" id="history-heading">Historical Telemetry</h2>
