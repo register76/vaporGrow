@@ -243,7 +243,7 @@ function renderThermodynamics() {
 
     for (const [id, field, precision] of thermodynamicMeasurements) {
         const value = data?.[field];
-        const text = Number.isFinite(value) ? value.toFixed(precision) : null;
+        const text = formatNumber(value, precision);
         hasMeasurements ||= text !== null;
         setAvailableText(id, text);
     }
@@ -278,7 +278,9 @@ function formatPressureBasis(basis) {
 }
 
 function formatNumber(value, precision, suffix = "") {
-    return Number.isFinite(value) ? value.toFixed(precision) + suffix : null;
+    if (!Number.isFinite(value)) return null;
+    const rounded = value.toFixed(precision);
+    return (Number(rounded) === 0 ? (0).toFixed(precision) : rounded) + suffix;
 }
 
 function formatPressureRate(value, suffix = "") {
@@ -286,8 +288,9 @@ function formatPressureRate(value, suffix = "") {
 }
 
 function formatSignedRate(value, precision, suffix = "") {
-    const rate = formatNumber(value, precision, suffix);
-    return rate !== null && value > 0 ? "+" + rate : rate;
+    const rate = formatNumber(value, precision);
+    if (rate === null) return null;
+    return (Number(rate) > 0 ? "+" : "") + rate + suffix;
 }
 
 const pressureWindowStatuses = new Map([
@@ -344,7 +347,7 @@ function renderForecast() {
     const hours = data?.pressure_window_hours;
     setAvailableText("forecast-window", Number.isFinite(hours)
         ? `${hours} ${hours === 1 ? "hour" : "hours"}` : null);
-    setAvailableText("forecast-sample-count", formatNumber(data?.pressure_sample_count, 0));
+    setAvailableText("forecast-sample-count", formatCount(data?.pressure_sample_count));
     setAvailableText("forecast-trend-basis", formatPressureBasis(data?.trend_pressure_basis));
     setAvailableText("forecast-observation", formatObservationTime(data?.observation_timestamp));
     setAvailableText("forecast-generated", formatObservationTime(data?.forecast_timestamp));
@@ -455,8 +458,7 @@ function renderAtmosphericDisturbances() {
     setAvailableText("disturbance-temperature-rate", formatSignedRate(analysis?.temperature_slope_f_hr, 1));
     setAvailableText("disturbance-humidity-rate", formatSignedRate(analysis?.humidity_slope_pct_hr, 1));
     setAvailableText("disturbance-window", formatAnalysisWindow(data?.window_hours));
-    const samples = data?.sample_count;
-    setAvailableText("disturbance-samples", Number.isSafeInteger(samples) && samples >= 0 ? samples : null);
+    setAvailableText("disturbance-samples", formatCount(data?.sample_count));
 
     // A partial result does not establish that the indicator list is complete.
     const indicators = valid && Array.isArray(data.indicators) &&
@@ -554,13 +556,11 @@ function renderSaturationPrediction() {
     setAvailableText("saturation-rate", formatSignedRate(rate, 1));
 
     setAvailableText("saturation-window", formatAnalysisWindow(data?.window_hours));
-    const samples = data?.sample_count;
-    const minimum = data?.minimum_samples;
-    const minimumText = Number.isSafeInteger(minimum) && minimum > 0 ? `minimum ${minimum}` : null;
-    const samplesText = Number.isSafeInteger(samples) && samples >= 0
-        ? (minimumText ? `${samples} (${minimumText})` : samples)
-        : (minimumText ? `Unavailable (${minimumText})` : null);
-    setAvailableText("saturation-samples", samplesText);
+    const samples = formatCount(data?.sample_count);
+    const minimum = formatCount(data?.minimum_samples);
+    setAvailableText("saturation-samples", minimum && data.minimum_samples > 0
+        ? `${samples ?? "Unavailable"} (minimum ${minimum})`
+        : samples);
     const coverage = quality?.coverage_fraction;
     setAvailableText("saturation-coverage",
         Number.isFinite(coverage) && coverage >= 0 && coverage <= 1
@@ -618,9 +618,7 @@ function renderTideTraining(training) {
     setAvailableText("tide-span", formatTideQuantity(training?.historical_span_hours, 1, "hours"));
     setAvailableText("tide-minimum", formatTideQuantity(training?.minimum_training_hours, 1, "hours"));
     setAvailableText("tide-remaining", formatTideQuantity(training?.remaining_span_hours, 1, "hours"));
-    const samples = training?.sample_count;
-    setAvailableText("tide-samples", Number.isSafeInteger(samples) && samples >= 0
-        ? samples.toLocaleString() : null);
+    setAvailableText("tide-samples", formatCount(training?.sample_count));
     setAvailableText("tide-training-validation",
         tideFlag(training?.training_data_validated, "Validated", "Not performed"));
 }
@@ -686,7 +684,7 @@ const oscillationStatuses = new Map([
     ["insufficient_data", "Insufficient data for oscillation detection"]
 ]);
 
-function formatSignalCount(count) {
+function formatCount(count) {
     return Number.isSafeInteger(count) && count >= 0 ? count.toLocaleString() : null;
 }
 
@@ -706,26 +704,21 @@ function formatSignalInterval(seconds) {
     return `${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 }
 
-function formatSignalDecimal(value) {
-    const text = formatNumber(value, 2);
-    return text === "-0.00" ? "0.00" : text;
-}
-
 function renderSignalCard(prefix, unit, signal) {
     const valid = signal?.status === "ok";
     const insufficient = signal?.status === "insufficient_data";
     const support = valid || insufficient ? signal : null;
     const [quality, tone] = signalQualities.get(support?.quality) ?? ["Quality unavailable", "neutral"];
     setStatus(`${prefix}-quality`, quality, tone);
-    const slope = valid ? formatSignalDecimal(signal.trend_slope_per_hour) : null;
-    setAvailableText(`${prefix}-trend`, slope === null ? null
-        : `${Number(slope) > 0 ? "+" : ""}${slope} ${unit}/hr`);
+    const trendPrecision = unit === "hPa" ? 2 : 1;
+    setAvailableText(`${prefix}-trend`, valid
+        ? formatSignedRate(signal.trend_slope_per_hour, trendPrecision, ` ${unit}/hr`) : null);
     const variability = valid ? signal.robust_variability_stddev : null;
     setAvailableText(`${prefix}-variability`, Number.isFinite(variability) && variability >= 0
         ? formatNumber(variability, 2, ` ${unit}`) : null);
     setAvailableText(`${prefix}-coverage`, formatSignalCoverage(support?.coverage_fraction));
-    setAvailableText(`${prefix}-gaps`, formatSignalCount(support?.gap_count));
-    setAvailableText(`${prefix}-samples`, formatSignalCount(support?.analysis_sample_count));
+    setAvailableText(`${prefix}-gaps`, formatCount(support?.gap_count));
+    setAvailableText(`${prefix}-samples`, formatCount(support?.analysis_sample_count));
     setAvailableText(`${prefix}-start`, formatObservationTime(valid ? signal.analysis_start_timestamp : null));
     setAvailableText(`${prefix}-end`, formatObservationTime(valid ? signal.analysis_end_timestamp : null));
 
@@ -753,14 +746,14 @@ function correlationTone(coefficient) {
 
 function renderSignalCorrelation(analysis) {
     const correlation = analysis?.status === "ok" ? analysis.raw_correlation : null;
-    setAvailableText("signal-correlation-samples", formatSignalCount(correlation?.sample_count));
+    setAvailableText("signal-correlation-samples", formatCount(correlation?.sample_count));
     const matrix = correlation?.matrix;
     for (const [row, rowKey] of environmentalSignals) {
         for (const [column, columnKey] of environmentalSignals) {
             const id = `signal-correlation-${row}-${column}`;
             const coefficient = matrix?.[rowKey]?.[columnKey];
             const value = Number.isFinite(coefficient) && Math.abs(coefficient) <= 1 ? coefficient : null;
-            setAvailableText(id, formatSignalDecimal(value));
+            setAvailableText(id, formatNumber(value, 2));
             document.getElementById(id).dataset.correlation = value === null
                 ? "unavailable" : correlationTone(value);
         }
@@ -778,7 +771,7 @@ function renderSignalOverview() {
     renderAnalysisStatus("signal-status", section, detail);
     setAvailableText("signal-window", formatAnalysisWindow(data?.window_hours));
     setAvailableText("signal-interval", formatSignalInterval(data?.reporting_interval_seconds));
-    setAvailableText("signal-samples", formatSignalCount(data?.input_sample_count));
+    setAvailableText("signal-samples", formatCount(data?.input_sample_count));
     setAvailableText("signal-coverage", formatSignalCoverage(data?.requested_window_coverage_fraction));
     setAvailableText("signal-observation", formatObservationTime(data?.observation_timestamp));
     setAvailableText("signal-analysis", formatObservationTime(data?.analysis_timestamp));
@@ -883,6 +876,14 @@ function formatHealthDuration(seconds) {
         : formatSignalInterval(seconds);
 }
 
+function formatObservationAge(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 60 || seconds >= 3600) {
+        return formatHealthDuration(seconds);
+    }
+    const minutes = formatNumber(seconds / 60, 1);
+    return `${minutes} ${minutes === "1.0" ? "minute" : "minutes"}`;
+}
+
 function renderTelemetryHealth() {
     const report = weatherState.report;
     const quality = report?.data_quality.data;
@@ -895,16 +896,16 @@ function renderTelemetryHealth() {
     setStatus("health-freshness", ...freshness);
     setStatus("health-integrity", ...telemetryValidity(report?.data_quality));
 
-    setAvailableText("health-age", formatHealthDuration(quality?.latest_age_seconds));
+    setAvailableText("health-age", formatObservationAge(quality?.latest_age_seconds));
     setAvailableText("health-interval", formatSignalInterval(discoveredSensor?.reporting_interval_seconds)
         ?? formatSignalInterval(config?.reporting_interval));
     setAvailableText("health-limit", formatHealthDuration(quality?.maximum_reading_age_seconds)
         ?? formatHealthDuration(config?.maximum_reading_age_seconds));
     setAvailableText("health-latest", formatObservationTime(quality?.latest_timestamp));
     setAvailableText("health-first", formatObservationTime(quality?.first_timestamp));
-    setAvailableText("health-input", formatSignalCount(quality?.input_sample_count)
-        ?? formatSignalCount(report?.metadata.input_sample_count));
-    setAvailableText("health-validated", formatSignalCount(quality?.validated_sample_count));
+    setAvailableText("health-input", formatCount(quality?.input_sample_count)
+        ?? formatCount(report?.metadata.input_sample_count));
+    setAvailableText("health-validated", formatCount(quality?.validated_sample_count));
     setAvailableText("health-span", formatTideQuantity(quality?.historical_span_hours, 1, "hours"));
 }
 
@@ -1023,13 +1024,12 @@ function createChart(id, label, color) {
                     ticks: {
                         color: "#9ca3af",
                         maxTicksLimit: 6,
+                        maxRotation: 0,
                         callback: value =>
-                            new Date(value).toLocaleString([], {
-                                month: "short",
-                                day: "numeric",
-                                hour: "numeric",
-                                minute: "2-digit"
-                            })
+                            [
+                                new Date(value).toLocaleDateString([], { month: "short", day: "numeric" }),
+                                new Date(value).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+                            ]
                     },
                     grid: {
                         color: "#304537"
@@ -1052,7 +1052,9 @@ function createChart(id, label, color) {
                     callbacks: {
                         title: items =>
                             new Date(items[0].parsed.x)
-                                .toLocaleString()
+                                .toLocaleString(),
+                        label: item =>
+                            `${item.dataset.label}: ${formatNumber(item.parsed.y, 1) ?? "Unavailable"}`
                     }
                 }
             }
@@ -1091,6 +1093,12 @@ function updateChart(chart, readings, field, hours) {
     chart.update();
 }
 
+function renderSelectedSensor(sensorId) {
+    const label = document.getElementById("selected-sensor");
+    label.hidden = sensorId.length <= 12;
+    label.textContent = sensorId.toUpperCase();
+}
+
 function updateSensorSelector(sensors) {
     const selector = document.getElementById("sensor");
     const selected = selector.value;
@@ -1109,6 +1117,7 @@ function updateSensorSelector(sensors) {
     if (sensors.some(s => s.sensor_id === selected)) {
         selector.value = selected;
     }
+    renderSelectedSensor(selector.value);
 }
 
 function renderObservation(latest) {
@@ -1117,7 +1126,7 @@ function renderObservation(latest) {
         ["humidity", latest?.humidity],
         ["pressure", latest?.pressure_hpa]
     ]) {
-        setAvailableText(id, Number.isFinite(value) ? value.toFixed(1) : null);
+        setAvailableText(id, formatNumber(value, 1));
     }
 
     setAvailableText("updated", formatOverviewTime(
@@ -1243,6 +1252,7 @@ async function refreshDashboard() {
 
 document.getElementById("sensor").addEventListener(
     "change", event => {
+        renderSelectedSensor(event.target.value);
         discoveredSensor = null;
         sensorDiscoveryLoading = true;
         renderObservation();
