@@ -20,7 +20,7 @@
                 <select id="sensor">
                     <option value="">Discovering sensors…</option>
                 </select>
-                <span class="version">v0.6-dev</span>
+                <span class="version" id="app-version">v0.6-dev</span>
             </div>
         </div>
     </header>
@@ -638,6 +638,102 @@
                 </article>
                 <p class="section-description signal-block">Signal quality describes suitability for analysis. Historical coverage measures elapsed span. Resampled coverage measures the share of populated time bins, and gaps count runs of empty bins. Analysis can use an older contiguous segment; analyzed sample counts and bin-center timestamps describe the segment used for each signal.</p>
                 <p class="section-description signal-block">Robust variability can reflect environmental changes and measurement variability. Oscillation detection depends on sampling, historical coverage, and the backend detection criteria. No qualifying oscillation detected does not establish absence of periodicity. Identifying causes and validating results require independent investigation.</p>
+            </section>
+        </section>
+
+        <section class="system-health" aria-labelledby="health-heading">
+            <h2 class="section-heading" id="health-heading">System Health and Diagnostics</h2>
+            <article class="card tide-block">
+                <h3 class="subsection-heading">System Health Overview</h3>
+                <p class="section-description" id="health-report-state" role="status">Weather report unavailable</p>
+                <dl class="overview-details">
+                    <div><dt>Sensor connectivity</dt><dd><span id="health-sensor" class="status-indicator">Loading…</span></dd></div>
+                    <div><dt>Telemetry validity</dt><dd><span id="health-validity" class="status-indicator">Unavailable</span></dd></div>
+                    <div><dt>Weather analysis</dt><dd><span id="health-analysis" class="status-indicator">Unavailable</span></dd></div>
+                    <div><dt>Analysis error entries</dt><dd><span id="health-errors" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Analysis warning entries</dt><dd><span id="health-warnings" data-unavailable>Unavailable</span></dd></div>
+                </dl>
+                <div class="tide-progress tide-block">
+                    <span id="health-progress-label">Available analytical capabilities</span>
+                    <span id="health-progress-count" data-unavailable>Unavailable</span>
+                    <progress id="health-progress" aria-labelledby="health-progress-label"
+                        aria-describedby="health-progress-count health-progress-description" hidden></progress>
+                </div>
+                <p class="section-description" id="health-progress-description">Includes available and partially available capabilities.</p>
+            </article>
+
+            <section aria-labelledby="telemetry-health-heading">
+                <h3 class="subsection-heading" id="telemetry-health-heading">Telemetry Health</h3>
+                <div class="overview-details health-telemetry">
+                    <article class="card">
+                        <h4 class="subsection-heading">Telemetry Freshness</h4>
+                        <p class="status-indicator tide-readiness" id="health-freshness">Unavailable</p>
+                        <dl class="overview-details">
+                            <div><dt>Observation age at analysis</dt><dd><span id="health-age" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>Configured reporting interval</dt><dd><span id="health-interval" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>Freshness limit</dt><dd><span id="health-limit" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>Latest report observation</dt><dd><span id="health-latest" data-unavailable>Unavailable</span></dd></div>
+                        </dl>
+                        <p class="section-description">Freshness describes the report observation at analysis time. Connectivity comes from sensor discovery.</p>
+                    </article>
+                    <article class="card">
+                        <h4 class="subsection-heading">Data Integrity</h4>
+                        <p class="status-indicator tide-readiness" id="health-integrity">Unavailable</p>
+                        <dl class="overview-details">
+                            <div><dt>Input samples</dt><dd><span id="health-input" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>Validated samples</dt><dd><span id="health-validated" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>Historical span</dt><dd><span id="health-span" data-unavailable>Unavailable</span></dd></div>
+                            <div><dt>First report observation</dt><dd><span id="health-first" data-unavailable>Unavailable</span></dd></div>
+                        </dl>
+                        <p class="section-description">Input samples were submitted to analysis. Validated samples passed telemetry checks. The report uses a bounded history, and its elapsed span can include sampling gaps.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="health-capabilities-heading">
+                <h3 class="subsection-heading" id="health-capabilities-heading">Analytical Capability Status</h3>
+                <table class="health-capabilities" aria-labelledby="health-capabilities-heading">
+                    <thead><tr><th scope="col">Capability</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">Current Conditions</th><td><span class="status-indicator" id="health-capability-current_conditions">Unavailable</span></td></tr>
+                        <tr><th scope="row">Atmospheric Thermodynamics</th><td><span class="status-indicator" id="health-capability-thermodynamics">Unavailable</span></td></tr>
+                        <tr><th scope="row">Pressure Intelligence</th><td><span class="status-indicator" id="health-capability-pressure_intelligence">Unavailable</span></td></tr>
+                        <tr><th scope="row">Weather Forecast</th><td><span class="status-indicator" id="health-capability-forecast">Unavailable</span></td></tr>
+                        <tr><th scope="row">Environmental Risks</th><td><span class="status-indicator" id="health-capability-environmental_risks">Unavailable</span></td></tr>
+                        <tr><th scope="row">Atmospheric Disturbances</th><td><span class="status-indicator" id="health-capability-atmospheric_dynamics">Unavailable</span></td></tr>
+                        <tr><th scope="row">Saturation Prediction</th><td><span class="status-indicator" id="health-capability-saturation_prediction">Unavailable</span></td></tr>
+                        <tr><th scope="row">Atmospheric Tide Modeling</th><td><span class="status-indicator" id="health-capability-atmospheric_tides">Unavailable</span></td></tr>
+                        <tr><th scope="row">Signal Intelligence</th><td><span class="status-indicator" id="health-capability-signal_intelligence">Unavailable</span></td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="card" aria-labelledby="health-diagnostics-heading">
+                <h3 class="subsection-heading" id="health-diagnostics-heading">Engine Diagnostics</h3>
+                <h4 class="subsection-heading tide-block status-indicator" id="health-error-heading">Errors (unavailable)</h4>
+                <p class="section-description" id="health-error-summary">Analysis error information unavailable</p>
+                <ul class="health-diagnostics" id="health-error-list"></ul>
+                <details class="tide-block" id="health-warning-details">
+                    <summary id="health-warning-heading">Warnings (unavailable)</summary>
+                    <ul class="health-diagnostics" id="health-warning-list"></ul>
+                </details>
+                <p class="section-description" id="health-warning-summary">Analysis warning information unavailable</p>
+                <p class="section-description tide-block">Warnings can describe scientific limitations or insufficient history. Experimental capabilities may be unavailable during normal operation. Errors report analytical problems, including invalid telemetry. Scientific validity requires independent verification.</p>
+            </section>
+
+            <section class="card" aria-labelledby="health-software-heading">
+                <h3 class="subsection-heading" id="health-software-heading">Software Information</h3>
+                <dl class="overview-details">
+                    <div><dt>VaporGrow version</dt><dd><span id="health-app-version" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Weather engine version</dt><dd><span id="health-engine-version" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Report schema version</dt><dd><span id="health-schema-version" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Analysis timestamp</dt><dd><span id="health-analysis-time" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Successful report retrieval</dt><dd><span id="health-retrieval-time" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Source observation</dt><dd><span id="health-source-time" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Atmospheric tide compensation</dt><dd><span id="health-compensation" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Diagnostic compensation</dt><dd><span id="health-diagnostic-compensation" data-unavailable>Unavailable</span></dd></div>
+                    <div><dt>Operational forecast compensation</dt><dd><span id="health-forecast-compensation" data-unavailable>Unavailable</span></dd></div>
+                </dl>
             </section>
         </section>
 
