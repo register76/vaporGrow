@@ -57,7 +57,8 @@
             <dl class="card overview-details">
                 <div>
                     <dt>Sensor Status</dt>
-                    <dd><span class="status-indicator" id="status" role="status">Connecting…</span></dd>
+                    <dd><span class="status-indicator" id="status" role="status">Connecting…</span>
+                        <span id="discovery-status" role="status"></span></dd>
                 </div>
                 <div>
                     <dt>Weather Intelligence</dt>
@@ -764,6 +765,12 @@
                         <option value="168">7 Days</option>
                     </select>
                 </div>
+            </div>
+
+            <div class="card chart-status">
+                <p id="history-status" role="status" aria-atomic="true">Loading historical telemetry…</p>
+                <p id="history-activity" hidden>Refreshing historical telemetry…</p>
+                <p>Last successful history retrieval: <span id="history-retrieved-at">Unavailable</span></p>
             </div>
 
             <p class="card chart-status" id="chart-status" role="status">Loading historical charts…</p>
