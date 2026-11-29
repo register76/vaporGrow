@@ -467,3 +467,70 @@ main .weather-panel {
         grid-template-columns: 1fr;
     }
 }
+
+.system-health {
+    overflow-wrap: anywhere;
+}
+
+.system-health [data-unavailable] {
+    color: var(--muted);
+}
+
+.system-health > section {
+    margin-top: 20px;
+}
+
+.health-capabilities {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.health-capabilities th,
+.health-capabilities td {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.health-capabilities th:first-child {
+    width: 58%;
+    padding-right: 12px;
+}
+
+.health-capabilities tbody th {
+    font-weight: 500;
+}
+
+.system-health summary {
+    width: fit-content;
+    padding-block: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.system-health summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.health-diagnostics {
+    margin: 4px 0 0;
+    padding-inline-start: 20px;
+    font-size: 0.875rem;
+}
+
+.health-diagnostics:empty {
+    display: none;
+}
+
+.health-diagnostics li + li {
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .health-telemetry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -42,8 +42,7 @@ function validateWeatherReport(report, sensorId) {
 
     if (metadata.sensor_id !== sensorId ||
         !Number.isFinite(metadata.analysis_timestamp) ||
-        !weatherStatuses.has(metadata.status) ||
-        !isWeatherObject(report.diagnostics)) {
+        !weatherStatuses.has(metadata.status)) {
         throw new Error("Invalid weather report");
     }
 
@@ -118,6 +117,9 @@ async function refreshWeather() {
 function selectWeatherSensor(sensorId) {
     if (weatherState.sensorId !== sensorId) {
         weatherState = createWeatherState(sensorId);
+        renderWeatherPanel(() => {
+            document.getElementById("health-warning-details").open = false;
+        });
         refreshWeather();
     }
     if (!sensorId) {
@@ -198,7 +200,9 @@ function renderWeather() {
         renderWeatherOverview, renderThermodynamics, renderPressureIntelligence, renderForecast,
         renderRiskStatus, renderFogRisk, renderCondensationRisk, renderNearSaturation,
         renderAtmosphericDisturbances, renderSaturationPrediction, renderAtmosphericTides,
-        renderSignalOverview, renderEnvironmentalSignals, renderEnvironmentalCorrelation
+        renderSignalOverview, renderEnvironmentalSignals, renderEnvironmentalCorrelation,
+        renderHealthOverview, renderTelemetryHealth, renderCapabilityHealth,
+        renderHealthDiagnostics, renderHealthSoftware
     ]) {
         renderWeatherPanel(render);
     }
@@ -797,6 +801,204 @@ function renderEnvironmentalCorrelation() {
     renderSignalCorrelation(usableWeatherData(section)?.analysis);
 }
 
+const healthSectionLabels = new Map([
+    ["current_conditions", "Current Conditions"],
+    ["thermodynamics", "Atmospheric Thermodynamics"],
+    ["pressure_intelligence", "Pressure Intelligence"],
+    ["forecast", "Weather Forecast"],
+    ["environmental_risks", "Environmental Risks"],
+    ["atmospheric_dynamics", "Atmospheric Disturbances"],
+    ["saturation_prediction", "Saturation Prediction"],
+    ["atmospheric_tides", "Atmospheric Tide Modeling"],
+    ["signal_intelligence", "Signal Intelligence"],
+    ["data_quality", "Data Quality"]
+]);
+
+let discoveredSensor = null;
+let sensorDiscoveryLoading = true;
+
+function healthStatus(status) {
+    if (status === "partial") return ["Partially available", "warning"];
+    if (status === "error") return ["Analysis error", "error"];
+    return weatherStatuses.has(status) ? weatherPresentation[status] : ["Unavailable"];
+}
+
+function telemetryValidity(section) {
+    const quality = section?.data;
+    const status = quality?.telemetry_status ??
+        (section?.status === "invalid_data" ? section.status : undefined);
+    if (status === "invalid_data") return ["Invalid", "error"];
+    if (status === "insufficient_data") return healthStatus(status);
+    if (quality?.telemetry_valid === true) return ["Valid", "good"];
+    if (quality?.telemetry_valid === false) return ["Invalid", "error"];
+    return ["Unavailable"];
+}
+
+function renderHealthOverview() {
+    const { report, requestStatus, retrievedAt } = weatherState;
+    const quality = report?.data_quality.data;
+    const online = discoveredSensor?.online;
+    const connectivity = online === true ? ["Online", "good"]
+        : online === false ? ["Offline", "warning"]
+        : [sensorDiscoveryLoading ? "Loading…" : "Unavailable"];
+    setStatus("health-sensor", ...connectivity);
+    setStatus("health-validity", ...telemetryValidity(report?.data_quality));
+    setStatus("health-analysis", ...healthStatus(report?.metadata.status));
+
+    const stale = report?.metadata.status === "stale_data" ||
+        quality?.telemetry_status === "stale_data";
+    const retrieval = requestStatus === "error"
+        ? (retrievedAt ? "Report retained after failed refresh" : "Weather report retrieval failed")
+        : requestStatus === "loading"
+            ? (report ? "Refreshing weather report…" : "Loading weather report…")
+            : report ? "Weather report retrieved" : "Weather report unavailable";
+    setStatus("health-report-state", retrieval + (stale ? " · stale observations" : ""));
+
+    const available = quality?.available_capability_count;
+    const total = quality?.total_capability_count;
+    const valid = Number.isSafeInteger(available) && Number.isSafeInteger(total) &&
+        available >= 0 && total > 0 && available <= total;
+    const progress = document.getElementById("health-progress");
+    progress.hidden = !valid;
+    if (valid) {
+        progress.max = total;
+        progress.value = available;
+    } else {
+        progress.toggleAttribute("value", false);
+    }
+    setAvailableText("health-progress-count", valid
+        ? `${available.toLocaleString()} / ${total.toLocaleString()}` : null);
+    for (const [kind, collection] of [
+        ["errors", healthDiagnostics(report?.diagnostics?.errors, true)],
+        ["warnings", healthDiagnostics(report?.diagnostics?.warnings, false)]
+    ]) {
+        setAvailableText(`health-${kind}`, collection.count);
+    }
+}
+
+function formatHealthDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return null;
+    return seconds < 60
+        ? formatTideQuantity(seconds, Number.isInteger(seconds) ? 0 : 1, "s")
+        : formatSignalInterval(seconds);
+}
+
+function renderTelemetryHealth() {
+    const report = weatherState.report;
+    const quality = report?.data_quality.data;
+    const config = report?.metadata.configuration;
+    const status = quality?.telemetry_status;
+    const freshness = status === "stale_data" ? healthStatus(status)
+        : status === "ok" && quality.current_data_available === true ? ["Current", "good"]
+        : status === "insufficient_data" ? healthStatus(status)
+        : ["Unavailable"];
+    setStatus("health-freshness", ...freshness);
+    setStatus("health-integrity", ...telemetryValidity(report?.data_quality));
+
+    setAvailableText("health-age", formatHealthDuration(quality?.latest_age_seconds));
+    setAvailableText("health-interval", formatSignalInterval(discoveredSensor?.reporting_interval_seconds)
+        ?? formatSignalInterval(config?.reporting_interval));
+    setAvailableText("health-limit", formatHealthDuration(quality?.maximum_reading_age_seconds)
+        ?? formatHealthDuration(config?.maximum_reading_age_seconds));
+    setAvailableText("health-latest", formatObservationTime(quality?.latest_timestamp));
+    setAvailableText("health-first", formatObservationTime(quality?.first_timestamp));
+    setAvailableText("health-input", formatSignalCount(quality?.input_sample_count)
+        ?? formatSignalCount(report?.metadata.input_sample_count));
+    setAvailableText("health-validated", formatSignalCount(quality?.validated_sample_count));
+    setAvailableText("health-span", formatTideQuantity(quality?.historical_span_hours, 1, "hours"));
+}
+
+function renderCapabilityHealth() {
+    const report = weatherState.report;
+    const statuses = report?.data_quality.data?.capability_status;
+    for (const section of weatherSections) {
+        if (section === "data_quality") continue;
+        const status = isWeatherObject(statuses) && Object.hasOwn(statuses, section)
+            ? statuses[section] : report?.[section].status;
+        setStatus(`health-capability-${section}`, ...healthStatus(status));
+    }
+}
+
+function healthDiagnostics(value, errors) {
+    if (!Array.isArray(value)) return { count: null, entries: [] };
+    const entries = [];
+    let valid = true;
+    for (const entry of value) {
+        if (!isWeatherObject(entry) || !reportText(entry.section)) {
+            valid = false;
+            continue;
+        }
+
+        let messages;
+        if (errors && Array.isArray(entry.messages)) {
+            messages = entry.messages.filter(message => reportText(message));
+            valid &&= messages.length === entry.messages.length;
+        } else if (!errors && reportText(entry.message)) {
+            messages = [entry.message];
+        } else {
+            valid = false;
+            continue;
+        }
+
+        if (errors && !weatherStatuses.has(entry.status)) valid = false;
+        entries.push({ section: entry.section, status: entry.status, messages });
+    }
+    return { count: valid ? value.length.toLocaleString() : null, entries };
+}
+
+function renderHealthDiagnostics() {
+    const diagnostics = weatherState.report?.diagnostics;
+    for (const kind of ["error", "warning"]) {
+        const errors = kind === "error";
+        const { count, entries } = healthDiagnostics(diagnostics?.[`${kind}s`], errors);
+        const title = errors ? "Errors" : "Warnings";
+        setStatus(`health-${kind}-heading`, `${title} (${count ?? "unavailable"})`,
+            errors && entries.length ? "error" : "neutral");
+        const summary = document.getElementById(`health-${kind}-summary`);
+        summary.textContent = count === null ? `Analysis ${kind} information unavailable or incomplete`
+            : entries.length === 0 ? `No reported analysis ${kind}s`
+            : errors ? `${count} section entries. An entry can include multiple messages.` : "";
+        summary.hidden = !summary.textContent;
+
+        const list = document.getElementById(`health-${kind}-list`);
+        list.replaceChildren();
+        for (const { section, status, messages } of entries) {
+            const item = document.createElement("li");
+            const heading = document.createElement("strong");
+            const label = healthSectionLabels.get(section) ?? section;
+            heading.textContent = errors && weatherStatuses.has(status)
+                ? `${label} · ${healthStatus(status)[0]}` : label;
+            item.appendChild(heading);
+            for (const message of messages) {
+                const line = document.createElement("div");
+                line.textContent = message;
+                item.appendChild(line);
+            }
+            list.appendChild(item);
+        }
+    }
+}
+
+function renderHealthSoftware() {
+    const { report, retrievedAt } = weatherState;
+    const metadata = report?.metadata;
+    const tides = report?.atmospheric_tides.data;
+    setAvailableText("health-app-version", reportText(document.getElementById("app-version").textContent));
+    setAvailableText("health-engine-version", reportText(metadata?.engine_version));
+    setAvailableText("health-schema-version", reportText(metadata?.schema_version));
+    setAvailableText("health-analysis-time", formatObservationTime(metadata?.analysis_timestamp));
+    setAvailableText("health-retrieval-time", formatOverviewTime(Date.parse(retrievedAt)));
+    setAvailableText("health-source-time", formatObservationTime(report?.data_quality.data?.latest_timestamp)
+        ?? formatObservationTime(report?.current_conditions.data?.observation_timestamp));
+    setAvailableText("health-compensation",
+        tideFlag(tides?.compensation_enabled, "Enabled", "Disabled")
+        ?? tideFlag(metadata?.configuration?.enable_tide_compensation, "Enabled", "Disabled"));
+    setAvailableText("health-diagnostic-compensation",
+        tideFlag(tides?.compensation_applied, "Applied", "Not applied"));
+    setAvailableText("health-forecast-compensation",
+        tideFlag(tides?.operational_forecast_compensation, "Applied", "Not applied"));
+}
+
 function createChart(id, label, color) {
     return new Chart(document.getElementById(id), {
         type: "line",
@@ -973,15 +1175,17 @@ async function refreshDashboard() {
         updateSensorSelector(sensors);
 
         const sensorId = selector.value;
+        discoveredSensor = sensors.find(sensor => sensor.sensor_id === sensorId);
+        sensorDiscoveryLoading = false;
         selectWeatherSensor(sensorId);
+        renderWeatherPanel(renderHealthOverview);
+        renderWeatherPanel(renderTelemetryHealth);
         const hours = Number(hoursSelector.value);
         if (previousSensorId !== sensorId) {
             renderHistory([], hours);
         }
 
-        const latest = sensors.find(
-            s => s.sensor_id === sensorId
-        );
+        const latest = discoveredSensor;
 
         renderObservation(latest);
         observationLoaded = true;
@@ -1013,6 +1217,10 @@ async function refreshDashboard() {
 
     } catch (error) {
         if (!observationLoaded) {
+            discoveredSensor = null;
+            sensorDiscoveryLoading = false;
+            renderWeatherPanel(renderHealthOverview);
+            renderWeatherPanel(renderTelemetryHealth);
             renderObservation();
             setStatus("status", "Sensor discovery unavailable", "error");
             if (!weatherState.sensorId) {
@@ -1035,6 +1243,8 @@ async function refreshDashboard() {
 
 document.getElementById("sensor").addEventListener(
     "change", event => {
+        discoveredSensor = null;
+        sensorDiscoveryLoading = true;
         renderObservation();
         setStatus("status", "Loading sensor…");
         renderHistory([], Number(document.getElementById("hours").value));

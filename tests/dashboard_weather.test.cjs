@@ -59,6 +59,7 @@ function loadDashboard() {
     const requests = [];
     const history = [];
     const charts = [];
+    let clock = retrievedAt;
     let sensorFetches = 0;
     let availableSensors = sensors;
     let telemetryAvailable = true;
@@ -68,6 +69,7 @@ function loadDashboard() {
         if (!elements.has(id)) {
             elements.set(id, {
                 value: id === "hours" ? "24" : "",
+                textContent: id === "app-version" ? "v0.6-dev" : "",
                 listeners: {},
                 dataset: {},
                 attributes: new Set(),
@@ -85,7 +87,9 @@ function loadDashboard() {
     }
 
     const context = vm.createContext({
-        document: { getElementById: element, createElement: () => ({}) },
+        document: { getElementById: element, createElement: () => ({
+            children: [], appendChild(child) { this.children.push(child); }
+        }) },
         console: { error() {} },
         Chart: class {
             constructor(_element, config) {
@@ -96,9 +100,9 @@ function loadDashboard() {
         },
         Date: class extends Date {
             constructor(...args) {
-                super(...(args.length ? args : [retrievedAt]));
+                super(...(args.length ? args : [clock]));
             }
-            static now() { return Date.parse(retrievedAt); }
+            static now() { return Date.parse(clock); }
         },
         setInterval(callback, ms) { intervals.set(ms, callback); },
         async fetch(path) {
@@ -125,6 +129,7 @@ function loadDashboard() {
     return {
         element, intervals, requests, history, charts,
         get sensorFetches() { return sensorFetches; },
+        setClock(value) { clock = value; },
         setSensors(value) { availableSensors = value; },
         failHistory() { historyAvailable = false; },
         failTelemetry() { telemetryAvailable = false; },
@@ -2035,4 +2040,292 @@ test("Signal overview, individual cards, and matrix fail independently of neighb
     assert.match(app.history.at(-1), /hours=6/);
     assert.equal(app.charts.length, 3);
     assert.ok(app.charts.every(chart => chart.data.datasets[0].data.length === 1));
+});
+
+function healthReport(sensorId) {
+    const body = report(sensorId);
+    body.metadata.engine_version = "0.1.0";
+    body.thermodynamics.data.dew_point_f = 32;
+    body.metadata.configuration = { reporting_interval: 120, enable_tide_compensation: false };
+    body.data_quality.data = {
+        telemetry_status: "ok", telemetry_valid: true, current_data_available: true,
+        input_sample_count: 60, validated_sample_count: 59,
+        first_timestamp: observation - 7200, latest_timestamp: observation,
+        latest_age_seconds: 60, historical_span_hours: 2, maximum_reading_age_seconds: 900,
+        available_capability_count: 3, total_capability_count: 9
+    };
+    body.atmospheric_tides = section("insufficient_data", {
+        compensation_enabled: false, compensation_applied: false,
+        operational_forecast_compensation: false
+    });
+    return body;
+}
+
+const healthText = (app, key) => app.element(`health-${key}`).textContent;
+
+test("health layout has semantic capability and warning controls between analytics and history", () => {
+    const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
+    const start = html.indexOf('id="health-heading"');
+    const end = html.indexOf('id="history-heading"');
+    assert.ok(html.indexOf('id="analytics-heading"') < start && start < end);
+    const health = html.slice(start, end);
+    assert.deepEqual([...health.matchAll(/id="health-capability-(\w+)"/g)].map(match => match[1]), [
+        "current_conditions", "thermodynamics", "pressure_intelligence", "forecast", "environmental_risks",
+        "atmospheric_dynamics", "saturation_prediction", "atmospheric_tides", "signal_intelligence"
+    ]);
+    assert.match(health, /<table .*aria-labelledby=/);
+    assert.match(health, /<details[^>]*id="health-warning-details">\s*<summary/);
+    assert.match(health, /<progress [^>]*aria-labelledby=/);
+});
+
+test("health presents discovery, valid telemetry, partial analysis and backend provenance independently", async () => {
+    const app = loadDashboard();
+    await settle();
+    assert.equal(healthText(app, "sensor"), "Online");
+    assert.match(healthText(app, "report-state"), /Loading/);
+    assert.equal(healthText(app, "errors"), "Unavailable");
+
+    app.requests[0].respond(healthReport(sensorA));
+    await settle();
+    for (const [key, expected] of Object.entries({
+        sensor: "Online", validity: "Valid", analysis: "Partially available",
+        "progress-count": "3 / 9", errors: "0", warnings: "0", freshness: "Current",
+        age: "1 minute", interval: "5 minutes", limit: "15 minutes", input: "60",
+        validated: "59", span: "2.0 hours", integrity: "Valid",
+        "capability-atmospheric_tides": "Insufficient data", "app-version": "v0.6-dev",
+        "engine-version": "0.1.0", "schema-version": "1.0.0", compensation: "Disabled",
+        "diagnostic-compensation": "Not applied", "forecast-compensation": "Not applied",
+        "error-summary": "No reported analysis errors", "warning-summary": "No reported analysis warnings"
+    })) {
+        assert.equal(healthText(app, key), expected, key);
+    }
+    assert.equal(app.element("health-progress").value, 3);
+    assert.equal(app.element("health-progress").max, 9);
+    assert.equal(healthText(app, "source-time"), healthText(app, "latest"));
+    assert.notEqual(healthText(app, "first"), healthText(app, "latest"));
+    assert.notEqual(healthText(app, "analysis-time"), healthText(app, "retrieval-time"));
+
+    app.setSensors([{ ...sensors[0], online: false, reporting_interval_seconds: 120 }]);
+    await app.intervals.get(30000)();
+    assert.equal(healthText(app, "sensor"), "Offline");
+    assert.equal(healthText(app, "interval"), "2 minutes");
+    assert.equal(healthText(app, "freshness"), "Current");
+
+    app.setSensors([{ ...sensors[0], online: null }]);
+    await app.intervals.get(30000)();
+    assert.equal(healthText(app, "sensor"), "Unavailable");
+});
+
+test("health validates progress and missing or malformed metrics while preserving genuine zeros", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = healthReport(sensorA);
+    const data = body.data_quality.data;
+    let index = 0;
+    for (const [available, total, expected] of [
+        [0, 9, "0 / 9"], [9, 9, "9 / 9"], [0, 0, "Unavailable"],
+        [1, undefined, "Unavailable"], [-1, 9, "Unavailable"], [1.2, 9, "Unavailable"],
+        [10, 9, "Unavailable"], ["2", 9, "Unavailable"], [Infinity, 9, "Unavailable"]
+    ]) {
+        Object.assign(data, { available_capability_count: available, total_capability_count: total });
+        Object.assign(data, { input_sample_count: 0, validated_sample_count: 0,
+            latest_age_seconds: 0, historical_span_hours: 0 });
+        app.requests[index].respond(body);
+        await settle();
+        assert.equal(healthText(app, "progress-count"), expected);
+        assert.equal(app.element("health-progress").hidden, expected === "Unavailable");
+        assert.equal(healthText(app, "input"), "0");
+        assert.equal(healthText(app, "validated"), "0");
+        assert.equal(healthText(app, "age"), "0 s");
+        assert.equal(healthText(app, "span"), "0.0 hours");
+        app.intervals.get(60000)();
+        index++;
+    }
+    Object.assign(data, { input_sample_count: -1, validated_sample_count: 0.5,
+        latest_age_seconds: Infinity, historical_span_hours: "2", telemetry_valid: null });
+    app.requests[index].respond(body);
+    await settle();
+    for (const key of ["input", "validated", "age", "span", "integrity"]) {
+        assert.equal(healthText(app, key), "Unavailable", key);
+    }
+});
+
+test("capability mapping honors authoritative statuses and falls back only for absent keys", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = healthReport(sensorA);
+    const expectations = {
+        current_conditions: ["ok", "Available"], thermodynamics: ["partial", "Partially available"],
+        pressure_intelligence: ["stale_data", "Stale data"], forecast: ["insufficient_data", "Insufficient data"],
+        environmental_risks: ["invalid_data", "Invalid data"], atmospheric_dynamics: ["unavailable", "Unavailable"],
+        saturation_prediction: ["not_evaluated", "Not evaluated"], atmospheric_tides: ["disabled", "Disabled"],
+        signal_intelligence: ["error", "Analysis error"]
+    };
+    body.data_quality.data.capability_status = Object.fromEntries(
+        Object.entries(expectations).map(([key, [status]]) => [key, status])
+    );
+    app.requests[0].respond(body);
+    await settle();
+    for (const [key, [, label]] of Object.entries(expectations)) {
+        assert.equal(healthText(app, `capability-${key}`), label);
+    }
+    body.data_quality.data.capability_status = { forecast: "__proto__", thermodynamics: null };
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(healthText(app, "capability-current_conditions"), "Available");
+    assert.equal(healthText(app, "capability-forecast"), "Unavailable");
+    assert.equal(healthText(app, "capability-thermodynamics"), "Unavailable");
+});
+
+test("diagnostics preserve literal messages, count entries, and identify incomplete collections", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = healthReport(sensorA);
+    body.diagnostics = {
+        warnings: [{ section: "atmospheric_tides", message: "<img src=x>" }],
+        errors: [{ section: "__proto__", status: "invalid_data", messages: ["First", "Second"] }]
+    };
+    app.requests[0].respond(body);
+    await settle();
+    assert.equal(healthText(app, "warnings"), "1");
+    assert.equal(healthText(app, "errors"), "1");
+    assert.equal(healthText(app, "warning-heading"), "Warnings (1)");
+    const [warning] = app.element("health-warning-list").options;
+    assert.deepEqual(warning.children.map(node => node.textContent), ["Atmospheric Tide Modeling", "<img src=x>"]);
+    const [error] = app.element("health-error-list").options;
+    assert.deepEqual(error.children.map(node => node.textContent), ["__proto__ · Invalid data", "First", "Second"]);
+    assert.match(healthText(app, "error-summary"), /multiple messages/);
+
+    body.diagnostics = { warnings: [body.diagnostics.warnings[0], null] };
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(healthText(app, "warnings"), "Unavailable");
+    assert.equal(healthText(app, "errors"), "Unavailable");
+    assert.match(healthText(app, "error-summary"), /unavailable/);
+    assert.equal(app.element("health-warning-list").options.length, 1);
+    assert.equal(healthText(app, "integrity"), "Valid");
+
+    body.diagnostics = null;
+    app.intervals.get(60000)();
+    app.requests[2].respond(body);
+    await settle();
+    assert.equal(healthText(app, "analysis"), "Partially available");
+    assert.equal(healthText(app, "warnings"), "Unavailable");
+    assert.equal(app.element("health-warning-list").options.length, 0);
+});
+
+test("stale and retained health preserves timestamps and expansion until the sensor switches", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].fail();
+    await settle();
+    assert.match(healthText(app, "report-state"), /retrieval failed/);
+    assert.equal(healthText(app, "sensor"), "Online");
+
+    const body = healthReport(sensorA);
+    body.metadata.status = "stale_data";
+    Object.assign(body.data_quality.data, {
+        telemetry_status: "stale_data", current_data_available: false, latest_age_seconds: 3600
+    });
+    body.diagnostics.warnings = [{ section: "data_quality", message: "Stale observation" }];
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    const analysis = healthText(app, "analysis-time");
+    const source = healthText(app, "source-time");
+    const oldRetrieval = healthText(app, "retrieval-time");
+    const disclosure = app.element("health-warning-details");
+    disclosure.open = true;
+    app.setClock("2026-11-28T00:01:00Z");
+    app.intervals.get(60000)();
+    app.requests[2].respond(body);
+    await settle();
+    assert.equal(disclosure.open, true);
+    assert.equal(healthText(app, "analysis-time"), analysis);
+    assert.equal(healthText(app, "source-time"), source);
+    assert.notEqual(healthText(app, "retrieval-time"), oldRetrieval);
+    const newRetrieval = healthText(app, "retrieval-time");
+
+    app.intervals.get(60000)();
+    app.requests[3].fail();
+    await settle();
+    assert.match(healthText(app, "report-state"), /retained.*stale/);
+    assert.equal(healthText(app, "freshness"), "Stale data");
+    assert.equal(healthText(app, "age"), "1 hour");
+    assert.equal(healthText(app, "integrity"), "Valid");
+    assert.equal(healthText(app, "retrieval-time"), newRetrieval);
+    assert.equal(healthText(app, "warnings"), "1");
+
+    app.intervals.get(60000)();
+    app.change("sensor", sensorB);
+    assert.equal(disclosure.open, false);
+    assert.equal(healthText(app, "source-time"), "Unavailable");
+    assert.equal(app.element("health-warning-list").options.length, 0);
+    app.requests[4].respond(body);
+    await settle();
+    assert.equal(healthText(app, "warnings"), "Unavailable");
+    app.requests[5].respond(healthReport(sensorB));
+    await settle();
+    assert.equal(healthText(app, "warnings"), "0");
+});
+
+test("each health renderer fails independently of sibling panels and charts", async () => {
+    for (const key of ["analysis", "freshness", "capability-current_conditions", "error-list", "engine-version"]) {
+        const app = loadDashboard();
+        await settle();
+        Object.defineProperty(app.element(`health-${key}`), "textContent", {
+            set() { throw new Error("Unavailable element"); }
+        });
+        if (key === "error-list") {
+            app.element("health-error-list").replaceChildren = () => { throw new Error("Unavailable list"); };
+        }
+        app.requests[0].respond(healthReport(sensorA));
+        await settle();
+        if (key !== "analysis") assert.equal(healthText(app, "analysis"), "Partially available");
+        if (key !== "freshness") assert.equal(healthText(app, "freshness"), "Current");
+        if (key !== "engine-version") assert.equal(healthText(app, "engine-version"), "0.1.0");
+        assert.equal(app.element("dew-point").textContent, "32.0");
+        assert.equal(app.charts.length, 3);
+    }
+});
+
+test("health preserves independent metadata when telemetry or compensation fields are unavailable", async () => {
+    const app = loadDashboard();
+    await settle();
+    const body = healthReport(sensorA);
+    delete body.metadata.engine_version;
+    body.metadata.input_sample_count = 0;
+    body.data_quality = section("insufficient_data", {
+        telemetry_status: "insufficient_data", telemetry_valid: false,
+        current_data_available: false, validated_sample_count: 0
+    });
+    body.metadata.status = "insufficient_data";
+    body.atmospheric_tides = section("unavailable", { compensation_applied: true });
+    app.requests[0].respond(body);
+    await settle();
+
+    assert.equal(healthText(app, "engine-version"), "Unavailable");
+    assert.equal(healthText(app, "schema-version"), "1.0.0");
+    assert.equal(healthText(app, "freshness"), "Insufficient data");
+    assert.equal(healthText(app, "integrity"), "Insufficient data");
+    assert.equal(healthText(app, "input"), "0");
+    assert.equal(healthText(app, "validated"), "0");
+    assert.equal(healthText(app, "capability-atmospheric_tides"), "Unavailable");
+    assert.equal(healthText(app, "diagnostic-compensation"), "Applied");
+    assert.equal(healthText(app, "forecast-compensation"), "Unavailable");
+    assert.equal(healthText(app, "compensation"), "Disabled");
+
+    delete body.metadata.configuration;
+    body.metadata.status = "invalid_data";
+    body.data_quality = section("invalid_data");
+    app.intervals.get(60000)();
+    app.requests[1].respond(body);
+    await settle();
+    assert.equal(healthText(app, "integrity"), "Invalid");
+    assert.equal(healthText(app, "freshness"), "Unavailable");
+    assert.equal(healthText(app, "input"), "0");
+    assert.equal(healthText(app, "validated"), "Unavailable");
+    assert.equal(healthText(app, "compensation"), "Unavailable");
 });

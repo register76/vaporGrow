@@ -493,8 +493,40 @@ and per-signal segment times use browser-local time with a UTC offset.
 Cached and retained reports keep their original timestamps. The dashboard
 supports independent scientific investigation of these experimental results.
 
+System Health and Diagnostics follows Advanced Analytics. Sensor discovery
+supplies connectivity and the configured reporting interval independently of
+the Weather Intelligence request. The overview shows the overall analysis
+status and the backend capability counts. The numerator includes both
+`ok` and `partial` results across nine capabilities. Data Quality is an
+assessment of the report inputs and capabilities.
+
+Telemetry Freshness and Data Integrity use the report's data quality assessment.
+Stale telemetry can remain valid for historical analysis. Observation age
+describes the report at analysis time. Input samples are observations submitted
+to analysis, and validated samples are those accepted by the engine. Historical
+span measures elapsed time in the bounded report input. Sampling continuity
+is shown separately in Signal Intelligence. The capability table uses the
+data quality status map when a key is present and the corresponding analytical
+section status when that key is absent.
+
+Engine Diagnostics counts collection entries. A warning entry contains one
+message, and an error entry can contain multiple messages. The backend includes
+invalid-data assessments and analytical errors in the error collection.
+Incomplete collections show an unavailable count and retain readable entries.
+Warnings can describe scientific limitations and insufficient history. The warning
+disclosure stays open during same-sensor refreshes and closes on sensor change.
+
+Software Information uses the dashboard release label and report engine and
+schema versions. Source observation, analysis, and successful retrieval times
+appear separately in browser-local time with UTC offsets. Cached retrievals
+keep the original observation and analysis times. Failed refreshes label the
+retained snapshot and preserve its previous successful retrieval time. Tide
+compensation configuration, diagnostic application, and operational forecast
+application are shown independently.
+
 Historical temperature, humidity, and station pressure charts follow
-Advanced Analytics, with a selectable history range for the active sensor.
+System Health and Diagnostics, with a selectable history range for the
+active sensor.
 Telemetry refreshes every 30 seconds. The selected sensor's Weather
 Intelligence report refreshes independently every 60 seconds and on
 selection. The indicator reflects the report's analytical availability,
@@ -502,13 +534,6 @@ including partial and stale results. If refresh fails, a previously
 retrieved report for the current selection is marked as retained, and
 its analysis time continues to identify the original analysis. A cached
 report keeps its original analysis time across successful retrievals.
-
-Future dashboard panels will display:
-
-- Analytical quality and diagnostics
-
-The existing VaporGrow visual identity and historical
-monitoring capabilities will be preserved.
 
 ## Hardware
 
