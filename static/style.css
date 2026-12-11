@@ -242,6 +242,7 @@ main > section + section {
 }
 
 .status-indicator {
+    overflow-wrap: break-word;
     display: inline-flex;
     align-items: baseline;
     gap: 0.5em;
@@ -580,4 +581,36 @@ main > section > section {
 
 .health-diagnostics li + li {
     margin-top: 8px;
+}
+
+/* Keep the indicator dot and longest status word in the column budget. */
+.health-capabilities {
+    overflow-wrap: break-word;
+}
+
+@media (max-width: 26rem) {
+    .health-capabilities thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .health-capabilities tbody,
+    .health-capabilities tr,
+    .health-capabilities td,
+    .health-capabilities tbody th:first-child {
+        display: block;
+        width: 100%;
+    }
+
+    .health-capabilities tbody th:first-child {
+        border: 0;
+        padding: 10px 0 0;
+    }
+
+    .health-capabilities td {
+        padding: 2px 0 10px;
+    }
 }
