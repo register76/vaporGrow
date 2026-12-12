@@ -10,7 +10,7 @@ A VaporWare Labs engineering project.
 ![Tests](https://img.shields.io/badge/tests-335_passing-brightgreen)
 ![Status](https://img.shields.io/badge/status-Active_Development-brightgreen)
 
-[ESP32 firmware · VaporGarden v0.2 bench sketch](firmware/vaporgrow/README.md)
+[ESP32 firmware · VaporGrow v0.6-dev sensor node](firmware/vaporgrow/README.md)
 
 ## Overview
 

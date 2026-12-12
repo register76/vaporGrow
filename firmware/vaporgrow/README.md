@@ -1,27 +1,33 @@
-# VaporGarden v0.2 bench sketch
+# VaporGrow v0.6-dev sensor firmware
 
-This early ESP32 sketch checks the BME280 and Wi-Fi over USB serial.
-It has no server uploads or deep sleep. Flashing it to VG-001 would stop
-five-minute reporting and change the battery test. Use a spare board.
+The ESP32 wakes, waits 10 seconds, takes one forced BME280 sample and sends
+JSON to the local VaporGrow server. It subtracts active time from the five-minute
+interval before entering deep sleep. If the cycle overruns, it sleeps a full
+five minutes. Sensor and connection failures also return the node to sleep.
+The RTC wake counter survives deep sleep.
 
-## Setup
+## Configure and build
 
-1. With USB disconnected, wire a 3.3 V compatible BME280 breakout to the ESP32.
-   Connect power to 3V3, ground to GND, SDA to GPIO4 and SCL to GPIO5.
-   The sketch expects I²C address `0x76`.
-2. Copy `secrets.example.h` to `secrets.h` in this folder. Set the SSID and
-   password only in the local copy. Git ignores that file.
-3. Install the Espressif ESP32 board package and the Adafruit BME280 Library
-   with its dependencies (Adafruit Unified Sensor and Adafruit BusIO).
-4. Open `vaporgrow.ino` in Arduino IDE. Select the matching board and USB port.
-   For a SuperMini using native USB, select ESP32C3 Dev Module and enable
-   USB CDC On Boot.
+1. With power disconnected, wire a 3.3 V compatible BME280 breakout to 3V3
+   and GND. Connect SDA to GPIO4 and SCL to GPIO5. Use I²C address `0x76`.
+2. Copy `secrets.example.h` to `secrets.h` in this folder. Set `SSID`,
+   `PASSWORD` and `SERVER_URL` only in that ignored file. Replace any earlier
+   v0.2 header since its variable names differ.
+3. Point `SERVER_URL` at the trusted LAN ingestion service using
+   `http://<server>:8000/api/readings`. This endpoint uses plain HTTP.
+   The external dashboard is read-only and rejects sensor uploads.
+4. Install the Espressif ESP32 board package and Adafruit BME280 Library
+   with Adafruit Unified Sensor and Adafruit BusIO. Open `vaporgrow.ino`
+   in Arduino IDE, select the matching board and click Verify. For a
+   SuperMini using native USB select ESP32C3 Dev Module and enable USB CDC
+   On Boot.
 
-## Bench check
+## Isolated bench check
 
-Upload to the spare board and open Serial Monitor at 115200 baud. Reset the
-board to see the original `VaporGarden v0.2` banner. Check for BME280 initialization,
-Wi-Fi status and successive temperature (°F), humidity (%) and pressure (hPa)
-readings. Each loop delays three seconds. A disconnected network adds up to
-15 seconds of polling per connection attempt. Sensor initialization failure
-halts the sketch until reset.
+Use a spare node and a separate test server to avoid mixing test data with
+live `vg-001` readings. Open Serial Monitor at 115200 baud. Check for
+a successful HTTP 200 response, a timer wakeup and an incremented wake
+count on the next cycle. Confirm that the test server received `sensor_id`,
+`temperature_f`, `humidity` and `pressure_hpa` about five minutes apart.
+With Wi-Fi unavailable, confirm the connection attempt times out after
+about 15 seconds and the node goes back to sleep.
