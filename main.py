@@ -40,11 +40,23 @@ SENSOR_ELEVATIONS_M = {
     "vg-001": 3.0,
 }
 
+class PowerSample(BaseModel):
+    voltage_v: float = Field(ge=2, le=4.35)
+    current_ma: float = Field(ge=-15000, le=15000)
+    age_ms: int = Field(ge=0, le=900000)
+
+
+class PowerReport(BaseModel):
+    sleep_entry: PowerSample | None = None
+    wifi_connected: PowerSample | None = None
+
+
 class SensorReading(BaseModel):
     sensor_id: str = Field(min_length=1, max_length=64)
     temperature_f: float = Field(ge=-40, le=185)
     humidity: float = Field(ge=0, le=100)
     pressure_hpa: float = Field(ge=300, le=1100)
+    power: PowerReport | None = None
 
 
 def init_db():
@@ -57,6 +69,16 @@ def init_db():
                 temperature_f REAL NOT NULL,
                 humidity REAL NOT NULL,
                 pressure_hpa REAL NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS power_samples (
+                reading_id INTEGER NOT NULL REFERENCES readings(id),
+                phase TEXT NOT NULL,
+                voltage_v REAL NOT NULL,
+                current_ma REAL NOT NULL,
+                age_ms INTEGER NOT NULL,
+                PRIMARY KEY (reading_id, phase)
             )
         """)
         conn.commit()
@@ -92,8 +114,18 @@ def receive_reading(reading: SensorReading):
             reading.humidity,
             reading.pressure_hpa
         ))
-        conn.commit()
         reading_id = cursor.lastrowid
+        if reading.power:
+            for phase in ("sleep_entry", "wifi_connected"):
+                sample = getattr(reading.power, phase)
+                if sample is not None:
+                    conn.execute("""
+                        INSERT INTO power_samples
+                        (reading_id, phase, voltage_v, current_ma, age_ms)
+                        VALUES (?, ?, ?, ?, ?)
+                    """, (reading_id, phase, sample.voltage_v,
+                          sample.current_ma, sample.age_ms))
+        conn.commit()
 
     print(f"Stored reading: {reading}", flush=True)
 
@@ -111,6 +143,30 @@ def get_readings():
         """).fetchall()
 
     return [dict(row) for row in rows]
+
+@app.get("/api/power")
+def power_history(sensor_id: str = "vg-001", hours: int = Query(24, ge=1, le=168)):
+    """Filter by VM receipt time. Age is relative to firmware payload creation."""
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("""
+            SELECT r.sensor_id, r.timestamp AS received_at, p.*
+            FROM readings r JOIN power_samples p ON p.reading_id = r.id
+            WHERE r.sensor_id = ?
+              AND julianday(r.timestamp) >= julianday('now', ?)
+            ORDER BY r.id, p.age_ms DESC
+        """, (sensor_id, f"-{hours} hours")).fetchall()
+
+    result = []
+    for row in rows:
+        current = row["current_ma"]
+        direction = "near_zero"
+        if abs(current) > 2.5:
+            direction = "charging" if current < 0 else "discharging"
+        result.append(dict(row, power_mw=round(row["voltage_v"] * current, 3),
+                           direction=direction))
+    return result
+
 
 @app.get("/api/history")
 def get_history(
