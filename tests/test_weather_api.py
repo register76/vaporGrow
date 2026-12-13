@@ -11,7 +11,7 @@ import unittest
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 from weather_engine import REPORT_SECTIONS
@@ -272,6 +272,38 @@ class TestWeatherAPI(unittest.TestCase):
                     error.code,
                     json.load(error),
                 )
+
+    def post_power_test(self, **extra):
+        data = dict(sensor_id="test-power", temperature_f=72, humidity=55,
+                    pressure_hpa=1012, **extra)
+        req = Request(self.base_url + "/api/readings", json.dumps(data).encode(),
+                      {"Content-Type": "application/json"})
+        with urlopen(req, timeout=5) as response:
+            return json.load(response)["id"]
+
+    def test_power_history(self):
+        legacy = self.post_power_test()
+        sleep = dict(voltage_v=4.18, current_ma=-25, age_ms=290000)
+        wifi = dict(voltage_v=4.17, current_ma=30, age_ms=110)
+        pair = self.post_power_test(power=dict(sleep_entry=sleep, wifi_connected=wifi))
+        single = self.post_power_test(power=dict(wifi_connected=dict(wifi, current_ma=2.5)))
+        with urlopen(self.base_url + "/api/power?sensor_id=test-power") as response:
+            rows = json.load(response)
+        self.assertEqual([r["reading_id"] for r in rows], [pair, pair, single])
+        self.assertNotIn(legacy, [r["reading_id"] for r in rows])
+        self.assertEqual([r["direction"] for r in rows],
+                         ["charging", "discharging", "near_zero"])
+        self.assertEqual(rows[0]["power_mw"], -104.5)
+        self.assertEqual(rows[0]["age_ms"], 290000)
+        self.assertEqual(rows[1]["phase"], "wifi_connected")
+        with urlopen(self.base_url + "/api/power?sensor_id=other") as response:
+            self.assertEqual(json.load(response), [])
+
+    def test_power_out_of_range(self):
+        with self.assertRaises(HTTPError) as error:
+            self.post_power_test(power={"wifi_connected": {
+                "voltage_v": 11.28, "current_ma": 1, "age_ms": 110}})
+        self.assertEqual(error.exception.code, 422)
 
     def test_weather_endpoint(self):
 

@@ -4,6 +4,7 @@
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BME280.h>
 #include <esp_sleep.h>
+#include "battery.h"
 
 // Hardware configuration
 #define SDA_PIN 4
@@ -56,6 +57,7 @@ void enterDeepSleep() {
         (uint64_t)sleepTime * 1000ULL
     );
 
+    battery::armSleep(sleepTime);
     esp_deep_sleep_start();
 }
 
@@ -123,6 +125,7 @@ void setup() {
 
     // Initialize environmental sensor
     Wire.begin(SDA_PIN, SCL_PIN);
+    battery::begin();
 
     if (!bme.begin(BME_ADDRESS, &Wire)) {
 
@@ -180,17 +183,20 @@ void setup() {
     }
 
     // Construct telemetry payload
-    char payload[256];
+    char report[256];
+    battery::appendReport(report, sizeof report,
+        esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER);
+    char payload[512];
 
     snprintf(payload, sizeof(payload),
         "{\"sensor_id\":\"%s\","
         "\"temperature_f\":%.2f,"
         "\"humidity\":%.2f,"
-        "\"pressure_hpa\":%.2f}",
+        "\"pressure_hpa\":%.2f%s}",
         SENSOR_ID,
         temperatureF,
         humidity,
-        pressure
+        pressure, report
     );
 
     Serial.println("--------------------");
