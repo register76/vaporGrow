@@ -614,3 +614,45 @@ main > section > section {
         padding: 2px 0 10px;
     }
 }
+
+.power-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    gap: var(--grid-gap);
+    margin-bottom: 1rem;
+}
+
+.power-grid article {
+    border-top: 3px solid var(--phase);
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.power-grid h3 {
+    color: var(--phase);
+    margin: 0;
+}
+
+.power-grid strong {
+    display: block;
+    margin-block: .6rem;
+    font-size: clamp(1.1rem, 3vw, 1.55rem);
+}
+
+.power-grid table {
+    width: 100%;
+    margin-top: .8rem;
+    font-size: clamp(.78rem, 2.5vw, .95rem);
+    border-collapse: collapse;
+}
+
+.power-grid th, .power-grid td {
+    text-align: right;
+    padding: .35rem 0;
+    border-top: 1px solid var(--border);
+}
+
+.power-grid th:first-child { text-align: left; }
+.power-grid th { color: var(--muted); }
+.power-grid small { display: block; color: var(--muted); }
+.power-grid .late, #power-status.late { color: var(--warning); }

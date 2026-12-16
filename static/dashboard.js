@@ -1110,6 +1110,7 @@ function disableChart(entry, error, findPartialChart) {
 }
 
 function initializeHistoricalCharts(ChartConstructor) {
+    globalThis.powerPanel?.chartsReady(ChartConstructor);
     if (!chartDependencyPending) return;
     chartDependencyPending = false;
 
@@ -1314,6 +1315,7 @@ function updateSelection(sensorId) {
     renderWeatherPanel(renderTelemetryHealth);
     if (changed || !historyState) resetHistory();
     selectWeatherSensor(sensorId);
+    globalThis.powerPanel?.refresh(sensorId, discoveredSensor?.reporting_interval_seconds);
 }
 
 async function refreshDashboard() {
@@ -1330,12 +1332,14 @@ async function refreshDashboard() {
     if (result.outcome !== "success") {
         setStatus("discovery-status", result.outcome === "timeout" ?
             "Sensor discovery timed out" : "Sensor discovery unavailable", "warning");
+        if (selectedSensor) globalThis.powerPanel?.refresh(selectedSensor, discoveredSensor?.reporting_interval_seconds);
         if (!selectedSensor) {
             renderWeatherPanel(renderHealthOverview);
             renderWeatherPanel(renderTelemetryHealth);
             renderObservation();
             setStatus("status", "Sensor discovery unavailable", "error");
             showHistoryStatus("Historical telemetry unavailable.", "warning");
+            globalThis.powerPanel?.refresh("", 300);
             renderWeather();
         }
         return;

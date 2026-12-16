@@ -2386,7 +2386,7 @@ test("section navigation uses six native links to unique headings in document or
     assert.deepEqual(links.map(link => link.slice(1)), [
         ["overview-heading", "Overview"], ["atmosphere-heading", "Atmosphere"],
         ["risks-heading", "Risks"], ["analytics-heading", "Analytics"],
-        ["health-heading", "Health"], ["history-heading", "History"]
+        ["health-heading", "Health"], ["history-heading", "History"], ["power-heading", "Power"]
     ]);
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length);

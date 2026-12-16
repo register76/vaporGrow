@@ -337,7 +337,7 @@ or insufficient-data analytical results.
 ### Web Dashboard
 
 The sticky section navigation links to Overview, Atmosphere, Risks, Analytics,
-Health, and History in the same dashboard. Jumping to a section preserves the
+Health, History, and Power in the same dashboard. Jumping to a section preserves the
 selected sensor, history range, open diagnostic warnings, and current weather
 report. At narrow widths, the navigation, correlation matrix, and pressure
 trend table can scroll horizontally within their own regions. Use Tab to reach
@@ -996,3 +996,24 @@ Website: https://vaporwarelabs.org
 **VaporGrow — Observe. Understand. Automate.**
 
 **VaporWare Labs | VW4E**
+
+### Battery power dashboard
+
+Open Power on the dashboard to compare Wi-Fi connected and sleep-entry
+snapshots for the selected sensor. The independent range selector uses 1, 6,
+24 (default), or 168 hours of VM receipt history. Each successful sensor
+discovery refreshes power data through the existing GET /api/power endpoint.
+For remote access the authenticated proxy must allow this GET path and
+/static/power.js. Verify LAN access separately before changing proxy rules.
+
+Approximate sample time is received_at minus age_ms, including a small
+transport delay. Sleep entry often arrives with the next report. Each phase
+shows sample extrema and arithmetic means. Positive current indicates
+discharge and negative current indicates charging, with the API classifying
+±2.5 mA as near zero. Snapshot means cannot measure energy or battery life.
+
+A gap is a separation above 1.5 reporting intervals within a phase.
+Stale means older than two intervals by browser time. The fallback interval
+is 300 seconds. Single-phase counts cover only reports with power data.
+Reports with no power samples and gaps beyond the first or last sample
+cannot be counted from this endpoint alone.
