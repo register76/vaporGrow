@@ -3,6 +3,8 @@
 **Environmental Monitoring, Weather Intelligence & Intelligent Garden Automation**
 
 A VaporWare Labs engineering project.
+[VG-CTRL-001 Rev A carrier board](hardware/VG-CTRL-001/RevA/) · KiCad project, fabrication files and assembly notes
+
 
 ![Version](https://img.shields.io/badge/version-v0.6--dev-green)
 ![Python](https://img.shields.io/badge/Python-3-blue)

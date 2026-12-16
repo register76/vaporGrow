@@ -1,0 +1,10 @@
+Reference,Quantity per board,Part,Notes
+J1 J2 J3,3,1x8 vertical female through-hole socket 2.54 mm pitch,Check mating height and tails for 1 mm holes
+J4 J5,2,JST B4B-PH-K vertical 4 position 2 mm pitch,J5 optional expansion
+J4 cable,1,JST PHR-4 compatible precrimped pigtail,Check pins 1 GND 2 3V3 3 SDA 4 SCL
+J1 J2 module,1,ESP32-C3 HW-466AB SuperMini,Existing spare with downward pins
+J3 module,1,Adafruit INA260 breakout 4226,Confirm same layout and included terminal block
+J3 male,1,1x8 straight 2.54 mm male strip,Long pins down on breakout. Check included hardware
+J4 sensor,1,BME280 3.3 V compatible,External at address 0x76
+H1-H4,4,M3 mounting sets,Choose length to match tray
+H5 H6,2,M2.5 nylon support sets,Match seated module spacing before tightening
