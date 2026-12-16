@@ -1,0 +1,675 @@
+(kicad_sch(version 20250114)(generator "eeschema")(uuid "9b7aaf6c-f610-4fb3-b681-1404d0a17da5")(paper "A4")(title_block(title "VaporGrow carrier")(rev "A draft")(company "VaporWare Labs"))(lib_symbols (symbol "Connector_Generic:Conn_01x08"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 10.16 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x08"
+			(at 0 -12.7 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x08_1_1"
+			(rectangle
+				(start -1.27 8.89)
+				(end 1.27 -11.43)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 7.747)
+				(end 0 7.493)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 5.207)
+				(end 0 4.953)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -7.493)
+				(end 0 -7.747)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -10.033)
+				(end 0 -10.287)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 7.62 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 5.08 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "Pin_6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -7.62 0)
+				(length 3.81)
+				(name "Pin_7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -10.16 0)
+				(length 3.81)
+				(name "Pin_8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)(symbol "Connector_Generic:Conn_01x04"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x04"
+			(at 0 -7.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x04_1_1"
+			(rectangle
+				(start -1.27 3.81)
+				(end 1.27 -6.35)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "Pin_4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)(symbol "Connector_Generic:Conn_01x01"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x01"
+			(at 0 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x01_1_1"
+			(rectangle
+				(start -1.27 1.27)
+				(end 1.27 -1.27)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	))(text "VAPORWARE LABS    /    VAPORGROW     +     VG-CTRL-001     /     REV A" (exclude_from_sim no)(at 22 22 0)(effects(font(size 2.4 2.4))(justify left bottom))(uuid "58432c4b-8e5f-495a-95e1-ee930bcab90f"))(text "PROTOTYPE REV A    /    Verify module variants, orientation and mechanical clearances before ordering." (exclude_from_sim no)(at 22 30 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "32ecefd7-cfa2-41a5-99a0-8f992c419861"))(text "01    ESP32-C3 SuperMini    /    USB-C up, component side visible" (exclude_from_sim no)(at 22 44 0)(effects(font(size 1.8 1.8))(justify left bottom))(uuid "f133e012-460b-471d-9338-564b89925217"))(label "SCL" (at 50.8 58.42 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "e9d9e81f-0549-4a5d-83d0-995b1d1eb320"))(no_connect(at 50.8 60.96)(uuid "0b281052-b00e-4d16-b84b-780e7b79b0f2"))(no_connect(at 50.8 63.5)(uuid "ea3d83f2-0158-48ee-99c8-45ac493b9ce8"))(no_connect(at 50.8 66.04)(uuid "662ffab4-45d9-42f7-9580-4def462fc20d"))(no_connect(at 50.8 68.58)(uuid "0e0992d1-f331-449e-ab6f-2f07460ca2c3"))(no_connect(at 50.8 71.12)(uuid "318fd621-ff03-4363-9378-274a061da607"))(no_connect(at 50.8 73.66)(uuid "0a12f277-1e52-4cf6-9471-86ad672c398e"))(no_connect(at 50.8 76.2)(uuid "abefd8d3-65d0-4ea2-a796-fb3d971f7212"))(symbol(lib_id "Connector_Generic:Conn_01x08")(at 55.88 66.04 0)(unit 1)(in_bom yes)(on_board yes)(uuid "0159d872-a7b2-4a0b-8e55-c7a59e0cf40d")(property "Reference" "J1" (at 55.88 53.34000000000001 0)(effects(font(size 1.15 1.15))))(property "Value" "C3 LEFT" (at 55.88 55.88000000000001 0)(effects(font(size 1.15 1.15))))(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical" (at 55.88 66.04 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "4bc15f34-efdb-432d-91c3-b9ff07f221ca"))(pin "2" (uuid "36712a72-dff3-4cf8-9a64-1b8f7a0c73f0"))(pin "3" (uuid "ee4e68ae-fced-4854-9c8a-787b3d6789a4"))(pin "4" (uuid "6967305f-7f3e-4bd0-b8b1-97e674b406e9"))(pin "5" (uuid "de0c15cd-c495-403e-97fc-17e364af30d9"))(pin "6" (uuid "9bb27668-e935-454b-81a2-581861a81769"))(pin "7" (uuid "60421a13-4e21-40ed-9e7b-27e0da42576c"))(pin "8" (uuid "72719230-c899-47c1-9a6a-67a91eaae950"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "J1")(unit 1)))))(no_connect(at 99.06 58.42)(uuid "f1afdf0f-6350-4d78-ad5f-ff1e20b891b9"))(label "GND" (at 99.06 60.96 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "5ccd2285-5f4c-40eb-be24-b5de9437d2eb"))(label "3V3" (at 99.06 63.5 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "9fb6afe5-6282-4eb5-b50d-f60a71d0f2c2"))(label "SDA" (at 99.06 66.04 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "e1f7704e-c9fb-452a-8b7b-1042de68b2b0"))(no_connect(at 99.06 68.58)(uuid "b526df3f-02d9-45b7-806c-596d5e3f0fd3"))(no_connect(at 99.06 71.12)(uuid "8e7b7337-582e-4a4e-9350-059f53d146bb"))(no_connect(at 99.06 73.66)(uuid "19019fe4-5e53-413a-9a45-6d470c398b30"))(no_connect(at 99.06 76.2)(uuid "c7818ca9-af5e-452a-a51f-ab02d285590c"))(symbol(lib_id "Connector_Generic:Conn_01x08")(at 104.14 66.04 0)(unit 1)(in_bom yes)(on_board yes)(uuid "27c7cc15-2896-4a0d-99ee-5b5188327a3b")(property "Reference" "J2" (at 104.14 53.34000000000001 0)(effects(font(size 1.15 1.15))))(property "Value" "C3 RIGHT" (at 104.14 55.88000000000001 0)(effects(font(size 1.15 1.15))))(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical" (at 104.14 66.04 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "16d3b3da-e560-406c-a10a-a6fd5ae91439"))(pin "2" (uuid "0b488acb-d89b-447e-a10c-2c3aa81da334"))(pin "3" (uuid "6f05d16d-74b2-4a21-b576-08f4d2bf60c3"))(pin "4" (uuid "21e363bf-d83c-43e7-8ca5-353b26170b41"))(pin "5" (uuid "ecc0f4e0-5688-4aca-803a-2c8029541f16"))(pin "6" (uuid "ca0a0a9a-bb31-4d30-9e68-c2753b71651e"))(pin "7" (uuid "c47c5431-50c6-459d-81e8-d0d8dac330d0"))(pin "8" (uuid "32e8fc75-f786-4c64-b301-51e26aa0f06e"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "J2")(unit 1)))))(text "Left top to bottom    5   6   7   8   9   10   20   21" (exclude_from_sim no)(at 22 86 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "4262a5b4-7226-4154-9026-17d20bf9df9b"))(text "Right top to bottom    5V   GND   3V3   4   3   2   1   0" (exclude_from_sim no)(at 22 92 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "f6506ead-a921-4710-b43c-276ac9adf237"))(text "GPIO4 = SDA     /     GPIO5 = SCL     /     5V pin isolated" (exclude_from_sim no)(at 22 98 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "e65de1f2-c5bc-4a38-9385-f9a181c7177c"))(text "02    INA260    /    address 0x40" (exclude_from_sim no)(at 152 44 0)(effects(font(size 1.8 1.8))(justify left bottom))(uuid "2edbf350-fd5e-4c73-9cb2-d16038f8909a"))(label "3V3" (at 182.88 58.42 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "6ae35c48-f823-4f4c-b7f3-4f66f31baa84"))(label "GND" (at 182.88 60.96 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "1ccc93e1-89c4-4e40-8b02-0ee838fca3b7"))(label "SCL" (at 182.88 63.5 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "816013aa-0e87-4d9a-9358-f02c487eb0ab"))(label "SDA" (at 182.88 66.04 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "e36a0bb4-15da-4796-8168-589967a426e0"))(no_connect(at 182.88 68.58)(uuid "a976cd6c-4020-476b-b5bd-68706eae81b4"))(no_connect(at 182.88 71.12)(uuid "5d479999-ecc8-4c86-a8e7-a7603ffb92ef"))(no_connect(at 182.88 73.66)(uuid "ef3e47bb-0dbc-4c3b-9459-0702b44f1e87"))(no_connect(at 182.88 76.2)(uuid "d83dc340-df17-4138-987c-bff90d006dd4"))(symbol(lib_id "Connector_Generic:Conn_01x08")(at 187.96 66.04 0)(unit 1)(in_bom yes)(on_board yes)(uuid "5118fedd-dd8b-4882-8872-c4f6dff97bb5")(property "Reference" "J3" (at 187.96 53.34000000000001 0)(effects(font(size 1.15 1.15))))(property "Value" "INA260" (at 187.96 55.88000000000001 0)(effects(font(size 1.15 1.15))))(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical" (at 187.96 66.04 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "99bb9221-a09a-4d01-955b-a8f1d39fb368"))(pin "2" (uuid "caeeabf2-c7d4-455b-8f47-7fd92ccdf767"))(pin "3" (uuid "f27030af-e4d7-4e39-be45-64d671147c7d"))(pin "4" (uuid "dc052814-a3bb-4f4a-b099-eae6b637d720"))(pin "5" (uuid "a891154a-a128-49b5-aad1-4538bdedd1cc"))(pin "6" (uuid "72357cdb-cc4f-4959-be37-68bbdc472a75"))(pin "7" (uuid "b3bb169a-d250-47b8-92d7-b4fae1474dc2"))(pin "8" (uuid "579830ff-49b5-43ed-871f-1046c9a0f745"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "J3")(unit 1)))))(text "Pin 1 = VCC" (exclude_from_sim no)(at 202 60 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "74a2c5dd-9480-4d49-a1b2-bcc2244b8ad2"))(text "Pins 5-8 isolated on carrier" (exclude_from_sim no)(at 202 67 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "f9b2fe22-890a-4dd3-8ed2-c749773f6643"))(text "Battery path stays on screw terminals" (exclude_from_sim no)(at 202 74 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "a90e9581-1d6e-4499-b918-8e1458d1abea"))(text "Battery + to VIN+     /     VIN- to charger BAT+" (exclude_from_sim no)(at 152 86 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "5582dd31-1d44-4fc7-b4b3-53e9164f3bff"))(text "Charger USB OUT powers C3 through USB-C." (exclude_from_sim no)(at 152 92 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "3253ce69-1700-4932-86e5-eb2cc3fe61d1"))(text "Keep battery harness separate from logic wiring." (exclude_from_sim no)(at 152 98 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "2a741e72-35ad-45d2-b75a-4cdd0c3e3b0a"))(text "03    JST PH    /    2 mm    /    proposed pin order" (exclude_from_sim no)(at 22 116 0)(effects(font(size 1.8 1.8))(justify left bottom))(uuid "52712911-f5cf-4063-8d1b-cae1e4a97ec8"))(label "GND" (at 50.8 132.08 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "e71a12b9-2119-4779-9714-b1cd419adeee"))(label "3V3" (at 50.8 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "beaa353c-9afa-49b8-b359-f4b1de3cb7d7"))(label "SDA" (at 50.8 137.16 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "bb34ce7c-bd2b-45de-80de-1a03c95bf0b0"))(label "SCL" (at 50.8 139.7 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "6099de0f-ae41-47fb-a557-1a9ef593f779"))(symbol(lib_id "Connector_Generic:Conn_01x04")(at 55.88 134.62 0)(unit 1)(in_bom yes)(on_board yes)(uuid "d27432dd-9ee2-4458-9c44-ebcbac850186")(property "Reference" "J4" (at 55.88 127.00000000000001 0)(effects(font(size 1.15 1.15))))(property "Value" "BME280 0x76" (at 55.88 129.54000000000002 0)(effects(font(size 1.15 1.15))))(property "Footprint" "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical" (at 55.88 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "cc7915a0-b902-4ea0-9c08-d1a1657eeb23"))(pin "2" (uuid "c99b88d5-ace5-4ddc-ad32-161f7d25dbc4"))(pin "3" (uuid "396c6862-912d-4793-bda1-d6029ef3aa78"))(pin "4" (uuid "c6bc1b1e-621a-4e7d-ab8e-c6a642af7465"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "J4")(unit 1)))))(label "GND" (at 99.06 132.08 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "c7ed9886-7106-4fa9-8d6b-32258a2cc9eb"))(label "3V3" (at 99.06 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "709e0328-f859-43ee-bc7a-10e851b0eb97"))(label "SDA" (at 99.06 137.16 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "dc02c0c9-affc-4061-a60e-ad680782565a"))(label "SCL" (at 99.06 139.7 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "291ddb6d-7020-45b5-bb19-7139a1d25c77"))(symbol(lib_id "Connector_Generic:Conn_01x04")(at 104.14 134.62 0)(unit 1)(in_bom yes)(on_board yes)(uuid "3f8d6d21-40af-4bbd-bd1d-b0645a02ca97")(property "Reference" "J5" (at 104.14 127.00000000000001 0)(effects(font(size 1.15 1.15))))(property "Value" "I2C EXP" (at 104.14 129.54000000000002 0)(effects(font(size 1.15 1.15))))(property "Footprint" "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical" (at 104.14 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "a7ce6304-cbde-4c95-ab49-12b34a475ec8"))(pin "2" (uuid "948dcebb-c1d7-4072-8cba-c3f7cdb5f94c"))(pin "3" (uuid "c9c6daeb-d4a4-4cf9-9fb1-1eccb67fbc79"))(pin "4" (uuid "6136ce45-5a14-4a37-acf5-7bf0e5af0617"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "J5")(unit 1)))))(text "Pin 1 GND    /    2 regulated 3V3    /    3 SDA    /    4 SCL" (exclude_from_sim no)(at 22 153 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "88747800-b97f-452f-aefb-3a7b5e67b596"))(text "Verify mating cable continuity. Wire colors vary." (exclude_from_sim no)(at 22 160 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "f4f3d000-1bd4-4502-abec-017417542e41"))(text "04    Probe pads    /    1.5 mm" (exclude_from_sim no)(at 152 116 0)(effects(font(size 1.8 1.8))(justify left bottom))(uuid "21b8bc1c-16fc-4a99-8949-10e40c3dc8a8"))(label "GND" (at 160.02 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "e1782b95-7d67-4356-9b97-4ed0414c6ff0"))(symbol(lib_id "Connector_Generic:Conn_01x01")(at 165.1 134.62 0)(unit 1)(in_bom no)(on_board yes)(uuid "c5bb2587-c6b2-47d8-beca-a256f043855e")(property "Reference" "TP1" (at 165.1 129.54 0)(effects(font(size 1.15 1.15))))(property "Value" "GND" (at 165.1 132.08 0)(effects(font(size 1.15 1.15))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 165.1 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "f50f1768-086a-494f-a630-719a42d91a57"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "TP1")(unit 1)))))(label "3V3" (at 187.96 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "7aa48355-18ea-43bf-8aab-fc80b8bb64af"))(symbol(lib_id "Connector_Generic:Conn_01x01")(at 193.04 134.62 0)(unit 1)(in_bom no)(on_board yes)(uuid "eb6de502-c652-4f9b-af33-2bdc42db018c")(property "Reference" "TP2" (at 193.04 129.54 0)(effects(font(size 1.15 1.15))))(property "Value" "3V3" (at 193.04 132.08 0)(effects(font(size 1.15 1.15))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 193.04 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "e186eaf7-8f40-4611-9f1d-0ffe166c80a8"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "TP2")(unit 1)))))(label "SDA" (at 215.9 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "669f2435-0464-4382-835a-12bc46b7a1a5"))(symbol(lib_id "Connector_Generic:Conn_01x01")(at 220.98 134.62 0)(unit 1)(in_bom no)(on_board yes)(uuid "c54af610-638b-41b7-a3f9-3f0cf42ce569")(property "Reference" "TP3" (at 220.98 129.54 0)(effects(font(size 1.15 1.15))))(property "Value" "SDA" (at 220.98 132.08 0)(effects(font(size 1.15 1.15))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 220.98 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "a2840b3d-b54e-443b-8994-c412748f5de9"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "TP3")(unit 1)))))(label "SCL" (at 243.84 134.62 180)(effects(font(size 1.1 1.1))(justify right bottom))(uuid "db1ce18f-2afa-476b-8de4-8ebaa1c10568"))(symbol(lib_id "Connector_Generic:Conn_01x01")(at 248.92000000000002 134.62 0)(unit 1)(in_bom no)(on_board yes)(uuid "1b1c25c7-552d-4c0b-a17c-4271b8b5528f")(property "Reference" "TP4" (at 248.92000000000002 129.54 0)(effects(font(size 1.15 1.15))))(property "Value" "SCL" (at 248.92000000000002 132.08 0)(effects(font(size 1.15 1.15))))(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 248.92000000000002 134.62 0)(effects(font(size 1.15 1.15))(hide yes)))(pin "1" (uuid "e9eca6e1-ab5f-4fd7-821d-4fd846c0f7b1"))(instances(project "VG-CTRL-001"(path "/9b7aaf6c-f610-4fb3-b681-1404d0a17da5"(reference "TP4")(unit 1)))))(text "Pull-ups on breakout modules. Verify combined resistance." (exclude_from_sim no)(at 152 153 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "2c5a451e-583e-4479-9d7f-504ba2266f9e"))(text "No external 5 V feed or battery input on this carrier." (exclude_from_sim no)(at 152 160 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid "f9e313f7-e3fe-4433-b5b9-4e3291607676"))(sheet_instances(path "/"(page "1"))))
