@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
+    <script defer src="/static/power.js"></script>
     <script defer src="/static/dashboard.js" data-chart-src="/static/vendor/chartjs/chart.umd.min.js"></script>
 </head>
 <body>
@@ -33,6 +34,7 @@
             <a href="#analytics-heading">Analytics</a>
             <a href="#health-heading">Health</a>
             <a href="#history-heading">History</a>
+            <a href="#power-heading">Power</a>
         </div>
     </nav>
 
@@ -786,6 +788,28 @@
             <div class="card chart-card" id="pressureChart-card" hidden>
                 <h3>Station Pressure History</h3>
                 <div class="chart"><canvas id="pressureChart"></canvas></div>
+            </div>
+        </section>
+        <section aria-labelledby="power-heading">
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="power-heading" tabindex="-1">Battery Power</h2>
+                <div class="history-controls">
+                    <label for="power-hours">Power range</label>
+                    <select id="power-hours">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>24 Hours</option>
+                        <option value="168">7 Days</option>
+                    </select>
+                </div>
+            </div>
+            <p id="power-status" role="status">Waiting for sensor</p>
+            <div id="power-body" hidden>
+                <div class="power-grid" id="power-cards"></div>
+                <p class="section-description">Negative values indicate charging and positive values indicate discharge. Within ±2.5 mA, direction is uncertain. Sleep entry is a snapshot with 1.25 mA resolution. Snapshot averages cannot establish daily energy use.</p>
+                <p class="section-description">Range uses VM receipt time. Charts show approximate local sample times. Select a phase in a chart legend to hide or show it.</p>
+                <p id="power-chart-status" role="status"></p>
+                <div id="power-plots"></div>
             </div>
         </section>
     </main>
