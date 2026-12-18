@@ -16,7 +16,10 @@ import logging
 import json
 import os
 
+from cameras import router as camera_router
+
 app = FastAPI(title="VaporGrow API", version="0.3")
+app.include_router(camera_router)
 logger = logging.getLogger("vaporgrow.weather")
 
 DB_PATH = Path(

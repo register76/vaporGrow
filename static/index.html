@@ -6,6 +6,7 @@
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
     <script defer src="/static/power.js"></script>
+    <script defer src="/static/cameras.js"></script>
     <script defer src="/static/dashboard.js" data-chart-src="/static/vendor/chartjs/chart.umd.min.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
             <a href="#health-heading">Health</a>
             <a href="#history-heading">History</a>
             <a href="#power-heading">Power</a>
+            <a href="#camera-heading" id="camera-link" hidden>Camera</a>
         </div>
     </nav>
 
@@ -811,6 +813,15 @@
                 <p id="power-chart-status" role="status"></p>
                 <div id="power-plots"></div>
             </div>
+        </section>
+        <section id="camera-section" aria-labelledby="camera-heading" hidden>
+            <h2 class="section-heading" id="camera-heading" tabindex="-1">Garden cameras</h2>
+            <p id="camera-message" role="status"></p>
+            <div id="camera-grid"></div>
+            <dialog id="camera-view" aria-label="Expanded camera frame">
+                <form method="dialog"><button autofocus>Close</button></form>
+                <img alt="">
+            </dialog>
         </section>
     </main>
 
