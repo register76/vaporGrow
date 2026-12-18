@@ -656,3 +656,33 @@ main > section > section {
 .power-grid th { color: var(--muted); }
 .power-grid small { display: block; color: var(--muted); }
 .power-grid .late, #power-status.late { color: var(--warning); }
+
+#camera-link[hidden], #camera-section[hidden] { display: none; }
+#camera-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+    gap: var(--grid-gap);
+}
+#camera-grid h3 { margin: 0; }
+#camera-grid p { color: var(--muted); }
+#camera-grid .fresh { color: var(--accent); }
+#camera-grid .late, #camera-message { color: var(--warning); }
+#camera-grid button {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: zoom-in;
+}
+#camera-grid img { width: 100%; display: block; border-radius: 8px; }
+#camera-view {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-width: 98vw;
+    padding: 10px;
+}
+#camera-view::backdrop { background: #000e; }
+#camera-view form { text-align: right; margin-bottom: 8px; }
+#camera-view img { display: block; max-width: 92vw; max-height: 82vh; }
