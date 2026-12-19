@@ -30,13 +30,13 @@
     <nav class="section-nav" aria-label="Dashboard sections">
         <div class="shell section-links">
             <a href="#overview-heading">Overview</a>
+            <a href="#history-heading">History</a>
+            <a href="#camera-heading" id="camera-link" hidden>Camera</a>
+            <a href="#power-heading">Power</a>
             <a href="#atmosphere-heading">Atmosphere</a>
             <a href="#risks-heading">Risks</a>
             <a href="#analytics-heading">Analytics</a>
             <a href="#health-heading">Health</a>
-            <a href="#history-heading">History</a>
-            <a href="#power-heading">Power</a>
-            <a href="#camera-heading" id="camera-link" hidden>Camera</a>
         </div>
     </nav>
 
@@ -77,6 +77,75 @@
                     <dd class="timestamp" data-unavailable id="analysis-time">Unavailable</dd>
                 </div>
             </dl>
+        </section>
+
+        <section aria-labelledby="history-heading">
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="history-heading" tabindex="-1">Historical Telemetry</h2>
+                <div class="history-controls">
+                    <label for="hours">History range</label>
+                    <select id="hours">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>24 Hours</option>
+                        <option value="168">7 Days</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card chart-status">
+                <p id="history-status" role="status" aria-atomic="true">Loading historical telemetry…</p>
+                <p id="history-activity" hidden>Refreshing historical telemetry…</p>
+                <p>Last successful history retrieval: <span id="history-retrieved-at">Unavailable</span></p>
+            </div>
+
+            <p class="card chart-status" id="chart-status" role="status">Loading historical charts…</p>
+
+            <div class="card chart-card" id="temperatureChart-card" hidden>
+                <h3>Temperature History</h3>
+                <div class="chart"><canvas id="temperatureChart"></canvas></div>
+            </div>
+            <div class="card chart-card" id="humidityChart-card" hidden>
+                <h3>Relative Humidity History</h3>
+                <div class="chart"><canvas id="humidityChart"></canvas></div>
+            </div>
+            <div class="card chart-card" id="pressureChart-card" hidden>
+                <h3>Station Pressure History</h3>
+                <div class="chart"><canvas id="pressureChart"></canvas></div>
+            </div>
+        </section>
+
+        <section id="camera-section" aria-labelledby="camera-heading" hidden>
+            <h2 class="section-heading" id="camera-heading" tabindex="-1">Garden cameras</h2>
+            <p id="camera-message" role="status"></p>
+            <div id="camera-grid"></div>
+            <dialog id="camera-view" aria-label="Expanded camera frame">
+                <form method="dialog"><button autofocus>Close</button></form>
+                <img alt="">
+            </dialog>
+        </section>
+
+        <section aria-labelledby="power-heading">
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="power-heading" tabindex="-1">Battery Power</h2>
+                <div class="history-controls">
+                    <label for="power-hours">Power range</label>
+                    <select id="power-hours">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>24 Hours</option>
+                        <option value="168">7 Days</option>
+                    </select>
+                </div>
+            </div>
+            <p id="power-status" role="status">Waiting for sensor</p>
+            <div id="power-body" hidden>
+                <div class="power-grid" id="power-cards"></div>
+                <p class="section-description">Negative values indicate charging and positive values indicate discharge. Within ±2.5 mA, direction is uncertain. Sleep entry is a snapshot with 1.25 mA resolution. Snapshot averages cannot establish daily energy use.</p>
+                <p class="section-description">Range uses VM receipt time. Charts show approximate local sample times. Select a phase in a chart legend to hide or show it.</p>
+                <p id="power-chart-status" role="status"></p>
+                <div id="power-plots"></div>
+            </div>
         </section>
 
         <section aria-labelledby="atmosphere-heading">
@@ -755,73 +824,6 @@
                     <div><dt>Operational forecast compensation</dt><dd><span id="health-forecast-compensation" data-unavailable>Unavailable</span></dd></div>
                 </dl>
             </section>
-        </section>
-
-        <section aria-labelledby="history-heading">
-            <div class="section-toolbar">
-                <h2 class="section-heading" id="history-heading" tabindex="-1">Historical Telemetry</h2>
-                <div class="history-controls">
-                    <label for="hours">History range</label>
-                    <select id="hours">
-                        <option value="1">1 Hour</option>
-                        <option value="6">6 Hours</option>
-                        <option value="24" selected>24 Hours</option>
-                        <option value="168">7 Days</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="card chart-status">
-                <p id="history-status" role="status" aria-atomic="true">Loading historical telemetry…</p>
-                <p id="history-activity" hidden>Refreshing historical telemetry…</p>
-                <p>Last successful history retrieval: <span id="history-retrieved-at">Unavailable</span></p>
-            </div>
-
-            <p class="card chart-status" id="chart-status" role="status">Loading historical charts…</p>
-
-            <div class="card chart-card" id="temperatureChart-card" hidden>
-                <h3>Temperature History</h3>
-                <div class="chart"><canvas id="temperatureChart"></canvas></div>
-            </div>
-            <div class="card chart-card" id="humidityChart-card" hidden>
-                <h3>Relative Humidity History</h3>
-                <div class="chart"><canvas id="humidityChart"></canvas></div>
-            </div>
-            <div class="card chart-card" id="pressureChart-card" hidden>
-                <h3>Station Pressure History</h3>
-                <div class="chart"><canvas id="pressureChart"></canvas></div>
-            </div>
-        </section>
-        <section aria-labelledby="power-heading">
-            <div class="section-toolbar">
-                <h2 class="section-heading" id="power-heading" tabindex="-1">Battery Power</h2>
-                <div class="history-controls">
-                    <label for="power-hours">Power range</label>
-                    <select id="power-hours">
-                        <option value="1">1 Hour</option>
-                        <option value="6">6 Hours</option>
-                        <option value="24" selected>24 Hours</option>
-                        <option value="168">7 Days</option>
-                    </select>
-                </div>
-            </div>
-            <p id="power-status" role="status">Waiting for sensor</p>
-            <div id="power-body" hidden>
-                <div class="power-grid" id="power-cards"></div>
-                <p class="section-description">Negative values indicate charging and positive values indicate discharge. Within ±2.5 mA, direction is uncertain. Sleep entry is a snapshot with 1.25 mA resolution. Snapshot averages cannot establish daily energy use.</p>
-                <p class="section-description">Range uses VM receipt time. Charts show approximate local sample times. Select a phase in a chart legend to hide or show it.</p>
-                <p id="power-chart-status" role="status"></p>
-                <div id="power-plots"></div>
-            </div>
-        </section>
-        <section id="camera-section" aria-labelledby="camera-heading" hidden>
-            <h2 class="section-heading" id="camera-heading" tabindex="-1">Garden cameras</h2>
-            <p id="camera-message" role="status"></p>
-            <div id="camera-grid"></div>
-            <dialog id="camera-view" aria-label="Expanded camera frame">
-                <form method="dialog"><button autofocus>Close</button></form>
-                <img alt="">
-            </dialog>
         </section>
     </main>
 

@@ -1303,10 +1303,10 @@ async function deliverSaturation(app, body) {
     await settle();
 }
 
-test("saturation layout follows disturbances and precedes history with units and scientific context", () => {
+test("saturation layout follows disturbances and precedes analytics with units and scientific context", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     assert.match(html, /id="disturbance-heading"[\s\S]*?<\/section>\s*<section aria-labelledby="saturation-heading">/);
-    assert.match(html, /id="saturation-heading"[\s\S]*?<\/section>\s*<\/section>\s*<section aria-labelledby="history-heading">/);
+    assert.match(html, /id="saturation-heading"[\s\S]*?<\/section>\s*<\/section>\s*<section class="advanced-analytics" aria-labelledby="analytics-heading">/);
     assert.match(html, /saturation-spread" data-unavailable>Unavailable<\/span> <span class="measurement-unit">°F</);
     assert.match(html, /saturation-rate" data-unavailable>Unavailable<\/span> <span class="measurement-unit">°F\/hr</);
     assert.match(html, /6 hours \(model default\)/);
@@ -1545,7 +1545,7 @@ function tideText(app, id) {
 
 test("Advanced Analytics follows intact Environmental Risks and supplies accessible tide markup", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
-    assert.match(html, /id="risks-heading"[\s\S]+id="saturation-heading"[\s\S]+<\/section>\s*<\/section>\s*<section class="advanced-analytics"[\s\S]+id="tide-heading"[\s\S]+id="history-heading"/);
+    assert.match(html, /id="risks-heading"[\s\S]+id="saturation-heading"[\s\S]+<\/section>\s*<\/section>\s*<section class="advanced-analytics"[\s\S]+id="tide-heading"[\s\S]+id="health-heading"/);
     assert.match(html, /<progress id="tide-progress" max="100" aria-labelledby="tide-progress-label" hidden>/);
     assert.match(html, /Diurnal \(S1\)<\/h5>\s*<p[^>]+>Nominal period · 24 hours/);
     assert.match(html, /Semidiurnal \(S2\)<\/h5>\s*<p[^>]+>Nominal period · 12 hours/);
@@ -1833,9 +1833,9 @@ function signalText(app, id) {
     return app.element(`signal-${id}`).textContent;
 }
 
-test("Signal Intelligence is between tide modeling and history with semantic correlation headers", () => {
+test("Signal Intelligence is between tide modeling and health with semantic correlation headers", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
-    assert.match(html, /id="analytics-heading"[\s\S]*id="tide-heading"[\s\S]*id="signal-heading"[\s\S]*<\/section>\s*<\/section>\s*<section aria-labelledby="history-heading">/);
+    assert.match(html, /id="analytics-heading"[\s\S]*id="tide-heading"[\s\S]*id="signal-heading"[\s\S]*<\/section>\s*<\/section>\s*<section class="system-health" aria-labelledby="health-heading">/);
     assert.match(html, /Experimental environmental signal characterization/);
     const matrix = html.match(/<table class="signal-matrix"[\s\S]*?<\/table>/)[0];
     const names = ["Temperature", "Relative Humidity", "Atmospheric Pressure", "Dew Point"];
@@ -2112,10 +2112,10 @@ function healthReport(sensorId) {
 
 const healthText = (app, key) => app.element(`health-${key}`).textContent;
 
-test("health layout has semantic capability and warning controls between analytics and history", () => {
+test("health layout has semantic capability and warning controls after analytics", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     const start = html.indexOf('id="health-heading"');
-    const end = html.indexOf('id="history-heading"');
+    const end = html.indexOf('</main>');
     assert.ok(html.indexOf('id="analytics-heading"') < start && start < end);
     const health = html.slice(start, end);
     assert.deepEqual([...health.matchAll(/id="health-capability-(\w+)"/g)].map(match => match[1]), [
@@ -2379,14 +2379,15 @@ test("health preserves independent metadata when telemetry or compensation field
     assert.equal(healthText(app, "compensation"), "Unavailable");
 });
 
-test("section navigation uses six native links to unique headings in document order", () => {
+test("section navigation uses eight native links to unique headings in document order", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     const nav = html.match(/<\/header>\s*<nav class="section-nav" aria-label="Dashboard sections">([\s\S]*?)<\/nav>\s*<main\b/);
-    const links = [...nav[1].matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)];
+    const links = [...nav[1].matchAll(/<a href="#([^"]+)"[^>]*>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(link => link.slice(1)), [
-        ["overview-heading", "Overview"], ["atmosphere-heading", "Atmosphere"],
-        ["risks-heading", "Risks"], ["analytics-heading", "Analytics"],
-        ["health-heading", "Health"], ["history-heading", "History"], ["power-heading", "Power"]
+        ["overview-heading", "Overview"], ["history-heading", "History"],
+        ["camera-heading", "Camera"], ["power-heading", "Power"],
+        ["atmosphere-heading", "Atmosphere"], ["risks-heading", "Risks"],
+        ["analytics-heading", "Analytics"], ["health-heading", "Health"]
     ]);
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length);
