@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
+from camera_archive import archive
+
 router = APIRouter(prefix="/api/cameras")
 MAX_BYTES = 5 * 1024 * 1024
 NO_CACHE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
@@ -58,7 +60,15 @@ def save(camera, captured, mode, raw):
             mode=excluded.mode, jpeg=excluded.jpeg
             WHERE excluded.captured > latest.captured""",
             (camera, captured, mode, out.getvalue()))
-        return {"updated": bool(result.rowcount)}
+        updated = bool(result.rowcount)
+
+    # Commit the latest frame before touching optional media storage.
+    response = {"updated": updated}
+    if mode == "live":
+        outcome = archive(camera, captured, out.getvalue())
+        if outcome != "disabled":
+            response["archive"] = outcome
+    return response
 
 
 @router.post("/{camera}/frames")
