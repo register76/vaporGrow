@@ -686,3 +686,12 @@ main > section > section {
 #camera-view::backdrop { background: #000e; }
 #camera-view form { text-align: right; margin-bottom: 8px; }
 #camera-view img { display: block; max-width: 92vw; max-height: 82vh; }
+
+#movies { margin-top: 1rem; }
+#movies[hidden] { display: none; }
+#movies .section-toolbar { flex-wrap: wrap; gap: .5rem; }
+#movies h3 { margin: 0; }
+#movie-player { display: block; width: 100%; aspect-ratio: 16/9; background: #050908; border-radius: 8px; }
+#movie-details { color: var(--muted); line-height: 1.6; }
+#movie-status { color: var(--warning); }
+#movie-save { color: var(--accent); }

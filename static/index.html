@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/static/style.css">
     <script defer src="/static/power.js"></script>
     <script defer src="/static/cameras.js"></script>
+    <script defer src="/static/playback.js"></script>
     <script defer src="/static/dashboard.js" data-chart-src="/static/vendor/chartjs/chart.umd.min.js"></script>
 </head>
 <body>
@@ -119,6 +120,16 @@
             <h2 class="section-heading" id="camera-heading" tabindex="-1">Garden cameras</h2>
             <p id="camera-message" role="status"></p>
             <div id="camera-grid"></div>
+            <article id="movies" class="card" hidden>
+                <div class="section-toolbar">
+                    <h3>VL-001 · Time-lapse</h3>
+                    <select id="movie-choice" aria-label="Time-lapse period"></select>
+                </div>
+                <p id="movie-details"></p>
+                <video id="movie-player" controls playsinline preload="none" aria-label="VL-001 time-lapse"></video>
+                <p id="movie-status" role="status"></p>
+                <a id="movie-save" download>Download MP4</a>
+            </article>
             <dialog id="camera-view" aria-label="Expanded camera frame">
                 <form method="dialog"><button autofocus>Close</button></form>
                 <img alt="">
