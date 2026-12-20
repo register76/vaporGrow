@@ -122,3 +122,22 @@ def latest(camera: str, captured_ms: int):
     if not row:
         raise HTTPException(404)
     return Response(row[0], media_type="image/jpeg", headers=NO_CACHE)
+
+
+@router.get("/VL-001/timelapse")
+def movies(response: Response):
+    import playback
+
+    if "VL-001" not in keys():
+        raise HTTPException(404)
+    response.headers.update(NO_CACHE)
+    return playback.catalog()
+
+
+@router.api_route("/VL-001/timelapse/{key}.mp4", methods=["GET", "HEAD"])
+def movie(key: str, generated: int):
+    import playback
+
+    if "VL-001" not in keys():
+        raise HTTPException(404)
+    return playback.video(key, generated, NO_CACHE)

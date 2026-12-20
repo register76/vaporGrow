@@ -101,3 +101,40 @@ Monitor free space on the guest and host thin pool.
 
 To disable archiving, remove both archive variables and restart vaporGROW.
 Existing photographs remain on disk.
+
+## Time-lapse playback for VL-001
+
+Install the separate renderer from PR #23 first and generate a rolling movie.
+On Linux, the panel under the latest image offers native controls, seeking and
+MP4 download. It reads only movies with renderer metadata on the configured
+archive UUID. The manual experiment and raw JPEG archive stay private.
+Capture times and generation time use the viewer's clock. Daily labels refer
+to Tampa dates. Rolling footage is marked stale after two hours without a frame.
+The catalog refreshes every five minutes without replacing playing video.
+
+Keep the same access protection as the dashboard. Anyone with read access
+to these routes can see historical footage. If the current nginx allowlist
+only permits camera metadata and latest.jpg, add these locations within
+the existing GET/HEAD-only server before any broader regex, retaining TLS
+and access controls upstream. Do not expose the media directory.
+
+```nginx
+location = /api/cameras/VL-001/timelapse {
+    proxy_pass http://127.0.0.1:8000;
+}
+location ~ "^/api/cameras/VL-001/timelapse/(rolling|[0-9]{4}-[0-9]{2}-[0-9]{2})\.mp4$" {
+    proxy_buffering off;
+    proxy_pass http://127.0.0.1:8000;
+}
+```
+
+After deploying the web code and restarting VaporGrow, validate nginx -t
+before reloading. GET /api/cameras/VL-001/timelapse returns rolling then up
+to 30 recent daily entries with id, first, last, generated (UTC milliseconds)
+and frames (count). Empty catalog hides the initial panel. GET or HEAD
+/api/cameras/VL-001/timelapse/{id}.mp4?generated={generated} selects one
+version. A replaced version returns 410. Refresh to load the new catalog.
+Check a Range request for bytes=0-1 returns 206 and two bytes through the
+proxy, then verify play, seek, date selection and download on desktop and
+iPhone. Confirm live JPEG refresh still works. To roll back remove only these
+locations and revert playback code. No archive changes required.
