@@ -619,13 +619,16 @@ hardware development stages.
 - Long-term outdoor telemetry collection
 - Operational reliability assessment
 
+### Garden camera
+
+VaporGrow displays the latest authenticated frame and can archive physical camera JPEGs on a dedicated Linux filesystem. See [camera setup and archive checks](docs/CAMERAS.md).
+
 ### Planned Hardware Extensions
 
 - Soil moisture sensors
 - Rainfall measurement
 - Irrigation control valves
 - Liquid fertilizer dispensing
-- Garden camera
 - Additional distributed sensor nodes
 
 ## Software Technology
