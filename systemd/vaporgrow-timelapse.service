@@ -14,5 +14,5 @@ TimeoutStartSec=25min
 UMask=0027
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/vaporgrow-media/timelapse /var/lib/vaporgrow-media/tmp
+ReadWritePaths=/var/lib/vaporgrow-media/timelapse
 PrivateTmp=yes

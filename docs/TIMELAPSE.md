@@ -1,7 +1,7 @@
 # VL-001 time-lapse on VaporGrow
 
 After setting up the dedicated ext4 archive per CAMERAS.md, check that register
-can write tmp, timelapse/VL-001/rolling and timelapse/VL-001/daily under
+can write timelapse/VL-001/rolling and timelapse/VL-001/daily under
 /var/lib/vaporgrow-media. Requires Python 3.11+, zoneinfo, user xattrs,
 FFmpeg with libx264 and ffprobe. Review the supplied service user and checkout path.
 From the repository on the VM:
@@ -31,5 +31,8 @@ Metadata is stored on each movie as user.vaporgrow JSON. Preserve xattrs on back
 A separate process locks the output directory, checks mount identity and reserves
 256 MiB of working headroom above the configured floor. Output cap 128 MiB per
 movie. Monitor disk usage, including temporary files after interrupted runs.
+Staging uses private .render-* directories inside each destination so atomic
+publication never crosses systemd bind mounts. On upgrade reinstall the service
+unit and run daemon-reload. Existing environment files need no changes.
 No automatic deletion. Stop scheduling with
 `sudo systemctl disable --now vaporgrow-timelapse.timer`. No web restart needed.
