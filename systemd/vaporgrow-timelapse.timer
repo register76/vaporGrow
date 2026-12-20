@@ -1,0 +1,9 @@
+[Unit]
+Description=Update VL-001 hourly including Tampa midnight
+
+[Timer]
+OnCalendar=*-*-* *:00:30 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

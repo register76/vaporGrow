@@ -1,0 +1,18 @@
+[Unit]
+Description=Render VaporGrow camera time-lapses
+After=local-fs.target
+ConditionPathIsMountPoint=/var/lib/vaporgrow-media
+
+[Service]
+Type=oneshot
+User=register
+WorkingDirectory=/home/register/vaporgrow
+EnvironmentFile=/etc/vaporgrow-timelapse.env
+ExecStart=/usr/bin/python3 -m timelapse
+Nice=10
+TimeoutStartSec=25min
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/vaporgrow-media/timelapse /var/lib/vaporgrow-media/tmp
+PrivateTmp=yes
