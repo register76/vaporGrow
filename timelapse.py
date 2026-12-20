@@ -83,7 +83,8 @@ def render(root, kind, start, end):
     space = os.statvfs(root)
     if reserve < 0 or space.f_bavail * space.f_frsize < reserve + 2 * LIMIT:
         raise OSError("free-space reserve reached")
-    with tempfile.TemporaryDirectory(dir=checked(root, "tmp")) as tmp:
+    # Keep link and replace within one mount in the systemd namespace.
+    with tempfile.TemporaryDirectory(dir=folder, prefix=".render-") as tmp:
         movie = encode(Path(tmp), items)
         data = dict(first=items[0][0], last=items[-1][0], frames=len(items),
                     generated=time.time_ns() // 1000000)

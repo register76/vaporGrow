@@ -39,6 +39,20 @@ class Movies(unittest.TestCase):
         tl.render(self.root, "rolling", self.start, self.start+1)
         self.assertFalse(self.target.exists())
 
+    def test_staging_inside_each_destination(self):
+        # Separate systemd writable paths can share st_dev but reject link/rename.
+        for kind in ("daily", "rolling"):
+            folder = self.root / "timelapse/VL-001" / kind
+
+            def interrupt(work, items):
+                self.assertEqual(work.parent, folder)
+                (work / "video.mp4").write_bytes(b"partial")
+                raise ValueError("interrupted")
+
+            with patch.object(tl, "encode", interrupt), self.assertRaisesRegex(ValueError, "interrupted"):
+                tl.render(self.root, kind, self.start, self.start+2)
+            self.assertEqual(list(folder.iterdir()), [])
+
     def test_protect(self):
         self.target.write_bytes(b"old")
         with patch.object(tl, "encode", side_effect=ValueError), self.assertRaises(ValueError):
@@ -46,7 +60,7 @@ class Movies(unittest.TestCase):
         with patch.dict(os.environ, VAPORGROW_ARCHIVE_MIN_FREE_MIB="999999999"), self.assertRaises(OSError):
             tl.render(self.root, "rolling", self.start, self.start+2)
         self.assertEqual(self.target.read_bytes(), b"old")
-        self.assertFalse(list((self.root / "tmp").iterdir()))
+        self.assertFalse([p for p in self.target.parent.iterdir() if p != self.target])
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
     def test_real_movies(self):
