@@ -695,3 +695,14 @@ main > section > section {
 #movie-details { color: var(--muted); line-height: 1.6; }
 #movie-status { color: var(--warning); }
 #movie-save { color: var(--accent); }
+
+.solar-card { margin-top: var(--grid-gap); }
+.solar-card h3, .solar-card dd { margin: 0; }
+.solar-card dl:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: var(--grid-gap);
+    margin: 0;
+}
+.solar-card dt { font-size: .85rem; margin-bottom: .3rem; }
+.solar-card dd { font-weight: 600; font-variant-numeric: tabular-nums; }
