@@ -31,6 +31,12 @@ class Playback(unittest.TestCase):
         app.include_router(cameras.router)
         self.client = self.enterContext(TestClient(app))
 
+    def test_daylight_metadata(self):
+        path = self.folder / "rolling/latest.mp4"
+        meta = dict(first=10, last=20, frames=2, generated=30, daylight=True, latest_capture=25)
+        os.setxattr(path, "user.vaporgrow", json.dumps(meta).encode())
+        self.assertEqual(self.client.get(self.base).json()[0], dict(meta, id="rolling"))
+
     def test_catalog_and_ranges(self):
         data = self.client.get(self.base).json()
         self.assertEqual([x["id"] for x in data], ["rolling", "2026-12-19"])

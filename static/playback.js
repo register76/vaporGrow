@@ -11,10 +11,13 @@
         const item = items.find(x => x.id === select.value);
         if (!item) return;
         const url = base + "/" + item.id + ".mp4?generated=" + item.generated;
-        const stale = item.id === "rolling" && Date.now() - item.last > 7200000;
+        // Overnight, the newest archived capture may be newer than the final visible frame.
+        const latest = item.daylight && Number.isSafeInteger(item.latest_capture)
+            ? item.latest_capture : item.last;
+        const stale = item.id === "rolling" && Date.now() - latest > 7200000;
         const date = ms => new Date(ms).toLocaleString();
         get("movie-details").textContent = (stale ? "Stale · " : "") +
-            date(item.first) + " – " + date(item.last) + " · " + item.frames +
+            (item.daylight ? "Daylight only · " : "") + date(item.first) + " – " + date(item.last) + " · " + item.frames +
             " frames · Generated " + date(item.generated);
         if (url === current) return;
         current = url;
