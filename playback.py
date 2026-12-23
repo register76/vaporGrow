@@ -46,7 +46,13 @@ def movie(folder, name):
         if not isinstance(attrs, dict) or not all(
                 type(attrs.get(k)) is int and attrs[k] > 0 for k in fields):
             raise ValueError()
-        return fd, {k: attrs[k] for k in fields}
+        meta = {k: attrs[k] for k in fields}
+        if attrs.get("daylight") is True:
+            latest = attrs.get("latest_capture")
+            if type(latest) is not int or latest < meta["last"]:
+                raise ValueError()
+            meta.update(daylight=True, latest_capture=latest)
+        return fd, meta
     except Exception:
         os.close(fd)
         raise

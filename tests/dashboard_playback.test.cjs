@@ -25,6 +25,12 @@ test("movies refresh independently and preserve playback and date selection", as
     player.paused = true;
     await next();
     assert.match(player.src, /generated=4$/);
+    Object.assign(data[0], {daylight: true, latest_capture: Date.now()});
+    await next();
+    assert.match(get("movie-details").textContent, /^Daylight only/);
+    data[0].latest_capture -= 8000000;
+    await next();
+    assert.match(get("movie-details").textContent, /^Stale/);
     select.value = "2026-12-19";
     select.onchange();
     await next();

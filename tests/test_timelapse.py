@@ -26,6 +26,35 @@ class Movies(unittest.TestCase):
                 self.folder / f"VL-001_{self.start+i}.jpg")
         self.enterContext(patch.dict(os.environ, VAPORGROW_ARCHIVE_MIN_FREE_MIB="0"))
 
+    def test_daylight_boundaries(self):
+        with patch.dict(os.environ, VAPORGROW_LATITUDE="27.95", VAPORGROW_LONGITUDE="-82.46"):
+            stamps = []
+            for day in ("2026-03-07", "2026-03-08"):
+                a, b = tl.solar.daylight(datetime.fromisoformat(day).date(), *tl.solar.location())
+                stamps.extend([a*1000-1, a*1000, b*1000-1, b*1000])
+            items = [(t, None) for t in stamps]
+            self.assertEqual(list(tl.daylight_frames(items)), items[1:3]+items[5:7])
+
+    def test_invalid_mode(self):
+        with patch.dict(os.environ, VAPORGROW_TIMELAPSE_MODE="bad"), self.assertRaises(ValueError):
+            tl.render(self.root, "rolling", self.start, self.start+3)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+    def test_daylight_render(self):
+        with patch.dict(os.environ, VAPORGROW_TIMELAPSE_MODE="daylight",
+                        VAPORGROW_LATITUDE="27.95", VAPORGROW_LONGITUDE="-82.46"):
+            dark = self.start + 7*3600000
+            path = self.folder / f"VL-001_{dark}.jpg"
+            Image.new("RGB", (160, 90)).save(path)
+            tl.render(self.root, "rolling", self.start, dark+1)
+            meta = json.loads(os.getxattr(self.target, tl.ATTR))
+            self.assertTrue(meta["daylight"])
+            self.assertEqual((meta["frames"], meta["last"], meta["latest_capture"]),
+                             (3, self.start+2, dark))
+            tl.render(self.root, "rolling", dark, dark+1)
+            self.assertEqual(json.loads(os.getxattr(self.target, tl.ATTR)), meta)
+            self.assertTrue(path.exists())
+
     def test_dst(self):
         for day, hours in (("2026-03-09", 23), ("2026-11-02", 25)):
             now = int(datetime.fromisoformat(day).replace(tzinfo=tl.ZONE).timestamp()*1000)

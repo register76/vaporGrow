@@ -36,3 +36,31 @@ publication never crosses systemd bind mounts. On upgrade reinstall the service
 unit and run daemon-reload. Existing environment files need no changes.
 No automatic deletion. Stop scheduling with
 `sudo systemctl disable --now vaporgrow-timelapse.timer`. No web restart needed.
+
+## Optional daylight-only rendering
+
+The default `VAPORGROW_TIMELAPSE_MODE=all` keeps the original behavior.
+To filter both rolling and future daily movies, edit the existing
+`/etc/vaporgrow-timelapse.env` without replacing the archive settings. Add:
+
+```ini
+VAPORGROW_TIMELAPSE_MODE=daylight
+```
+
+Use the same optional [garden coordinates](SOLAR.md) in the renderer and web
+service environments. Both default to Tampa. Restart the web app after the
+code upgrade to load metadata support. Let the timer run or start
+`sudo systemctl start vaporgrow-timelapse.service` for an immediate render.
+Verify the rolling entry at /api/cameras/VL-001/timelapse and its dashboard label.
+
+Each capture uses its own Eastern date and the interval from sunrise inclusive
+to sunset exclusive. This applies to manual frames too. The archive and
+camera schedule remain unchanged. Filtered entries include daylight=true
+and latest_capture (UTC milliseconds of the newest source frame in the window,
+including night). The two-hour stale check uses that timestamp. First and last
+still describe visible frames. With fewer than two eligible frames the previous
+movie and its metadata stay in place. Invalid settings fail the render.
+
+Remove the setting or use all to resume full-day rendering. Finalized daily
+movies retain the mode used to create them. This setting selects one output
+per period and does not provide parallel versions.

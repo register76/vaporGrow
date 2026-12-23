@@ -7,11 +7,11 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import camera_archive as archive
+import solar
 
-ZONE = ZoneInfo("America/New_York")
+ZONE = solar.ZONE
 CAMERA = "VL-001"
 ATTR = "user.vaporgrow"
 LIMIT = 128 * 1024**2
@@ -50,6 +50,15 @@ def frames(root, start, end):
     return sorted(result.items())
 
 
+def daylight_frames(items):
+    site = solar.location()
+    for stamp, path in items:
+        day = datetime.fromtimestamp(stamp / 1000, ZONE).date()
+        rise, setting = solar.daylight(day, *site)
+        if rise * 1000 <= stamp < setting * 1000:
+            yield stamp, path
+
+
 def encode(work, items):
     for i, (_, image) in enumerate(items):
         (work / f"{i:06}.jpg").symlink_to(image)
@@ -76,6 +85,12 @@ def render(root, kind, start, end):
     if kind == "daily" and target.exists():
         return
     items = frames(root, start, end)
+    mode = os.getenv("VAPORGROW_TIMELAPSE_MODE", "all")
+    if mode not in ("all", "daylight"):
+        raise ValueError("Expected all or daylight for VAPORGROW_TIMELAPSE_MODE")
+    if mode == "daylight":
+        latest_capture = items[-1][0] if items else None
+        items = list(daylight_frames(items))
     if len(items) < 2:
         print(kind, "insufficient frames", len(items))
         return
@@ -88,6 +103,8 @@ def render(root, kind, start, end):
         movie = encode(Path(tmp), items)
         data = dict(first=items[0][0], last=items[-1][0], frames=len(items),
                     generated=time.time_ns() // 1000000)
+        if mode == "daylight":
+            data.update(daylight=True, latest_capture=latest_capture)
         # The ext4 attribute travels with the inode through atomic replacement.
         os.setxattr(movie, ATTR, json.dumps(data).encode())
         movie.chmod(0o640)
