@@ -16,6 +16,7 @@ import logging
 import json
 import os
 
+import solar
 from cameras import router as camera_router
 
 app = FastAPI(title="VaporGrow API", version="0.3")
@@ -358,3 +359,12 @@ def get_weather(
             status_code=500,
             detail="Weather report generation failed",
         ) from error
+
+
+@app.get("/api/solar")
+def solar_conditions():
+    """Garden-wide estimates independent of sensor availability."""
+    try:
+        return solar.report(datetime.now(timezone.utc).timestamp())
+    except ValueError:
+        raise HTTPException(503, "Check garden solar coordinates") from None

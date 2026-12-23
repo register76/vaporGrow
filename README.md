@@ -621,6 +621,8 @@ hardware development stages.
 
 ### Garden camera
 
+[Solar Intelligence](docs/SOLAR.md) estimates daylight and solar elevation locally for the garden.
+
 VaporGrow displays the latest authenticated frame and can archive physical camera JPEGs on a dedicated Linux filesystem. See [camera setup and archive checks](docs/CAMERAS.md). See [hourly and daily time-lapses](docs/TIMELAPSE.md).
 
 ### Planned Hardware Extensions

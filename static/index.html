@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
+    <script defer src="/static/solar.js"></script>
     <script defer src="/static/power.js"></script>
     <script defer src="/static/cameras.js"></script>
     <script defer src="/static/playback.js"></script>
@@ -78,6 +79,16 @@
                     <dd class="timestamp" data-unavailable id="analysis-time">Unavailable</dd>
                 </div>
             </dl>
+            <section class="card solar-card" aria-labelledby="solar-heading">
+                <h3 id="solar-heading">Solar Intelligence · Eastern time</h3>
+                <p id="solar-status" role="status">Loading solar estimates…</p>
+                <dl id="solar-values" hidden>
+                    <div><dt>Sunrise</dt><dd id="solar-rise"></dd></div>
+                    <div><dt>Sunset</dt><dd id="solar-set"></dd></div>
+                    <div><dt>Daylight</dt><dd id="solar-duration"></dd></div>
+                    <div><dt>Since yesterday</dt><dd id="solar-change"></dd></div>
+                </dl>
+            </section>
         </section>
 
         <section aria-labelledby="history-heading">
