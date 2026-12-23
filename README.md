@@ -918,6 +918,25 @@ The current development baseline is v0.6-dev.
 | v1.2 | Scheduled irrigation | Planned |
 | v1.3 | Closed-loop intelligent irrigation | Planned |
 
+### Soil Chemistry — planned
+
+Establish a baseline for the 4 × 8 ft raised bed before adding compost,
+lime or fertilizer. Submit a composite soil sample to UF/IFAS for the
+[standard vegetable garden fertility test](https://ask.ifas.ufl.edu/publication/SS187).
+Record the sampling date, bed and sample IDs, and recent grass cutback.
+
+The planned **Soil Chemistry** dashboard section will support:
+
+- Manual entry of laboratory results, including pH, phosphorus, potassium,
+  calcium, magnesium, sulfur and reported micronutrients. Preserve the lab,
+  test method and units. Leave unreported measurements blank.
+- Separate records for lab recommendations and actual amendments, including
+  application dates and amounts.
+- Season-to-season comparisons against the baseline for the same bed and
+  compatible test methods, alongside soil moisture and temperature history.
+
+Keep periodic lab results distinct from live sensor readings.
+
 ### Weather Intelligence Development
 
 Weather intelligence is being developed as a supporting
