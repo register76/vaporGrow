@@ -928,6 +928,8 @@ The current development baseline is v0.6-dev.
 
 ## Development Roadmap
 
+[Garden Journal and dashboard design](docs/GARDEN_JOURNAL.md) covers mobile entry, soil preparation, task history and the GJ-001 through GJ-010 roadmap. The first field trial can proceed while the sensor PCB is in transit.
+
 Use the [Spring 2027 mission](#spring-2027-mission) to prioritize work across releases.
 
 | Version | Capability | Status |
