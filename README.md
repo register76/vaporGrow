@@ -944,6 +944,22 @@ Use the [Spring 2027 mission](#spring-2027-mission) to prioritize work across re
 | v1.2 | Scheduled irrigation | Planned |
 | v1.3 | Closed-loop intelligent irrigation | Planned |
 
+### Garden dashboard priorities
+
+Lead the overview with **What needs doing in the garden today?** Prioritize garden tasks over new weather features. Keep all existing weather readings, history, forecasts and alerts available. Review their usefulness after field experience before considering any removal.
+
+1. **Prepare the bed.** Show the next task and the last completed action for the 4 × 8 ft bed. Start with grass regrowth, soil sampling, pending results and bed preparation.
+2. **Track fertilizer and amendments.** Show lab recommendations alongside a dated log of what was actually applied, including product, amount, units and bed area treated. Keep planned and completed work distinct.
+3. **Follow the crops.** Track sowing, transplanting, watering, observations and harvest for the three tomatoes and Genovese basil. Surface relevant weather and photos alongside those tasks.
+
+### v0.6 environmental station
+
+Continue hardware work alongside dashboard development. Track manual garden tasks even before the permanent station is ready.
+
+- [ ] Integrate the VG-CTRL-001 Rev A PCB and confirm sensor readings and telemetry delivery.
+- [ ] Verify solar panel charging in daylight and battery operation overnight with the assembled node.
+- [ ] Install the shielded station beside the garden bed and confirm five-minute reporting across a day and night at the final location.
+
 ### Soil Chemistry — planned
 
 Establish a baseline for the 4 × 8 ft raised bed before adding compost,
