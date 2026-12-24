@@ -14,6 +14,30 @@ A VaporWare Labs engineering project.
 
 [ESP32 firmware · VaporGrow v0.6-dev sensor node](firmware/vaporgrow/README.md)
 
+## Spring 2027 mission
+
+> Grow three healthy Italian heirloom tomato plants and Genovese basil in a continuously monitored garden, documenting the complete growing season from seed to harvest using hardware and software developed by VaporWare Labs.
+
+**VaporGrow and the garden come first.** When tasks compete, protect the planting window, keep the plants healthy and preserve the season's record. Start with manual watering and the equipment already working.
+
+### Seasonal priorities
+
+| Priority | Work | Next milestone |
+|---|---|---|
+| 1 | Prepare the 4 × 8 ft bed and start seeds | Sample the soil before amendments using the [soil chemistry plan](#soil-chemistry--planned). Start tomatoes in late December or early January. Select three plants for a February transplant if conditions permit. |
+| 2 | Complete VaporGrow v0.6 outdoors | Assemble and test the sensor PCB when it arrives. Install the shielded station and verify solar operation and five-minute readings through day and night. |
+| 3 | Establish the v0.7 soil baseline | Record lab results, calibrate soil moisture readings against manual observations and log rainfall and watering before recommending irrigation. |
+| 4 | Document growth with vaporLENS | Start photos at sowing. Use Rev C where practical, keep a consistent view of the bed after transplanting and check daylight time-lapses weekly. |
+
+The priorities guide engineering time. Begin the garden log on day one, even if the permanent station or camera is still on the bench. Record sowing, emergence, transplanting, flowering, fruit set and harvest dates, plus watering, amendments and any monitoring gaps. At harvest, pair photos and telemetry with yield and flavor notes.
+
+### Supporting projects
+
+- **vaporCORE** — Phase 1 browser-based Proxmox administration through Cloudflare Access is the next high-priority infrastructure task. Test remote access before extended travel.
+- **vaporVAULT** — Keep nightly backups running and respond to failures. Defer new features and further recovery exercises for now.
+- **vaporAI and automation** — Revisit photo analysis and irrigation control once field observations can be used to check their results. Defer enclosure redesigns unless the current hardware blocks monitoring.
+- **vaporCHEF** — Celebrate the harvest with a tomato and basil pasta recipe.
+
 ## Overview
 
 VaporGrow is a self-hosted environmental monitoring, weather intelligence,
@@ -903,6 +927,8 @@ Existing release tags:
 The current development baseline is v0.6-dev.
 
 ## Development Roadmap
+
+Use the [Spring 2027 mission](#spring-2027-mission) to prioritize work across releases.
 
 | Version | Capability | Status |
 |---|---|---|
