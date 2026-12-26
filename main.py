@@ -218,7 +218,8 @@ app.mount(
 def dashboard():
     page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     try:
-        garden = panel(registry(DB_PATH))
+        targets = {}
+        garden = panel(registry(DB_PATH, targets=targets), targets)
     except (sqlite3.Error, ValueError):
         logger.warning("Garden setup unavailable", exc_info=True)
         garden = '<p role="status">Garden setup unavailable</p>'
