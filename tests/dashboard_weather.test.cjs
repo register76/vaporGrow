@@ -2379,21 +2379,24 @@ test("health preserves independent metadata when telemetry or compensation field
     assert.equal(healthText(app, "compensation"), "Unavailable");
 });
 
-test("section navigation uses eight native links to unique headings in document order", () => {
+test("section navigation includes two garden links and eight monitoring links in document order", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     const nav = html.match(/<\/header>\s*<nav class="section-nav" aria-label="Dashboard sections">([\s\S]*?)<\/nav>\s*<main\b/);
     const links = [...nav[1].matchAll(/<a href="#([^"]+)"[^>]*>([^<]+)<\/a>/g)];
     assert.deepEqual(links.map(link => link.slice(1)), [
+        ["garden-heading", "Garden"], ["journal-heading", "Journal"],
         ["overview-heading", "Overview"], ["history-heading", "History"],
         ["camera-heading", "Camera"], ["power-heading", "Power"],
         ["atmosphere-heading", "Atmosphere"], ["risks-heading", "Risks"],
         ["analytics-heading", "Analytics"], ["health-heading", "Health"]
     ]);
-    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    const panel = readFileSync(join(__dirname, "../garden_panel.py"), "utf8");
+    const configured = html.replace("<!-- garden-panel -->", panel.slice(panel.indexOf('<section id="garden"')));
+    const ids = [...configured.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length);
     let previous = -1;
     for (const [, id] of links) {
-        const target = html.indexOf(`<h2 class="section-heading" id="${id}" tabindex="-1">`);
+        const target = configured.indexOf(`<h2 class="section-heading" id="${id}" tabindex="-1">`);
         assert.ok(target > previous, id);
         previous = target;
     }
