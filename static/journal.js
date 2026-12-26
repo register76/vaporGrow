@@ -84,13 +84,15 @@ const Journal = (() => {
         function menu(open) {
             toggle.setAttribute("aria-expanded", String(open));
             document.body.classList.toggle("nav-closed", !open);
-            toggle.textContent = mobile.matches ? (open ? "Close" : "More") : (open ? "‹  Collapse" : "Menu");
+            const action = mobile.matches ? (open ? "Close" : "More") : (open ? "Collapse" : "Expand");
+            toggle.querySelector("span").textContent = action;
+            toggle.title = action + " menu";
         }
         menu(!mobile.matches && innerWidth > 1000);
         mobile.onchange = () => menu(!mobile.matches);
         toggle.onclick = () => menu(toggle.getAttribute("aria-expanded") !== "true");
         document.querySelector(".section-nav").addEventListener("click", e => {
-            if (mobile.matches && e.target !== toggle) menu(false);
+            if (mobile.matches && !toggle.contains(e.target)) menu(false);
         });
         const garden = el("garden");
         if (!garden) return;
