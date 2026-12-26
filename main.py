@@ -205,6 +205,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from garden_setup import registry
 from garden_panel import panel
+from dashboard_assets import version_assets
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -217,6 +218,7 @@ app.mount(
 @app.get("/dashboard")
 def dashboard():
     page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    page = version_assets(page, STATIC_DIR)
     try:
         targets = {}
         garden = panel(registry(DB_PATH, targets=targets), targets)
