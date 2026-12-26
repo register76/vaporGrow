@@ -2382,7 +2382,7 @@ test("health preserves independent metadata when telemetry or compensation field
 test("section navigation includes two garden links and eight monitoring links in document order", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     const nav = html.match(/<\/header>\s*<nav class="section-nav" aria-label="Dashboard sections">([\s\S]*?)<\/nav>\s*<main\b/);
-    const links = [...nav[1].matchAll(/<a href="#([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+    const links = [...nav[1].matchAll(/<a href="#([^"]+)"[^>]*><svg [^>]*aria-hidden="true"[^>]*><path [^>]+><\/svg><span>([^<]+)<\/span><\/a>/g)];
     assert.deepEqual(links.map(link => link.slice(1)), [
         ["garden-heading", "Garden"], ["journal-heading", "Journal"],
         ["overview-heading", "Overview"], ["history-heading", "History"],

@@ -1,7 +1,7 @@
 /* Garden workstation */
 :root { --rail: 184px; --section-gap: 32px; --radius: 8px; }
 body { padding-left: var(--rail); }
-body.nav-closed { --rail: 84px; }
+body.nav-closed { --rail: 64px; }
 .header-content { padding-block: 14px; }
 .header-content h1 { font-size: 1.55rem; }
 .header-content .brand { font-size: .68rem; }
@@ -13,6 +13,12 @@ main .section-heading { font-size: 1.35rem; }
     border-right: 1px solid var(--border); overflow-y: auto; z-index: 5;
 }
 .journal-nav, .section-links { display: grid; gap: 5px; padding: 14px; }
+.section-nav :is(a,button) { display: flex; align-items: center; gap: 10px; }
+.section-nav svg {
+    flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.section-nav #log-event { justify-content: center; }
 .journal-nav { border-bottom: 1px solid var(--border); }
 .section-links a, .journal-nav a, .journal-nav button, #journal button {
     color: var(--text); text-decoration: none; padding: 9px 12px; font: 600 .9rem/1.4 system-ui;
@@ -66,8 +72,13 @@ main .section-heading { font-size: 1.35rem; }
 #event-error { color: var(--error); }
 .event-actions { display: flex; gap: 12px; justify-content: flex-end; padding-top: 14px; }
 @media (min-width: 761px) {
-    .nav-closed .section-links, .nav-closed .journal-nav { padding: 8px 4px; }
-    .nav-closed .section-nav :is(a,button) { font-size: .77rem; padding-inline: 3px; text-align: center; }
+    .nav-closed .section-links, .nav-closed .journal-nav { padding: 14px 4px; }
+    .nav-closed .section-nav :is(a,button) { justify-content: center; padding-inline: 0; }
+    .nav-closed #nav-toggle svg { transform: scaleX(-1); }
+    .nav-closed .section-nav :is(a,button) span {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip-path: inset(50%); white-space: nowrap;
+    }
 }
 @media (max-width: 1020px) {
     #garden .card { display: block; }
@@ -79,7 +90,7 @@ main .section-heading { font-size: 1.35rem; }
     body { padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
     .section-nav { inset: auto 0 0; width: 100%; border-top: 1px solid var(--control-border); max-height: 78dvh; padding-bottom: env(safe-area-inset-bottom); }
     .journal-nav { display: flex; justify-content: space-around; padding: 7px 3px; gap: 0; }
-    .section-nav .journal-nav :is(button,a) { padding: 12px 6px; font-size: .85rem; min-height: 44px; }
+    .section-nav .journal-nav :is(button,a) { flex-direction: column; gap: 3px; padding: 5px 6px; font-size: .8rem; min-height: 44px; }
     #nav-toggle { order: 5; }
     .nav-closed .section-links { display: none; }
     .section-links { grid-template-columns: 1fr 1fr; }
