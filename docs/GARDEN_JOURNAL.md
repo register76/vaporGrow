@@ -2,6 +2,24 @@
 
 Design proposal · Spring 2027 · [Season mission](../README.md#spring-2027-mission)
 
+## Rev 02 dashboard baseline
+
+The approved prototype establishes the left menu, compact information density and charcoal palette with green accents. Keep measurements legible and omit decorative artwork. Sample dates, readings, plant positions and counts in the mockup are illustrative. Never seed them into production.
+
+| Decision | First usable version | Later refinement |
+| --- | --- | --- |
+| A. Workstation | Garden overview, recent activity, compact panels | Synchronized charts with event annotations |
+| B. Journal | Chronological table with details | Table and timeline toggle |
+| C. Plant tracking | One permanent plant ID per plant event. Use the bed for shared work such as soil testing. | Per-plant yield and treatment comparisons |
+| D. Products | Free-text product, numeric amount, unit and method | Suggest previous spellings without maintaining inventory |
+| E. Entry | One Log event form with activity-specific fields | Prefill available sensor context |
+| F. Navigation | Collapsible desktop sidebar, compact tablet rail and phone bottom navigation with More | Refine after field use |
+| G. Data access | Show dates, units, sources and missing data | Sorting, filtering, CSV, revision history, selectable columns, saved views, unit preferences and precision |
+
+Offer soil preparation, soil testing, planting, watering, fertilizer, pruning, neem oil, fungicide, growth observation, harvest and general notes. For pruning capture material, count and reason. For sprays distinguish concentration or dilution from applied volume, record product and method, and allow a target disease for fungicide.
+
+First acceptance test: save a soil preparation entry on a phone with the station disconnected and find it exactly once from a desktop after refresh. Keep the existing monitoring views available throughout.
+
 ## First day in the garden
 
 Open the dashboard on a phone beside the 4 × 8 ft bed. See the next task, record the work once and find it later in the season timeline. This must work with the station disconnected. Internet connectivity to the server is assumed for the first release.
@@ -52,7 +70,7 @@ Generate milestones from explicit task completions and confirmed device events. 
 | GJ-009 | Harvest and flavor | Sum weights in compatible units by plant |
 | GJ-010 | Season report | Reconstruct seed-to-harvest history and identify gaps |
 
-First field trial covers GJ-001 through GJ-004. Test on phone and desktop with authorized and unauthorized sessions. Retain manual watering. Offline sync and AI analysis are later work.
+Keep the milestone IDs above stable. Deliver the basic individual plant selector with GJ-002 and the first responsive table and dynamic form with GJ-003 before adding tasks. The first field trial covers GJ-001 through GJ-004. Test on phone and desktop with authorized and unauthorized sessions. Retain manual watering. Offline sync and AI analysis are later work.
 
 ## Parallel hardware track
 
