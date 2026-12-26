@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/journal.css">
+    <script defer src="/static/journal.js"></script>
     <script defer src="/static/solar.js"></script>
     <script defer src="/static/power.js"></script>
     <script defer src="/static/cameras.js"></script>
@@ -19,6 +21,7 @@
                 <p class="brand">VaporWare Labs</p>
             </div>
             <div class="header-controls">
+                <span id="journal-role" hidden></span>
                 <label for="sensor">Sensor</label>
                 <select id="sensor">
                     <option value="">Discovering sensors…</option>
@@ -30,7 +33,13 @@
     </header>
 
     <nav class="section-nav" aria-label="Dashboard sections">
-        <div class="shell section-links">
+        <div class="journal-nav">
+            <button id="nav-toggle" type="button" aria-expanded="true" aria-controls="monitor-links">Menu</button>
+            <a href="#garden-heading" id="garden-link" hidden>Garden</a>
+            <a href="#journal-heading" id="journal-link" hidden>Journal</a>
+            <button id="log-event" type="button" hidden>+ Log event</button>
+        </div>
+        <div class="shell section-links" id="monitor-links">
             <a href="#overview-heading">Overview</a>
             <a href="#history-heading">History</a>
             <a href="#camera-heading" id="camera-link" hidden>Camera</a>
@@ -44,6 +53,51 @@
 
     <main class="shell">
         <!-- garden-panel -->
+        <section id="journal" aria-labelledby="journal-heading" hidden>
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="journal-heading" tabindex="-1">Garden journal</h2>
+                <button id="journal-refresh" type="button">Refresh</button>
+            </div>
+            <div class="journal-filters" hidden>
+                <label>Season<select id="filter-season"></select></label>
+                <label>Target<select id="filter-plant"></select></label>
+                <label>Activity<select id="filter-activity"></select></label>
+                <label>Source<select id="filter-source">
+                    <option value="">All sources</option><option value="manual">Manual</option>
+                    <option value="device">Device</option><option value="system">System</option>
+                </select></label>
+            </div>
+            <div id="journal-confirm" role="status"></div>
+            <div class="journal-list">
+                <table aria-label="Garden journal entries" hidden>
+                    <thead><tr><th>Date · ET</th><th>Activity</th><th>Target</th><th>Record</th><th>Source</th></tr></thead>
+                    <tbody id="journal-rows"></tbody>
+                </table>
+                <p id="journal-status" role="status"></p>
+                <button type="button" id="journal-more" hidden>Load older entries</button>
+            </div>
+            <dialog id="journal-dialog" aria-labelledby="event-heading">
+                <form id="event-form" method="dialog">
+                    <h2 id="event-heading">Log event</h2>
+                    <fieldset id="event-fields">
+                        <label>Activity<select id="event-activity" required></select></label>
+                        <div class="journal-pair">
+                            <label>Season<select id="event-season"></select></label>
+                            <label>Target<select id="event-plant"></select></label>
+                            <label>Date · Eastern<input id="event-date" type="date" required></label>
+                            <label>Time · optional<input id="event-time" type="time"></label>
+                        </div>
+                        <div id="event-details" class="journal-pair"></div>
+                        <label>Notes<textarea id="event-notes" rows="3" maxlength="4000"></textarea></label>
+                    </fieldset>
+                    <p id="event-error" role="alert"></p>
+                    <div class="event-actions">
+                        <button type="button" id="event-cancel">Cancel</button>
+                        <button type="submit" id="event-save">Save entry</button>
+                    </div>
+                </form>
+            </dialog>
+        </section>
         <section aria-labelledby="overview-heading">
             <h2 class="section-heading" id="overview-heading" tabindex="-1">Environmental Overview</h2>
             <div class="metrics">
