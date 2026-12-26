@@ -928,6 +928,8 @@ The current development baseline is v0.6-dev.
 
 ## Development Roadmap
 
+**[Add, change or remove a journal user](docs/GARDEN_USERS.md)** covers dashboard access, local roles and verification.
+
 [Garden Journal API](docs/GJ-003B.md) supports authenticated history and manual entry for a configured bed. Access is disabled until configured. See the [storage contract](docs/GJ-003A.md) for the activity fields.
 
 [Home Garden setup and plant registration](docs/GJ-002.md) adds a read-only dashboard selector after explicit local setup. The [GJ-001 schema](docs/GJ-001.md) is required.
