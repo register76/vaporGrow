@@ -77,6 +77,19 @@ const Journal = (() => {
         return response.json();
     }
 
+    function detailLines(details = {}) {
+        return Object.entries(details).flatMap(([key, value]) => {
+            if (key === "unit" || key === "height_unit" || value == null || value === "") return [];
+            const unit = key === "amount" ? details.unit : key === "height" ? details.height_unit : "";
+            return [label(key) + " · " + value + (unit ? " " + unit : "")];
+        });
+    }
+
+    function preview(item) {
+        return item.notes?.trim().replace(/\s+/g, " ") ||
+            detailLines(item.details).join(" · ") || "View entry #" + item.id;
+    }
+
     function start() {
         const el = id => document.getElementById(id);
         const toggle = el("nav-toggle");
@@ -153,33 +166,69 @@ const Journal = (() => {
                 if (user) load();
             };
         }
+        const targetName = item => names.get(item.plant_id) || (item.plant_id ? "Plant #" + item.plant_id : "Whole bed");
+        const entryTime = item => item.occurred_utc ? local(new Date(item.occurred_utc), item.timezone).slice(11) : "";
+
+        function fullRecord(item) {
+            const record = document.createElement("div");
+            record.className = "entry-record";
+            const add = (tag, value) => {
+                const element = document.createElement(tag);
+                element.textContent = value;
+                record.append(element);
+            };
+            const author = item.actor || (item.mine ? "You" : "");
+            add("small", ["Entry #" + item.id, seasonName(item.season_id), targetName(item), entryTime(item),
+                label(item.source), author].filter(Boolean).join(" · "));
+            for (const line of detailLines(item.details)) add("div", line);
+            if (item.notes) add("p", item.notes);
+            return record;
+        }
+
         function render(item) {
             const tr = document.createElement("tr");
             tr.id = "entry-" + item.id;
+            tr.className = "entry-summary";
             const cell = text => {
                 const td = tr.insertCell();
                 td.textContent = text;
                 return td;
             };
-            const sub = (td, text) => {
-                const small = document.createElement("small");
-                small.textContent = text;
-                td.append(small);
-            };
-            const day = cell(item.local_date);
-            if (item.occurred_utc) sub(day, local(new Date(item.occurred_utc), item.timezone).slice(11));
-            cell(activities[item.activity]?.[0] || item.activity);
-            sub(cell(names.get(item.plant_id) || (item.plant_id ? "Plant #" + item.plant_id : "Whole bed")),
-                seasonName(item.season_id));
-            const note = cell(item.notes);
-            for (const [k, v] of Object.entries(item.details)) {
-                if (k === "unit" || k === "height_unit") continue;
-                const unit = k === "amount" ? item.details.unit : k === "height" ? item.details.height_unit : "";
-                sub(note, label(k) + " · " + v + (unit ? " " + unit : ""));
+            const activityName = activities[item.activity]?.[0] || item.activity;
+            const date = entryTime(item);
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "entry-toggle";
+            toggle.textContent = item.local_date;
+            toggle.setAttribute("aria-label", item.local_date + " · " + activityName + " · Entry #" + item.id);
+            const day = cell("");
+            day.append(toggle);
+            if (date) {
+                const time = document.createElement("small");
+                time.textContent = date;
+                day.append(time);
             }
-            const source = cell(label(item.source));
-            if (item.mine || item.actor) sub(source, item.mine ? "You" : item.actor);
-            return tr;
+            cell(activityName);
+            cell(targetName(item));
+            const summary = document.createElement("span");
+            summary.textContent = preview(item);
+            cell("").append(summary);
+            cell(label(item.source));
+
+            const detail = document.createElement("tr");
+            detail.id = tr.id + "-details";
+            detail.className = "entry-detail";
+            detail.hidden = true;
+            const body = detail.insertCell();
+            body.colSpan = 5;
+            body.append(fullRecord(item));
+            toggle.setAttribute("aria-controls", detail.id);
+            toggle.setAttribute("aria-expanded", "false");
+            tr.onclick = () => {
+                detail.hidden = !detail.hidden;
+                toggle.setAttribute("aria-expanded", String(!detail.hidden));
+            };
+            return [tr, detail];
         }
 
         async function load(next = false) {
@@ -198,7 +247,7 @@ const Journal = (() => {
             try {
                 const page = await api("entries?" + params);
                 if (ticket !== generation) return;
-                rows.append(...page.items.map(render));
+                rows.append(...page.items.flatMap(render));
                 cursor = page.next;
                 more.hidden = !cursor;
                 table.hidden = !rows.children.length;
@@ -340,11 +389,7 @@ const Journal = (() => {
                 const receipt = document.createElement("details");
                 const summary = document.createElement("summary");
                 summary.textContent = "Saved entry #" + saved.id + " · " + activities[saved.activity][0] + " · " + saved.local_date;
-                const copy = document.createElement("table");
-                const row = render(saved);
-                row.removeAttribute("id");
-                copy.createTBody().append(row);
-                receipt.append(summary, copy);
+                receipt.append(summary, fullRecord(saved));
                 confirm.append(receipt);
                 for (const control of filters.querySelectorAll("select")) control.value = "";
                 fillPlants("filter");
@@ -360,7 +405,7 @@ const Journal = (() => {
         };
         refresh();
     }
-    return {activities, local, timestamp, units, validate, start};
+    return {activities, local, timestamp, units, validate, preview, detailLines, start};
 })();
 if (typeof module !== "undefined") module.exports = Journal;
 else Journal.start();
