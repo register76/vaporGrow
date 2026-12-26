@@ -199,7 +199,9 @@ def get_history(
 
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
+from garden_setup import registry
+from garden_panel import panel
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -211,7 +213,14 @@ app.mount(
 
 @app.get("/dashboard")
 def dashboard():
-    return FileResponse(STATIC_DIR / "index.html")
+    page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    try:
+        garden = panel(registry(DB_PATH))
+    except (sqlite3.Error, ValueError):
+        logger.warning("Garden setup unavailable", exc_info=True)
+        garden = '<p role="status">Garden setup unavailable</p>'
+    return HTMLResponse(page.replace("<!-- garden-panel -->", garden),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/sensors")
