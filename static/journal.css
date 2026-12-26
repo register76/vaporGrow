@@ -111,3 +111,7 @@ main .section-heading { font-size: 1.35rem; }
 @media (max-width: 480px) {
     .journal-pair { grid-template-columns: minmax(0,1fr); }
 }
+
+/* View selection stays independent of camera discovery and journal availability. */
+main.has-views > section:not(.active-view) { display: none; }
+main.has-views > section.active-view { margin-top: 0; }
