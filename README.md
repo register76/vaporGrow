@@ -928,6 +928,8 @@ The current development baseline is v0.6-dev.
 
 ## Development Roadmap
 
+[Garden Journal API](docs/GJ-003B.md) supports authenticated history and manual entry for a configured bed. Access is disabled until configured. See the [storage contract](docs/GJ-003A.md) for the activity fields.
+
 [Home Garden setup and plant registration](docs/GJ-002.md) adds a read-only dashboard selector after explicit local setup. The [GJ-001 schema](docs/GJ-001.md) is required.
 
 [Garden Journal and dashboard design](docs/GARDEN_JOURNAL.md) covers mobile entry, soil preparation, task history and the GJ-001 through GJ-010 roadmap. The first field trial can proceed while the sensor PCB is in transit.

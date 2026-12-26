@@ -17,6 +17,7 @@ import json
 import os
 
 import solar
+from garden_api import garden_router
 from cameras import router as camera_router
 
 app = FastAPI(title="VaporGrow API", version="0.3")
@@ -29,6 +30,8 @@ DB_PATH = Path(
         str(Path(__file__).parent / "vaporgrow.db"),
     )
 )
+
+app.include_router(garden_router(DB_PATH))
 
 # Sensor reporting intervals
 DEFAULT_REPORTING_INTERVAL = 30
