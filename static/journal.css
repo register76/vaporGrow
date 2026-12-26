@@ -115,3 +115,36 @@ main .section-heading { font-size: 1.35rem; }
 /* View selection stays independent of camera discovery and journal availability. */
 main.has-views > section:not(.active-view) { display: none; }
 main.has-views > section.active-view { margin-top: 0; }
+
+/* Journal history keeps the full note outside the compact summary columns. */
+#journal .entry-summary { cursor: pointer; }
+#journal .entry-summary:hover, #journal .entry-summary:focus-within { background: #203a2c; }
+#journal .entry-summary td { vertical-align: middle; padding-block: 8px; }
+#journal button.entry-toggle {
+    padding: 0; min-height: 28px; border: 0; font: inherit; color: var(--text);
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.entry-toggle::before {
+    content: ""; width: 6px; height: 6px; border: solid var(--accent);
+    border-width: 0 2px 2px 0; transform: rotate(-45deg); margin-left: 3px;
+}
+.entry-toggle[aria-expanded=true]::before { transform: rotate(45deg); }
+#journal .entry-summary span {
+    display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.entry-record { overflow-wrap: anywhere; padding: 6px 10px; line-height: 1.5; }
+.entry-record > * + * { margin-top: 8px; }
+.entry-record p { white-space: pre-wrap; max-width: 85ch; }
+#journal .entry-detail { background: var(--background); }
+@media (min-width: 761px) {
+    #journal th:first-child { width: 144px; }
+    #journal th:nth-child(4), #journal td:nth-child(4) { width: 34%; }
+    #journal .entry-summary small { margin-left: 19px; }
+}
+@media (max-width: 760px) {
+    #journal .entry-detail:not([hidden]) { display: block; }
+    #journal .entry-detail td { display: block; }
+    #journal .entry-summary { align-items: center; }
+    #journal .entry-summary td { min-width: 0; padding-block: 0; }
+    #journal .entry-summary td:nth-child(4) { color: var(--muted); }
+}
