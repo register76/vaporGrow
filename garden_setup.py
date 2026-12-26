@@ -65,21 +65,26 @@ def setup(path, backup, season=SPRING, plants=()):
         return site, bed, sid
 
 
-def registry(path):
-    """Return newest configured season first. Only read this garden's registry."""
+def registry(path, *, targets=None):
+    """Return newest configured season first. Optionally collect IDs in the same snapshot."""
     uri = Path(path).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=0.25)) as db:
         db.execute("BEGIN")
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='garden_sites'").fetchone():
             return {}
         rows = db.execute("""
-            SELECT s.name, p.code, p.variety FROM garden_seasons s
+            SELECT s.name, p.code, p.variety, s.site_id, b.id, s.id, p.id FROM garden_seasons s
             JOIN garden_beds b ON b.site_id=s.site_id
             LEFT JOIN garden_plants p ON p.bed_id=b.id AND p.season_id=s.id
             WHERE s.site_id=? AND b.code=? ORDER BY s.id DESC,p.code
         """, (site_id(db), BED))
         seasons = {}
-        for season, code, variety in rows:
+        for season, code, variety, site, bed, sid, pid in rows:
+            if targets is not None:
+                targets.update(site_id=site, bed_id=bed, timezone=ZONE)
+                item = targets.setdefault("seasons", {}).setdefault(season, {"id": sid, "plants": {}})
+                if code:
+                    item["plants"][code] = pid
             plants = seasons.setdefault(season, {})
             if code:
                 plants[code] = variety

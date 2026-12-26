@@ -1,0 +1,364 @@
+"use strict";
+
+const Journal = (() => {
+    const spray = ["product", "dilution", "amount", "unit", "method"];
+    const activities = {
+        soil_preparation: ["Soil preparation", "method"],
+        soil_test: ["Soil test", "lab", "sample_id", "method"],
+        sowing: ["Seed sowing", "variety", "batch", "count"],
+        transplanting: ["Transplanting", "batch", "position"],
+        watering: ["Watering", "amount", "unit", "method"],
+        fertilizer: ["Fertilizer", "product", "amount", "unit", "method"],
+        pruning: ["Pruning", "material", "count", "reason"],
+        fungicide: ["Fungicide", ...spray, "target_disease"],
+        neem_oil: ["Neem oil", ...spray],
+        growth_observation: ["Growth observation", "height", "height_unit"],
+        harvest: ["Harvest", "amount", "unit", "count", "flavor"],
+        note: ["General note"]
+    };
+    const label = key => key[0].toUpperCase() + key.slice(1).replaceAll("_", " ");
+    const volume = ["mL", "L", "fl oz", "gal"];
+    const mass = ["g", "kg", "oz", "lb"];
+    function units(activity) {
+        if (activity === "harvest") return mass;
+        return activity === "fertilizer" ? [...mass, ...volume] : volume;
+    }
+
+    function local(instant, zone) {
+        const format = new Intl.DateTimeFormat("en-US", {
+            timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        });
+        const p = Object.fromEntries(format.formatToParts(instant).map(x => [x.type, x.value]));
+        return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
+    }
+
+    function timestamp(day, time, zone) {
+        if (!time) return null;
+        // Check both Eastern offsets. Never silently shift skipped or repeated DST minutes.
+        const wall = day + "T" + time;
+        const candidates = ["-04:00", "-05:00"].map(offset => new Date(wall + offset))
+            .filter(d => local(d, zone) === wall);
+        if (candidates.length !== 1) throw Error("This Eastern time is skipped or repeated. Leave the time blank.");
+        return candidates[0].toISOString();
+    }
+
+    function validate(details, notes) {
+        if (!notes && !Object.keys(details).length) throw Error("Add a note or fill in an activity detail.");
+        for (const [name, unit] of [["amount", "unit"], ["height", "height_unit"]]) {
+            if ((name in details) !== (unit in details)) throw Error("Enter both a measurement and its unit.");
+        }
+        for (const name of ["height", "count", "amount"]) {
+            if (name in details && !(Number.isFinite(details[name]) && details[name] > 0))
+                throw Error("Measurements and counts must be positive.");
+        }
+        if ("count" in details && !Number.isSafeInteger(details.count)) throw Error("Use a whole number for count.");
+    }
+
+    async function api(route, body) {
+        const options = {cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000)};
+        if (body) Object.assign(options, {
+            method: "POST", body: JSON.stringify(body),
+            headers: {"Content-Type": "application/json", "X-VaporGrow-Journal": "1"}
+        });
+        const response = await fetch("/api/garden/" + route, options);
+        if (!response.ok) {
+            const messages = {
+                401: "Sign in again in a separate tab, then retry.",
+                403: "Journal access denied. Check your role.",
+                409: "This request ID was already used. Check the history before logging again.",
+                422: "Check the date, plant and activity details.",
+                503: "Journal unavailable. Check the garden configuration or try again later."
+            };
+            const error = Error(messages[response.status] || "Journal request failed. Try again.");
+            error.status = response.status;
+            throw error;
+        }
+        return response.json();
+    }
+
+    function start() {
+        const el = id => document.getElementById(id);
+        const toggle = el("nav-toggle");
+        const mobile = matchMedia("(max-width: 760px)");
+        function menu(open) {
+            toggle.setAttribute("aria-expanded", String(open));
+            document.body.classList.toggle("nav-closed", !open);
+            toggle.textContent = mobile.matches ? (open ? "Close" : "More") : (open ? "‹  Collapse" : "Menu");
+        }
+        menu(!mobile.matches && innerWidth > 1000);
+        mobile.onchange = () => menu(!mobile.matches);
+        toggle.onclick = () => menu(toggle.getAttribute("aria-expanded") !== "true");
+        document.querySelector(".section-nav").addEventListener("click", e => {
+            if (mobile.matches && e.target !== toggle) menu(false);
+        });
+        const garden = el("garden");
+        if (!garden) return;
+        const config = JSON.parse(garden.dataset.targets);
+        if (!config.seasons) return;
+        const seasons = Object.entries(config.seasons);
+        const plants = seasons.flatMap(([, s]) => Object.entries(s.plants));
+        const names = new Map(plants.map(([name, id]) => [id, name]));
+        const seasonName = id => seasons.find(([, s]) => s.id === id)?.[0] || "Bed only";
+        const status = el("journal-status");
+        const rows = el("journal-rows");
+        const table = rows.closest("table");
+        const more = el("journal-more");
+        const log = el("log-event");
+        const dialog = el("journal-dialog");
+        const form = el("event-form");
+        const activity = el("event-activity");
+        const filters = document.querySelector(".journal-filters");
+        const confirm = el("journal-confirm");
+        const fields = el("event-fields");
+        const save = el("event-save");
+        const error = el("event-error");
+        let user, cursor, generation = 0, pending, saving = false;
+        let chosen = seasons[0][1].id;
+        let chosenPlant = "";
+        let drafts = new Map();
+        for (const id of ["garden-link", "journal-link", "journal"]) el(id).hidden = false;
+
+        for (const prefix of ["filter", "event"]) {
+            const season = el(prefix + "-season");
+            if (prefix === "filter") {
+                season.add(new Option("All seasons", ""));
+                el("filter-activity").add(new Option("All activities", ""));
+            }
+            for (const [name, s] of seasons) season.add(new Option(name, s.id));
+            for (const [key, [name]] of Object.entries(activities))
+                el(prefix + "-activity").add(new Option(name, key));
+            season.onchange = () => fillPlants(prefix);
+            fillPlants(prefix);
+        }
+        function fillPlants(prefix) {
+            const sid = Number(el(prefix + "-season").value);
+            const target = el(prefix + "-plant");
+            target.replaceChildren(new Option(prefix === "event" ? "Whole bed" : "All targets", ""));
+            for (const [, s] of seasons) {
+                if (!sid || sid === s.id)
+                    for (const [code, id] of Object.entries(s.plants)) target.add(new Option(code, id));
+            }
+        }
+        for (const select of garden.querySelectorAll("select[data-season]")) {
+            const season = config.seasons[select.dataset.season];
+            select.onchange = () => {
+                chosen = season.id;
+                chosenPlant = season.plants[select.value] || "";
+                el("filter-season").value = chosen;
+                fillPlants("filter");
+                el("filter-plant").value = chosenPlant;
+                if (user) load();
+            };
+        }
+        function render(item) {
+            const tr = document.createElement("tr");
+            tr.id = "entry-" + item.id;
+            const cell = text => {
+                const td = tr.insertCell();
+                td.textContent = text;
+                return td;
+            };
+            const sub = (td, text) => {
+                const small = document.createElement("small");
+                small.textContent = text;
+                td.append(small);
+            };
+            const day = cell(item.local_date);
+            if (item.occurred_utc) sub(day, local(new Date(item.occurred_utc), item.timezone).slice(11));
+            cell(activities[item.activity]?.[0] || item.activity);
+            sub(cell(names.get(item.plant_id) || (item.plant_id ? "Plant #" + item.plant_id : "Whole bed")),
+                seasonName(item.season_id));
+            const note = cell(item.notes);
+            for (const [k, v] of Object.entries(item.details)) {
+                if (k === "unit" || k === "height_unit") continue;
+                const unit = k === "amount" ? item.details.unit : k === "height" ? item.details.height_unit : "";
+                sub(note, label(k) + " · " + v + (unit ? " " + unit : ""));
+            }
+            const source = cell(label(item.source));
+            if (item.mine || item.actor) sub(source, item.mine ? "You" : item.actor);
+            return tr;
+        }
+
+        async function load(next = false) {
+            const ticket = ++generation;
+            const params = new URLSearchParams({limit: "10", ...(next ? cursor : {})});
+            for (const key of ["season", "plant", "activity", "source"]) {
+                const value = el("filter-" + key).value;
+                if (value) params.set(["season", "plant"].includes(key) ? key + "_id" : key, value);
+            }
+            if (!next) {
+                rows.replaceChildren();
+                table.hidden = true;
+            }
+            more.hidden = true;
+            status.textContent = "Loading journal…";
+            try {
+                const page = await api("entries?" + params);
+                if (ticket !== generation) return;
+                rows.append(...page.items.map(render));
+                cursor = page.next;
+                more.hidden = !cursor;
+                table.hidden = !rows.children.length;
+                status.textContent = !table.hidden ? "" : params.size > 1 ?
+                    "No entries match these filters." : "No entries yet. Record the first bed activity when it happens.";
+            } catch (e) {
+                if (ticket !== generation) return;
+                status.textContent = e.status ? e.message : "History unavailable. Check your login and refresh.";
+                if ([401, 403].includes(e.status)) clearAccess();
+                else more.hidden = !next;
+            }
+        }
+
+        function clearAccess() {
+            user = null;
+            rows.replaceChildren();
+            confirm.replaceChildren();
+            el("journal-role").hidden = table.hidden = more.hidden = log.hidden = filters.hidden = true;
+        }
+        async function refresh() {
+            const ticket = ++generation;
+            clearAccess();
+            status.textContent = "Checking journal access…";
+            try {
+                const me = await api("me");
+                if (ticket !== generation) return;
+                if (me.site_id !== config.site_id || me.bed_id !== config.bed_id) {
+                    status.textContent = "Configured bed does not match this journal.";
+                    return;
+                }
+                user = me;
+                el("journal-role").textContent = me.email + " · " + label(me.role);
+                el("journal-role").hidden = filters.hidden = false;
+                log.hidden = !me.can_write;
+                load();
+            } catch (e) {
+                if (ticket === generation) status.textContent = e.status ? e.message : "Journal unavailable. Check your login and refresh.";
+            }
+        }
+        el("journal-refresh").onclick = refresh;
+        more.onclick = () => load(true);
+        filters.onchange = () => {
+            chosen = Number(el("filter-season").value) || seasons[0][1].id;
+            chosenPlant = el("filter-plant").value;
+            if (chosenPlant) chosen = seasons.find(([, s]) => Object.values(s.plants).includes(+chosenPlant))[1].id;
+            load();
+        };
+        function details() {
+            const box = el("event-details");
+            box.replaceChildren();
+            if (!drafts.has(activity.value)) {
+                const group = [];
+                for (const key of activities[activity.value].slice(1)) {
+                    const field = document.createElement("label");
+                    field.textContent = key === "amount" && ["fungicide", "neem_oil"].includes(activity.value)
+                        ? "Applied volume" : label(key);
+                    const isUnit = key.endsWith("unit");
+                    const control = document.createElement(isUnit ? "select" : "input");
+                    control.name = key;
+                    if (isUnit) {
+                        control.add(new Option("Choose unit", ""));
+                        for (const unit of key === "unit" ? units(activity.value) : ["cm", "in"])
+                            control.add(new Option(unit, unit));
+                    } else if (["amount", "count", "height"].includes(key)) {
+                        control.type = "number";
+                        control.min = key === "count" ? "1" : "0";
+                        control.step = key === "count" ? "1" : "any";
+                        control.inputMode = key === "count" ? "numeric" : "decimal";
+                    } else control.maxLength = 160;
+                    field.append(control);
+                    group.push(field);
+                }
+                drafts.set(activity.value, group);
+            }
+            box.append(...drafts.get(activity.value));
+        }
+        activity.onchange = details;
+        log.onclick = () => {
+            if (!user?.can_write) return;
+            form.reset();
+            drafts.clear();
+            pending = null;
+            error.textContent = "";
+            el("event-season").value = chosen;
+            fillPlants("event");
+            el("event-plant").value = chosenPlant;
+            el("event-date").value = local(new Date(), config.timezone).slice(0, 10);
+            details();
+            dialog.showModal();
+        };
+        dialog.oncancel = e => { if (saving) e.preventDefault(); };
+        el("event-cancel").onclick = () => dialog.close();
+
+        function payload() {
+            const data = {};
+            for (const input of el("event-details").querySelectorAll("[name]")) {
+                if (input.value.trim()) data[input.name] = input.type === "number" ? input.valueAsNumber : input.value.trim();
+            }
+            const notes = el("event-notes").value.trim();
+            validate(data, notes);
+            const day = el("event-date").value;
+            return {
+                site_id: config.site_id, bed_id: config.bed_id,
+                season_id: Number(el("event-season").value),
+                plant_id: Number(el("event-plant").value) || null,
+                activity: activity.value, local_date: day,
+                occurred_utc: timestamp(day, el("event-time").value, config.timezone),
+                notes, details: data
+            };
+        }
+        form.onsubmit = async e => {
+            e.preventDefault();
+            if (saving || !user?.can_write) return;
+            let body;
+            try { body = payload(); }
+            catch (ex) { error.textContent = ex.message; return; }
+            const signature = JSON.stringify(body);
+            if (pending && pending.signature !== signature && pending.uncertain) {
+                error.textContent = "The last save is unconfirmed. Retry unchanged or check history in another tab before starting a new entry.";
+                return;
+            }
+            if (!pending || pending.signature !== signature)
+                pending = {signature, id: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("")};
+            error.textContent = "";
+            saving = fields.disabled = save.disabled = el("event-cancel").disabled = true;
+            save.textContent = "Saving…";
+            try {
+                const identity = await api("me");
+                if (!identity.can_write || identity.email !== user.email ||
+                    identity.site_id !== body.site_id || identity.bed_id !== body.bed_id) {
+                    error.textContent = "Your access changed. Check your account before saving.";
+                    return;
+                }
+                pending.uncertain = true;
+                const saved = await api("entries", {...body, request_id: pending.id});
+                if (!Number.isInteger(saved.id)) throw Error();
+                dialog.close();
+                confirm.replaceChildren();
+                const receipt = document.createElement("details");
+                const summary = document.createElement("summary");
+                summary.textContent = "Saved entry #" + saved.id + " · " + activities[saved.activity][0] + " · " + saved.local_date;
+                const copy = document.createElement("table");
+                const row = render(saved);
+                row.removeAttribute("id");
+                copy.createTBody().append(row);
+                receipt.append(summary, copy);
+                confirm.append(receipt);
+                for (const control of filters.querySelectorAll("select")) control.value = "";
+                fillPlants("filter");
+                load();
+                el("journal-heading").focus();
+            } catch (ex) {
+                if (ex.status === 422) pending.uncertain = false;
+                error.textContent = ex.status ? ex.message : "Could not confirm save. Keep this form open and retry unchanged.";
+            } finally {
+                saving = fields.disabled = save.disabled = el("event-cancel").disabled = false;
+                save.textContent = "Save entry";
+            }
+        };
+        refresh();
+    }
+    return {activities, local, timestamp, units, validate, start};
+})();
+if (typeof module !== "undefined") module.exports = Journal;
+else Journal.start();
