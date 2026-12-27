@@ -84,3 +84,33 @@ class PhotoTests(unittest.TestCase):
             self.assertEqual(self.post().status_code, 413)
         with patch.object(garden_photos, "MAX_PHOTOS", 0):
             self.assertEqual(self.post().status_code, 409)
+
+    def test_iphone_heif_still_and_jpeg_label(self):
+        import pillow_heif
+        photo = io.BytesIO()
+        exif = Image.Exif()
+        exif[36867] = "2026:12:27 13:02:00"
+        exif[315] = "private"
+        pillow_heif.from_pillow(Image.new("RGB", (480, 640), "green")).save(photo, exif=exif.tobytes())
+        self.data = photo.getvalue()
+        for mime in ("image/heic", "image/heif", "image/jpeg"):
+            self.h["Content-Type"] = mime
+            result = self.post()
+            self.assertEqual(result.status_code, 200, result.text)
+        listing = self.client.get(self.url, headers=self.reader).json()
+        self.assertEqual(len(listing), 1)
+        self.assertEqual(listing[0]["captured"], "2026-12-27T13:02:00")
+        path = self.url + "/" + listing[0]["id"] + "/image"
+        with Image.open(io.BytesIO(self.client.get(path, headers=self.reader).content)) as img:
+            self.assertEqual((img.format, img.size), ("JPEG", (480, 640)))
+            self.assertFalse(img.getexif())
+
+    def test_primary_mpo_and_bad_heic(self):
+        photo = io.BytesIO()
+        primary = Image.new("RGB", (640, 480))
+        primary.save(photo, "MPO", save_all=True, append_images=[Image.new("RGB", (80, 60))])
+        self.data = photo.getvalue()
+        self.assertEqual(self.post().status_code, 200)
+        self.h["Content-Type"] = "image/heic"
+        self.data = b"\x00\x00\x00\x18ftypheic" + bytes(30)
+        self.assertEqual(self.post().status_code, 422)

@@ -13,11 +13,14 @@ from pathlib import Path
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
+import pillow_heif
+
 import camera_archive
 
 MAX_BYTES = 12 * 1024 * 1024
 MAX_PHOTOS = 12
-TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
+HEIF = {"image/heic", "image/heif"}
+TYPES = dict.fromkeys(HEIF, "HEIF") | {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 NAME = re.compile(r"([0-9a-f]{64})-(\d{14}|unknown)\.jpg")
 FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
@@ -39,10 +42,29 @@ def entry_key(database, entry, access):
     return hashlib.sha256(json.dumps(row).encode()).hexdigest()
 
 
+def _open_photo(data, mime):
+    # Some phone pickers advertise JPEG even when the payload is a HEIF still.
+    if data[4:8] == b"ftyp" and mime in HEIF | {"image/jpeg"}:
+        raw = bytes(data)
+        if pillow_heif.get_file_mimetype(raw) not in HEIF:
+            raise ValueError("unsupported container")
+        photo = pillow_heif.open_heif(raw, thumbnails=False, depth_images=False, aux_images=False)
+        width, height = photo.size
+        if width * height > 26000000:
+            raise HTTPException(422, "Image exceeds 26 MP")
+        return photo.to_pillow()
+    fmt = "JPEG" if mime in HEIF else TYPES[mime]
+    return Image.open(io.BytesIO(data), formats=[fmt])
+
+
 def normalize(data, mime):
     try:
-        with Image.open(io.BytesIO(data), formats=[TYPES[mime]]) as image:
-            if image.width * image.height > 26000000 or getattr(image, "is_animated", False):
+        with _open_photo(data, mime) as image:
+            if image.width * image.height > 26000000:
+                raise HTTPException(422, "Image exceeds 26 MP")
+            # MPO can represent a still photograph with an auxiliary image.
+            # Use only its primary JPEG, never iterate over the extra frames.
+            if image.format != "MPO" and getattr(image, "is_animated", False):
                 raise ValueError()
             stamp = "unknown"
             try:
@@ -61,8 +83,8 @@ def normalize(data, mime):
             rgb.thumbnail((320, 320))
             rgb.save(thumb, "JPEG", quality=82)
             return stamp, full.getvalue(), thumb.getvalue()
-    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError, OverflowError):
-        raise HTTPException(422, "Use a still JPEG, PNG or WebP up to 26 megapixels") from None
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError, OverflowError, EOFError, RuntimeError):
+        raise HTTPException(422, "Could not decode a still photo. Try exporting as JPEG.") from None
 
 
 @contextmanager

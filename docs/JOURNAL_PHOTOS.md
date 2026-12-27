@@ -2,7 +2,7 @@
 
 Expand an entry and choose Add photos. Selecting files there starts the upload immediately. For a new entry, select files in Log event before saving. The journal saves text first. If a transfer fails, expand the saved entry and select the same files again. Byte-identical uploads to that entry are deduplicated. Open a thumbnail for a larger view. Viewers can read photos. Gardeners and administrators can attach photos to any entry in their configured bed.
 
-Use the phone's camera or library if the system picker offers it. Use JPEG, PNG or static WebP, up to 12 MiB and 26 megapixels each, with 12 per entry. Export HEIC as JPEG and resize large originals before uploading. Camera dates use the EXIF original wall clock when available, without assuming a timezone. A missing date stays unknown. The server corrects orientation, strips metadata and keeps a JPEG up to 2560 pixels on its longest side and a 320 pixel thumbnail. Keep originals separately. This release has no delete or edit controls.
+Use the phone's camera or library if the system picker offers it. Use HEIC/HEIF stills, JPEG, PNG or static WebP, up to 12 MiB and 26 megapixels each, with 12 per entry. Install the pinned pillow-heif wheel from requirements.txt before restarting the service. HEIF collections and multi-picture JPEGs use the primary still only. Motion, depth and auxiliary layers are discarded. Resize large originals before uploading. Camera dates use the EXIF original wall clock when available, without assuming a timezone. A missing date stays unknown. The server corrects orientation, strips metadata and keeps a JPEG up to 2560 pixels on its longest side and a 320 pixel thumbnail. Keep originals separately. This release has no delete or edit controls.
 
 ## Enable after deployment
 
