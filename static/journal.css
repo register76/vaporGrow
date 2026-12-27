@@ -7,6 +7,7 @@ body.nav-closed { --rail: 64px; }
 .header-content .brand { font-size: .68rem; }
 #journal-role { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 main.shell { padding-block-start: 24px; }
+main.shell:has(> #journal.active-view) { max-width: none; }
 main .section-heading { font-size: 1.35rem; }
 .section-nav {
     position: fixed; inset: 0 auto 0 0; width: var(--rail); background: #121e18;
@@ -137,7 +138,7 @@ main.has-views > section.active-view { margin-top: 0; }
 .entry-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .entry-header small { min-width: 0; }
 #journal .entry-header button { flex: none; white-space: nowrap; min-height: 44px; }
-.entry-record p { white-space: pre-wrap; max-width: 85ch; }
+.entry-record p { white-space: pre-wrap; }
 #journal .entry-detail { background: var(--background); }
 @media (min-width: 761px) {
     #journal th:first-child { width: 144px; }

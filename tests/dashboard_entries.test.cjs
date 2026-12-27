@@ -15,3 +15,10 @@ test("entries without notes preview details with units or an entry ID", () => {
     assert.equal(preview({notes: " ", details: {height: 8, height_unit: "in"}}), "Height · 8 in");
     assert.equal(preview({id: 17, details: {}}), "View entry #17");
 });
+
+test("expanded prose reflows while paragraphs and lists remain distinct", () => {
+    const {displayNotes} = require("../static/journal.js");
+    const notes = "Collected soil from 10 locations\r\nthroughout the bed.\n\nPlans:\n- Add\ncompost\n- Water\n\n1. Test\n2. Record";
+    assert.equal(displayNotes(notes),
+        "Collected soil from 10 locations throughout the bed.\n\nPlans:\n- Add compost\n- Water\n\n1. Test\n2. Record");
+});
