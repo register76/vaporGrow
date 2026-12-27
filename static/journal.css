@@ -134,6 +134,9 @@ main.has-views > section.active-view { margin-top: 0; }
 }
 .entry-record { overflow-wrap: anywhere; padding: 6px 10px; line-height: 1.5; }
 .entry-record > * + * { margin-top: 8px; }
+.entry-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.entry-header small { min-width: 0; }
+#journal .entry-header button { flex: none; white-space: nowrap; min-height: 44px; }
 .entry-record p { white-space: pre-wrap; max-width: 85ch; }
 #journal .entry-detail { background: var(--background); }
 @media (min-width: 761px) {
