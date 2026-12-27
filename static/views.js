@@ -55,8 +55,6 @@ function startViews() {
         show(true);
     }
 
-    // Activate the dialog's parent before the journal opens the form.
-    document.getElementById("log-event").addEventListener("click", () => navigate("journal"), true);
     window.addEventListener("hashchange", () => show(true));
     // A direct camera link can arrive before the camera list resolves.
     const camera = document.getElementById("camera-link");

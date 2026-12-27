@@ -17,3 +17,12 @@ test("missing views always fall back to an available page", () => {
         assert.equal(selectView(hash, ["overview"]), "overview");
     }
 });
+
+test("Log event starts hidden beside Refresh and appears only in the journal markup", () => {
+    const html = require("node:fs").readFileSync(require.resolve("../static/index.html"), "utf8");
+    assert.equal(html.match(/id="log-event"/g)?.length, 1);
+    const journal = html.split('<section id="journal"')[1].split("</section>")[0];
+    const actions = journal.split('<div class="journal-actions">')[1].split("</div>")[0];
+    assert.match(actions, /<button id="log-event"[^>]* hidden/);
+    assert.match(actions, /<button id="journal-refresh"/);
+});

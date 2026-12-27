@@ -39,7 +39,6 @@
             <button id="nav-toggle" type="button" aria-expanded="true" aria-controls="monitor-links" title="Collapse menu"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 5h18v14H3z M10 5v14 M17 9l-3 3 3 3"/></svg><span>Menu</span></button>
             <a href="#garden-heading" id="garden-link" hidden title="Garden"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 21v-6Q3 15 3 6q9 0 9 9 M12 12Q12 3 21 3q0 9-9 9 M6 21h12"/></svg><span>Garden</span></a>
             <a href="#journal-heading" id="journal-link" hidden title="Journal"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M5 3h15v18H5z M3 7h4M3 12h4M3 17h4M11 8h5M11 12h5"/></svg><span>Journal</span></a>
-            <button id="log-event" type="button" hidden title="Log event"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 4v16M4 12h16"/></svg><span>Log event</span></button>
         </div>
         <div class="shell section-links" id="monitor-links">
             <a href="#overview-heading" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Overview</span></a>
@@ -58,7 +57,10 @@
         <section id="journal" aria-labelledby="journal-heading" hidden>
             <div class="section-toolbar">
                 <h2 class="section-heading" id="journal-heading" tabindex="-1">Garden journal</h2>
-                <button id="journal-refresh" type="button">Refresh</button>
+                <div class="journal-actions">
+                    <button id="log-event" type="button" hidden title="Log event"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 4v16M4 12h16"/></svg><span>Log event</span></button>
+                    <button id="journal-refresh" type="button">Refresh</button>
+                </div>
             </div>
             <div class="journal-filters" hidden>
                 <label>Season<select id="filter-season"></select></label>
