@@ -129,6 +129,7 @@ const Journal = (() => {
         const save = el("event-save");
         const error = el("event-error");
         let user, cursor, generation = 0, pending, saving = false;
+        let photoPicker;
         let chosen = seasons[0][1].id;
         let chosenPlant = "";
         let drafts = new Map();
@@ -226,6 +227,10 @@ const Journal = (() => {
             toggle.setAttribute("aria-expanded", "false");
             tr.onclick = () => {
                 detail.hidden = !detail.hidden;
+                if (!detail.hidden && user?.photos && typeof JournalPhotos !== "undefined" &&
+                    !body.querySelector(".journal-photos")) {
+                    body.append(JournalPhotos.gallery(item.id, user.can_write));
+                }
                 toggle.setAttribute("aria-expanded", String(!detail.hidden));
             };
             return [tr, detail];
@@ -262,6 +267,8 @@ const Journal = (() => {
         }
 
         function clearAccess() {
+            photoPicker?.label.remove();
+            photoPicker = null;
             user = null;
             rows.replaceChildren();
             confirm.replaceChildren();
@@ -279,6 +286,10 @@ const Journal = (() => {
                     return;
                 }
                 user = me;
+                if (me.photos && me.can_write && typeof JournalPhotos !== "undefined") {
+                    photoPicker = JournalPhotos.picker();
+                    fields.append(photoPicker.label);
+                }
                 el("journal-role").textContent = me.email + " · " + label(me.role);
                 el("journal-role").hidden = filters.hidden = false;
                 log.hidden = !me.can_write;
@@ -364,6 +375,12 @@ const Journal = (() => {
             let body;
             try { body = payload(); }
             catch (ex) { error.textContent = ex.message; return; }
+            const files = Array.from(photoPicker?.input.files || []);
+            const invalid = files.map(file => JournalPhotos.problem(file)).find(Boolean);
+            if (invalid || files.length > 12) {
+                error.textContent = invalid || "Choose up to 12 photos.";
+                return;
+            }
             const signature = JSON.stringify(body);
             if (pending && pending.signature !== signature && pending.uncertain) {
                 error.textContent = "The last save is unconfirmed. Retry unchanged or check history in another tab before starting a new entry.";
@@ -384,6 +401,8 @@ const Journal = (() => {
                 pending.uncertain = true;
                 const saved = await api("entries", {...body, request_id: pending.id});
                 if (!Number.isInteger(saved.id)) throw Error();
+                const result = files.length ? await JournalPhotos.upload(saved.id, files, error) : "";
+                error.textContent = "";
                 dialog.close();
                 confirm.replaceChildren();
                 const receipt = document.createElement("details");
@@ -391,6 +410,11 @@ const Journal = (() => {
                 summary.textContent = "Saved entry #" + saved.id + " · " + activities[saved.activity][0] + " · " + saved.local_date;
                 receipt.append(summary, fullRecord(saved));
                 confirm.append(receipt);
+                if (result) {
+                    const notice = document.createElement("p");
+                    notice.textContent = "Entry saved. " + result;
+                    confirm.append(notice);
+                }
                 for (const control of filters.querySelectorAll("select")) control.value = "";
                 fillPlants("filter");
                 load();
