@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const {problem, upload} = require("../static/photos.js");
 
 test("photo picker limits", () => {
-    assert.ok(problem({type: "image/heic", size: 200}));
+    for (const type of ["image/heic", "image/heif", "", "application/octet-stream"])
+        assert.equal(problem({type, name: "IMG_8163.HEIC", size: 3600000}), "");
+    assert.ok(problem({type: "video/quicktime", name: "x.mov", size: 200}));
     assert.ok(problem({type: "image/jpeg", size: 13 * 1024 ** 2}));
     assert.equal(problem({type: "image/png", size: 200}), "");
 });
