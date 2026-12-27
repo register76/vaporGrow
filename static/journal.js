@@ -85,6 +85,12 @@ const Journal = (() => {
         });
     }
 
+    // Reflow pasted prose only for display. Keep paragraph breaks, headings and list items.
+    function displayNotes(notes) {
+        return notes.replace(/\r\n?/g, "\n").replace(
+            /([^\s:])[ \t]*\n[ \t]*(?![ \t\n]|(?:[-*+•]|\d+[.)])\s)(?=\S)/g, "$1 ");
+    }
+
     function preview(item) {
         return item.notes?.trim().replace(/\s+/g, " ") ||
             detailLines(item.details).join(" · ") || "View entry #" + item.id;
@@ -194,7 +200,7 @@ const Journal = (() => {
             }
             record.append(header);
             for (const line of detailLines(item.details)) add("div", line);
-            if (item.notes) add("p", item.notes);
+            if (item.notes) add("p", displayNotes(item.notes));
             return record;
         }
 
@@ -503,7 +509,7 @@ const Journal = (() => {
         };
         refresh();
     }
-    return {activities, local, timestamp, units, validate, preview, detailLines, start};
+    return {activities, local, timestamp, units, validate, preview, detailLines, displayNotes, start};
 })();
 if (typeof module !== "undefined") module.exports = Journal;
 else Journal.start();
