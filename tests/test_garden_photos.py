@@ -1,0 +1,86 @@
+import io
+import os
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+if __package__:
+    from . import test_garden_api as fixture
+else:
+    import test_garden_api as fixture
+
+
+class PhotoTests(unittest.TestCase):
+    def setUp(self):
+        fixture.GardenAPI.setUpClass()
+        case = fixture.GardenAPI()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        self.root = case.cfg.parent
+        (self.root / "journal").mkdir()
+        self.enterContext(patch.dict(os.environ, VAPORGROW_ARCHIVE_UUID="test",
+                                     VAPORGROW_JOURNAL_PHOTOS="1", VAPORGROW_ARCHIVE_MIN_FREE_MIB="0"))
+        self.enterContext(patch("camera_archive.MEDIA", self.root))
+        self.mount = self.enterContext(patch("camera_archive._verify_media"))
+        self.client = case.client
+        self.h = case.headers() | {"Content-Type": "image/jpeg"}
+        self.reader = case.headers("reader") | {"Content-Type": "image/jpeg"}
+        entry = self.client.post(fixture.ENTRIES, headers=case.headers(), json=case.entry).json()
+        self.url = fixture.ENTRIES + "/" + str(entry["id"]) + "/photos"
+        photo = io.BytesIO()
+        exif = Image.Exif()
+        exif[36867] = "2026:12:26 13:24:00"
+        exif[274] = 6
+        exif[315] = "private"
+        Image.new("RGB", (640, 400), "green").save(photo, "JPEG", exif=exif)
+        self.data = photo.getvalue()
+
+    def post(self):
+        return self.client.post(self.url, headers=self.h, content=self.data)
+
+    def test_upload_retry_thumbnail_and_privacy(self):
+        first = self.post()
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(first.json(), self.post().json())
+        result = self.client.get(self.url, headers=self.reader)
+        self.assertEqual(result.json(), [first.json() | {"captured": "2026-12-26T13:24:00"}])
+        for size, expected in (("thumb", (200, 320)), ("image", (400, 640))):
+            path = self.url + "/" + first.json()["id"] + "/" + size
+            self.assertEqual(self.client.get(path).status_code, 401)
+            r = self.client.get(path, headers=self.reader)
+            self.assertIn("no-store", r.headers["cache-control"])
+            with Image.open(io.BytesIO(r.content)) as img:
+                self.assertEqual(img.size, expected)
+                self.assertFalse(img.getexif())
+
+    def test_auth_and_validation(self):
+        for headers, expected in (({}, 401), (self.reader, 403),
+                                  (self.h | {"Origin": "https://other.example"}, 403),
+                                  (self.h | {"Content-Type": "text/plain"}, 415),
+                                  (self.h, 422)):
+            r = self.client.post(self.url, headers=headers, content=b"invalid")
+            self.assertEqual(r.status_code, expected)
+        self.assertEqual(self.client.get(fixture.ENTRIES + "/999/photos", headers=self.h).status_code, 404)
+        self.assertEqual(list((self.root / "journal").iterdir()), [])
+
+    def test_media_failure(self):
+        self.mount.side_effect = OSError()
+        self.assertEqual(self.post().status_code, 503)
+        self.mount.side_effect = None
+        with patch.dict(os.environ, VAPORGROW_ARCHIVE_MIN_FREE_MIB="999999999"):
+            self.assertEqual(self.post().status_code, 507)
+        self.assertEqual(self.client.get(self.url, headers=self.reader).json(), [])
+        with patch.dict(os.environ, VAPORGROW_JOURNAL_PHOTOS="0"):
+            self.assertEqual(self.post().status_code, 503)
+
+    def test_scope_and_limit(self):
+        from types import SimpleNamespace
+        from fastapi import HTTPException
+        import garden_photos
+        with self.assertRaises(HTTPException) as error:
+            garden_photos.entry_key(self.root / "db", 1, SimpleNamespace(site_id=1, bed_id=2))
+        self.assertEqual(error.exception.status_code, 404)
+        with patch.object(garden_photos, "MAX_BYTES", 10):
+            self.assertEqual(self.post().status_code, 413)
+        with patch.object(garden_photos, "MAX_PHOTOS", 0):
+            self.assertEqual(self.post().status_code, 409)

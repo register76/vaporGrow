@@ -4,7 +4,9 @@ import sqlite3
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+
+import garden_photos as photos
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
@@ -34,18 +36,29 @@ class GardenRoute(APIRoute):
                             or headers.getlist("x-vaporgrow-journal") != ["1"]):
                         raise HTTPException(403, "Garden write denied")
                     types = headers.getlist("content-type")
-                    if len(types) != 1 or types[0].split(";")[0].strip().lower() != "application/json":
-                        raise HTTPException(415, "JSON required")
-                    if (not headers.get("content-length", "").isdecimal()
-                            or int(headers["content-length"]) > 65536
-                            or len(await request.body()) > 65536):
+                    mime = types[0].split(";")[0].strip().lower() if len(types) == 1 else ""
+                    upload = self.path.endswith("/photos")
+                    if mime not in (photos.TYPES if upload else {"application/json"}):
+                        raise HTTPException(415, "Unsupported content type")
+                    limit = photos.MAX_BYTES if upload else 65536
+                    length = headers.get("content-length", "")
+                    if not length.isdecimal() or int(length) > limit:
+                        raise HTTPException(413, "Request too large")
+                    if upload:
+                        data = bytearray()
+                        async for chunk in request.stream():
+                            if len(data) + len(chunk) > limit:
+                                raise HTTPException(413, "Photo too large")
+                            data.extend(chunk)
+                        request.state.photo = (data, mime)
+                    elif len(await request.body()) > limit:
                         raise HTTPException(413, "Entry too large")
                 response = await handle(request)
             except Conflict:
                 response = JSONResponse({"detail": "Request ID already used"}, 409)
             except (RequestValidationError, ValueError, OverflowError):
                 response = JSONResponse({"detail": "Invalid garden request"}, 422)
-            except (sqlite3.Error, KeyError):
+            except (sqlite3.Error, KeyError, OSError):
                 response = JSONResponse({"detail": "Garden unavailable"}, 503)
             except HTTPException as exc:
                 response = JSONResponse({"detail": exc.detail}, exc.status_code)
@@ -68,7 +81,7 @@ def garden_router(database):
     @router.get("/me")
     def me(request: Request):
         user = request.state.gardener
-        return {"email": user.email, "role": user.role, "can_write": user.can_write,
+        return {"photos": photos.enabled(), "email": user.email, "role": user.role, "can_write": user.can_write,
                 "site_id": user.access.site_id, "bed_id": user.access.bed_id}
 
     @router.get("/entries")
@@ -87,5 +100,21 @@ def garden_router(database):
         if (entry.site_id, entry.bed_id) != (user.access.site_id, user.access.bed_id):
             raise HTTPException(403, "Garden write denied")
         return present(save(database, entry.model_dump(), actor=user.email), user)
+
+    def key(request, entry):
+        return photos.entry_key(database, entry, request.state.gardener.access)
+
+    @router.get("/entries/{entry}/photos")
+    def list_photos(request: Request, entry: int):
+        return photos.photos(key(request, entry))
+
+    @router.post("/entries/{entry}/photos")
+    def add_photo(request: Request, entry: int):
+        return photos.store(key(request, entry), *request.state.photo)
+
+    @router.get("/entries/{entry}/photos/{digest}/{size}")
+    def get_photo(request: Request, entry: int, digest: str, size: str):
+        data = photos.read(key(request, entry), digest, size)
+        return Response(data, media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
 
     return router
