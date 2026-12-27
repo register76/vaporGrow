@@ -15,11 +15,13 @@ main .section-heading { font-size: 1.35rem; }
 }
 .journal-nav, .section-links { display: grid; gap: 5px; padding: 14px; }
 .section-nav :is(a,button) { display: flex; align-items: center; gap: 10px; }
-.section-nav svg {
+.section-nav svg, #log-event svg {
     flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
     stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
 }
-.section-nav #log-event { justify-content: center; }
+.journal-actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.journal-actions button { white-space: nowrap; }
+#log-event:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }
 .journal-nav { border-bottom: 1px solid var(--border); }
 .section-links a, .journal-nav a, .journal-nav button, #journal button {
     color: var(--text); text-decoration: none; padding: 9px 12px; font: 600 .9rem/1.4 system-ui;
@@ -29,7 +31,7 @@ main .section-heading { font-size: 1.35rem; }
 .journal-nav #nav-toggle { color: var(--muted); border: none; }
 .section-nav a:hover, #journal button:hover, .section-nav button:hover { background: var(--border); }
 .section-nav a[aria-current] { color: var(--accent); background: #203a2c; box-shadow: inset 3px 0 var(--accent); }
-.section-nav #log-event, #journal #event-save {
+#journal #log-event, #journal #event-save {
     color: #0c2617; background: var(--accent); text-align: center; border: none;
 }
 #journal button:disabled { opacity: .55; }
