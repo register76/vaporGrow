@@ -170,7 +170,7 @@ const Journal = (() => {
         const targetName = item => names.get(item.plant_id) || (item.plant_id ? "Plant #" + item.plant_id : "Whole bed");
         const entryTime = item => item.occurred_utc ? local(new Date(item.occurred_utc), item.timezone).slice(11) : "";
 
-        function fullRecord(item) {
+        function fullRecord(item, editable = false) {
             const record = document.createElement("div");
             record.className = "entry-record";
             const add = (tag, value) => {
@@ -179,8 +179,20 @@ const Journal = (() => {
                 record.append(element);
             };
             const author = item.actor || (item.mine ? "You" : "");
-            add("small", ["Entry #" + item.id, seasonName(item.season_id), targetName(item), entryTime(item),
-                label(item.source), author].filter(Boolean).join(" · "));
+            const header = document.createElement("div");
+            header.className = "entry-header";
+            const metadata = document.createElement("small");
+            metadata.textContent = ["Entry #" + item.id, seasonName(item.season_id), targetName(item), entryTime(item),
+                label(item.source), author].filter(Boolean).join(" · ");
+            header.append(metadata);
+            if (editable) {
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.textContent = "Edit entry";
+                edit.onclick = () => openForm(item);
+                header.append(edit);
+            }
+            record.append(header);
             for (const line of detailLines(item.details)) add("div", line);
             if (item.notes) add("p", item.notes);
             return record;
@@ -222,14 +234,9 @@ const Journal = (() => {
             detail.hidden = true;
             const body = detail.insertCell();
             body.colSpan = 5;
-            body.append(fullRecord(item));
-            if (item.source === "manual" && user.can_write && (item.mine || user.role === "administrator")) {
-                const edit = document.createElement("button");
-                edit.type = "button";
-                edit.textContent = "Edit entry";
-                edit.onclick = () => openForm(item);
-                body.append(edit);
-            }
+            const editable = item.source === "manual" && user.can_write &&
+                (item.mine || user.role === "administrator");
+            body.append(fullRecord(item, editable));
             if (item.version) {
                 const history = document.createElement("details");
                 const summary = document.createElement("summary");
