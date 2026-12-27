@@ -63,6 +63,24 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(self.client.get(fixture.ENTRIES + "/999/photos", headers=self.h).status_code, 404)
         self.assertEqual(list((self.root / "journal").iterdir()), [])
 
+    def test_history_counts_published_photos_without_requiring_media(self):
+        def entry():
+            result = self.client.get(fixture.ENTRIES, headers=self.reader)
+            self.assertEqual(result.status_code, 200)
+            self.assertNotIn("request_id", result.text)
+            return result.json()["items"][0]
+
+        self.assertEqual(entry()["photo_count"], 0)
+        self.assertEqual(self.post().status_code, 200)
+        self.assertEqual(self.post().status_code, 200)
+        self.assertEqual(entry()["photo_count"], 1)
+        self.mount.side_effect = OSError()
+        self.assertNotIn("photo_count", entry())
+        self.mount.reset_mock()
+        with patch.dict(os.environ, VAPORGROW_JOURNAL_PHOTOS="0"):
+            self.assertNotIn("photo_count", entry())
+        self.mount.assert_not_called()
+
     def test_media_failure(self):
         self.mount.side_effect = OSError()
         self.assertEqual(self.post().status_code, 503)

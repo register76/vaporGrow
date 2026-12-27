@@ -85,7 +85,7 @@ const JournalPhotos = (() => {
         dialog.showModal();
     }
 
-    function gallery(entry, canWrite) {
+    function gallery(entry, canWrite, onCount) {
         const container = document.createElement("div");
         container.className = "journal-photos";
         const grid = document.createElement("div");
@@ -98,7 +98,9 @@ const JournalPhotos = (() => {
                 const r = await fetch(base(entry), {redirect: "error", cache: "no-store",
                     signal: AbortSignal.timeout(15000)});
                 if (!r.ok) throw Error();
-                for (const [index, photo] of (await r.json()).entries()) {
+                const photos = await r.json();
+                onCount?.(photos.length);
+                for (const [index, photo] of photos.entries()) {
                     const path = base(entry) + "/" + photo.id;
                     const caption = photo.captured ? photo.captured.replace("T", " ") : "Photo " + (index + 1);
                     const button = document.createElement("button");
