@@ -2,12 +2,11 @@
 :root { --rail: 184px; --section-gap: 32px; --radius: 8px; }
 body { padding-left: var(--rail); }
 body.nav-closed { --rail: 64px; }
-.header-content { padding-block: 14px; }
+.header-content { max-width: none; padding-block: 14px; }
 .header-content h1 { font-size: 1.55rem; }
 .header-content .brand { font-size: .68rem; }
 #journal-role { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 main.shell { padding-block-start: 24px; }
-body:has(#journal.active-view) .app-header .shell,
 main.shell:has(> #journal.active-view) { max-width: none; }
 main .section-heading { font-size: 1.35rem; }
 .section-nav {
