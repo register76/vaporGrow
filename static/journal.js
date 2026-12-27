@@ -231,7 +231,24 @@ const Journal = (() => {
             cell(targetName(item));
             const summary = document.createElement("span");
             summary.textContent = preview(item);
-            cell("").append(summary);
+            const line = document.createElement("div");
+            line.className = "entry-preview";
+            line.append(summary);
+            cell("").append(line);
+            function showCount(count) {
+                line.querySelector(".photo-count")?.remove();
+                if (!Number.isInteger(count) || count < 1) return;
+                const badge = document.createElement("span");
+                badge.className = "photo-count";
+                badge.setAttribute("role", "img");
+                badge.title = count + (count === 1 ? " photo" : " photos");
+                badge.setAttribute("aria-label", badge.title);
+                const camera = document.querySelector("#camera-link svg");
+                if (camera) badge.append(camera.cloneNode(true));
+                badge.append(String(count));
+                line.append(badge);
+            }
+            showCount(item.photo_count);
             cell(label(item.source));
 
             const detail = document.createElement("tr");
@@ -277,7 +294,7 @@ const Journal = (() => {
                 detail.hidden = !detail.hidden;
                 if (!detail.hidden && user?.photos && typeof JournalPhotos !== "undefined" &&
                     !body.querySelector(".journal-photos")) {
-                    body.append(JournalPhotos.gallery(item.id, user.can_write));
+                    body.append(JournalPhotos.gallery(item.id, user.can_write, showCount));
                 }
                 toggle.setAttribute("aria-expanded", String(!detail.hidden));
             };

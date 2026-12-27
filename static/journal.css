@@ -7,6 +7,7 @@ body.nav-closed { --rail: 64px; }
 .header-content .brand { font-size: .68rem; }
 #journal-role { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 main.shell { padding-block-start: 24px; }
+body:has(#journal.active-view) .app-header .shell,
 main.shell:has(> #journal.active-view) { max-width: none; }
 main .section-heading { font-size: 1.35rem; }
 .section-nav {
@@ -60,7 +61,6 @@ main .section-heading { font-size: 1.35rem; }
 #journal th, #journal td { padding: 11px; vertical-align: top; border-bottom: 1px solid var(--border); }
 #journal th, #journal small, #journal-status { color: var(--muted); }
 #journal small { display: block; font-size: .8rem; }
-#journal th:nth-child(4), #journal td:nth-child(4) { width: 36%; white-space: pre-wrap; }
 #journal-status { margin: 16px; font-size: .92rem; }
 #journal-status:empty, #event-error:empty, #event-details:empty { display: none; }
 #journal-more { margin: 12px; }
@@ -132,7 +132,13 @@ main.has-views > section.active-view { margin-top: 0; }
     border-width: 0 2px 2px 0; transform: rotate(-45deg); margin-left: 3px;
 }
 .entry-toggle[aria-expanded=true]::before { transform: rotate(45deg); }
-#journal .entry-summary span {
+.entry-preview { display: flex; align-items: center; gap: 10px; }
+.photo-count {
+    display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto;
+    color: var(--accent); font-variant-numeric: tabular-nums; flex: none;
+}
+.photo-count svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.entry-preview > span:first-child {
     display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .entry-record { overflow-wrap: anywhere; padding: 6px 10px; line-height: 1.5; }
@@ -144,7 +150,10 @@ main.has-views > section.active-view { margin-top: 0; }
 #journal .entry-detail { background: var(--background); }
 @media (min-width: 761px) {
     #journal th:first-child { width: 144px; }
-    #journal th:nth-child(4), #journal td:nth-child(4) { width: 34%; }
+    #journal th:nth-child(2) { width: clamp(124px, 14vw, 190px); }
+    #journal th:nth-child(3) { width: clamp(94px, 12vw, 160px); }
+    #journal th:nth-child(5) { width: 94px; }
+    #journal .entry-summary td { overflow-wrap: anywhere; }
     #journal .entry-summary small { margin-left: 19px; }
 }
 @media (max-width: 760px) {

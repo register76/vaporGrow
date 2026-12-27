@@ -99,6 +99,7 @@ def garden_router(database):
         page = history(database, site_id=user.access.site_id, bed_id=user.access.bed_id,
                        season_id=season_id, plant_id=plant_id, activity=activity, source=source,
                        limit=limit, before_date=before_date, before_id=before_id)
+        photos.add_counts(page["items"])
         return {"items": [present(row, user) for row in page["items"]], "next": page["next"]}
 
     @router.post("/entries")

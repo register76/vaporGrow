@@ -39,7 +39,11 @@ def entry_key(database, entry, access):
     if not row:
         raise HTTPException(404, "Entry unavailable")
     # Bind to the original submission even if a database rollback reuses its numeric ID.
-    return hashlib.sha256(json.dumps(row).encode()).hexdigest()
+    return _key(row)
+
+
+def _key(identity):
+    return hashlib.sha256(json.dumps(identity).encode()).hexdigest()
 
 
 def _open_photo(data, mime):
@@ -88,7 +92,7 @@ def normalize(data, mime):
 
 
 @contextmanager
-def folder(key, write=False):
+def _journal_root(write=False):
     import fcntl
     root = os.open(camera_archive.MEDIA, FLAGS)
     try:
@@ -100,29 +104,58 @@ def folder(key, write=False):
             device = os.fstat(root).st_dev
             if os.fstat(base).st_dev != device:
                 raise OSError("Unexpected media directory")
-            if write:
-                try:
-                    os.mkdir(key, 0o700, dir_fd=base)
-                    os.fsync(base)
-                except FileExistsError:
-                    pass
-            try:
-                fd = os.open(key, FLAGS, dir_fd=base)
-            except FileNotFoundError:
-                if write:
-                    raise
-                yield None
-                return
-            try:
-                if os.fstat(fd).st_dev != device:
-                    raise OSError("Unexpected photo directory")
-                yield fd
-            finally:
-                os.close(fd)
+            yield base, device
         finally:
             os.close(base)
     finally:
         os.close(root)
+
+
+@contextmanager
+def _entry_folder(base, device, key, write=False):
+    if write:
+        try:
+            os.mkdir(key, 0o700, dir_fd=base)
+            os.fsync(base)
+        except FileExistsError:
+            pass
+    try:
+        fd = os.open(key, FLAGS, dir_fd=base)
+    except FileNotFoundError:
+        if write:
+            raise
+        yield None
+        return
+    try:
+        if os.fstat(fd).st_dev != device:
+            raise OSError("Unexpected photo directory")
+        yield fd
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def folder(key, write=False):
+    with _journal_root(write) as (base, device):
+        with _entry_folder(base, device, key, write) as fd:
+            yield fd
+
+
+def add_counts(rows):
+    """Count published photos for one authorized page without opening images."""
+    if not rows or not enabled():
+        return
+    try:
+        with _journal_root() as (base, device):
+            for row in rows:
+                key = _key([row[name] for name in ("site_id", "bed_id", "id", "actor", "request_id")])
+                try:
+                    with _entry_folder(base, device, key) as fd:
+                        row["photo_count"] = len(catalog(fd))
+                except OSError:
+                    continue  # Leave an unavailable count unknown.
+    except (OSError, ValueError, KeyError):
+        return  # Journal text remains available during a media outage.
 
 
 def catalog(fd):
