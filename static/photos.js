@@ -2,8 +2,8 @@
 
 const JournalPhotos = (() => {
     const base = id => "/api/garden/entries/" + id + "/photos";
-    const formats = ["image/jpeg", "image/png", "image/webp"];
-    const help = "JPEG, PNG or WebP · 12 MB and 26 MP per photo · 12 per entry";
+    const formats = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+    const help = "HEIC, HEIF, JPEG, PNG or WebP · 12 MiB and 26 MP per photo · 12 per entry";
 
     function selectFiles() {
         const input = document.createElement("input");
@@ -23,8 +23,14 @@ const JournalPhotos = (() => {
         return {label, input};
     }
 
+    function photoType(file) {
+        if ((!file.type || file.type === "application/octet-stream") && /\.hei[cf]$/i.test(file.name))
+            return "image/heic";
+        return file.type;
+    }
+
     function problem(file) {
-        if (!formats.includes(file.type)) return "Choose JPEG, PNG or WebP. Export HEIC as JPEG first.";
+        if (!formats.includes(photoType(file))) return "Choose HEIC, HEIF, JPEG, PNG or WebP.";
         if (file.size > 12 * 1024 * 1024) return "Choose a photo under 12 MB.";
         return "";
     }
@@ -37,14 +43,20 @@ const JournalPhotos = (() => {
                 if (problem(file)) throw Error(problem(file));
                 const response = await fetch(base(entry), {
                     method: "POST", body: file, redirect: "error", cache: "no-store",
-                    headers: {"Content-Type": file.type, "X-VaporGrow-Journal": "1"},
+                    headers: {"Content-Type": photoType(file), "X-VaporGrow-Journal": "1"},
                     signal: AbortSignal.timeout(90000)
                 });
                 const messages = {
                     401: "Sign in again.", 403: "Photo access denied.", 409: "Photo limit reached.",
-                    413: "Photo too large.", 422: "Check the format and 26 MP limit.",
+                    413: "Photo too large.",
                     503: "Photo storage unavailable.", 507: "Insufficient media space."
                 };
+                if (response.status === 422) {
+                    const result = await response.json().catch(() => ({}));
+                    throw Error(result.detail === "Image exceeds 26 MP" ?
+                        "Image exceeds 26 MP. Choose a smaller copy." :
+                        "Could not read this photo. Try a JPEG export.");
+                }
                 if (!response.ok) throw Error(messages[response.status] || "Upload failed.");
                 const saved = await response.json();
                 if (!saved.id) throw Error("Upload unconfirmed.");
