@@ -58,7 +58,7 @@ Cloudflare Access controls entry to the remote dashboard. FastAPI verifies the s
 | Gardener | Yes | Yes | No |
 | Administrator | Yes | Yes | Yes |
 
-Operators manage roles on the VM. The journal currently has no edit, delete or irrigation commands. Keep real email mappings, credentials, tokens and operational data outside Git.
+Operators manage roles on the VM. Manual entries support [editing with revision history](docs/GJ-003C.md#correct-an-entry). The journal has no delete or irrigation commands. Keep real email mappings, credentials, tokens and operational data outside Git.
 
 ## Development roadmap
 
@@ -77,7 +77,7 @@ The [garden and dashboard design](docs/GARDEN_JOURNAL.md) describes the field tr
 | GJ-009 · Harvest | Record yield and flavor by plant or batch and aggregate compatible units. |
 | GJ-010 · Season report | Reconstruct the season from sowing to harvest and identify gaps. |
 
-**First field trial.** Save a real soil preparation or sowing event from a phone with the station disconnected and the server reachable. Retry the submission and confirm exactly one entry appears after a desktop refresh. Preserve unsaved input when a request fails. Corrections need a revision history and remain open work.
+**First field trial.** Save a real soil preparation or sowing event from a phone with the station disconnected and the server reachable. Retry the submission and confirm exactly one entry appears after a desktop refresh. Preserve unsaved input when a request fails. Verify a correction retains the original in revision history.
 
 ### Soil chemistry
 

@@ -148,3 +148,32 @@ class GardenAPI(unittest.TestCase):
             self.assertEqual(self.client.get(ME, headers=self.headers(key=self.other, kid="b")).status_code, 200)
             self.fetch.side_effect = jwt.PyJWKClientError("offline")
             self.assertEqual(self.client.get(ME, headers=self.headers()).status_code, 503)
+
+    def test_edit_entry_and_history(self):
+        def post(data, name="helper"):
+            return self.client.post(ENTRIES, headers=self.headers(name), json=data)
+
+        original = self.entry | dict(activity="soil_test", details={"lab": "if/IFAS"})
+        item = post(original).json()
+        edit = original | dict(entry_id=item["id"], version=0, request_id="edit",
+                               details={"lab": "UF/IFAS"})
+        self.assertEqual(post(edit, "reader").status_code, 403)
+        self.assertEqual(post(edit | {"bed_id": 2}).status_code, 403)
+        self.assertEqual(post(edit | {"plant_id": 999}).status_code, 422)
+        saved = post(edit).json()
+        self.assertEqual(saved["version"], 1)
+        self.assertEqual(saved["id"], item["id"])
+        self.assertEqual(post(edit).json(), saved)
+        self.assertEqual(post(edit | {"request_id": "stale"}).status_code, 409)
+        self.assertEqual(post(original).json()["details"], edit["details"])
+        admin = edit | dict(version=1, request_id="admin", notes="updated")
+        self.assertEqual(post(admin, "owner").json()["actor"], "helper@example.org")
+        history = ENTRIES + "?revisions_for=" + str(item["id"])
+        previous = self.client.get(history, headers=self.headers("reader")).json()
+        self.assertEqual(len(previous), 2)
+        self.assertNotIn("@", str(previous))
+        self.assertNotIn("request_id", str(previous))
+        self.assertEqual(previous[-1]["previous"]["details"], original["details"])
+        self.assertEqual(self.client.get(ENTRIES, headers=self.headers()).json()["items"][0]["version"], 2)
+        other = post(original, "owner").json()
+        self.assertEqual(post(edit | {"entry_id": other["id"]}).status_code, 403)

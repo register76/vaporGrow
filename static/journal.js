@@ -129,7 +129,7 @@ const Journal = (() => {
         const save = el("event-save");
         const error = el("event-error");
         let user, cursor, generation = 0, pending, saving = false;
-        let photoPicker;
+        let photoPicker, editing;
         let chosen = seasons[0][1].id;
         let chosenPlant = "";
         let drafts = new Map();
@@ -223,6 +223,41 @@ const Journal = (() => {
             const body = detail.insertCell();
             body.colSpan = 5;
             body.append(fullRecord(item));
+            if (item.source === "manual" && user.can_write && (item.mine || user.role === "administrator")) {
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.textContent = "Edit entry";
+                edit.onclick = () => openForm(item);
+                body.append(edit);
+            }
+            if (item.version) {
+                const history = document.createElement("details");
+                const summary = document.createElement("summary");
+                summary.textContent = "Revision history (" + item.version + ")";
+                const list = document.createElement("div");
+                history.append(summary, list);
+                history.ontoggle = async () => {
+                    if (!history.open || history.dataset.loaded) return;
+                    history.dataset.loaded = "1";
+                    list.textContent = "Loading…";
+                    try {
+                        const changes = await api("entries?revisions_for=" + item.id);
+                        list.replaceChildren();
+                        for (const change of changes) {
+                            const heading = document.createElement("strong");
+                            const old = change.previous;
+                            heading.textContent = old.local_date + " · " + activities[old.activity][0] +
+                                " · Replaced by " + change.editor + " on " +
+                                local(new Date(change.edited_utc), config.timezone).replace("T", " ") + " ET";
+                            list.append(heading, fullRecord(old));
+                        }
+                    } catch {
+                        delete history.dataset.loaded;
+                        list.textContent = "Could not load history. Close and reopen to retry.";
+                    }
+                };
+                body.append(history);
+            }
             toggle.setAttribute("aria-controls", detail.id);
             toggle.setAttribute("aria-expanded", "false");
             tr.onclick = () => {
@@ -336,19 +371,44 @@ const Journal = (() => {
             box.append(...drafts.get(activity.value));
         }
         activity.onchange = details;
-        log.onclick = () => {
+        log.onclick = () => openForm(null);
+        function openForm(item) {
             if (!user?.can_write) return;
             form.reset();
+            editing = item;
+            el("event-heading").textContent = item ? "Edit entry #" + item.id : "Log event";
+            save.textContent = item ? "Save changes" : "Save entry";
+            if (photoPicker) photoPicker.label.hidden = Boolean(item);
             drafts.clear();
             pending = null;
             error.textContent = "";
-            el("event-season").value = chosen;
+            const season = el("event-season");
+            const plant = el("event-plant");
+            season.querySelector("[data-temporary]")?.remove();
+            season.value = item ? item.season_id ?? "" : chosen;
+            if (item && season.selectedIndex < 0) {
+                const option = new Option(item.season_id ? "Season #" + item.season_id : "Bed only",
+                    item.season_id ?? "", false, true);
+                option.dataset.temporary = "1";
+                season.add(option);
+            }
             fillPlants("event");
-            el("event-plant").value = chosenPlant;
-            el("event-date").value = local(new Date(), config.timezone).slice(0, 10);
+            plant.value = item ? item.plant_id ?? "" : chosenPlant;
+            if (item?.plant_id && plant.selectedIndex < 0)
+                plant.add(new Option(targetName(item), item.plant_id, false, true));
+            el("event-date").value = item?.local_date ?? local(new Date(), config.timezone).slice(0, 10);
+            if (item) {
+                activity.value = item.activity;
+                el("event-time").value = entryTime(item);
+                el("event-notes").value = item.notes;
+            }
             details();
+            if (item) {
+                for (const input of el("event-details").querySelectorAll("[name]"))
+                    input.value = item.details[input.name] ?? "";
+            }
             dialog.showModal();
-        };
+        }
         dialog.oncancel = e => { if (saving) e.preventDefault(); };
         el("event-cancel").onclick = () => dialog.close();
 
@@ -357,15 +417,18 @@ const Journal = (() => {
             for (const input of el("event-details").querySelectorAll("[name]")) {
                 if (input.value.trim()) data[input.name] = input.type === "number" ? input.valueAsNumber : input.value.trim();
             }
-            const notes = el("event-notes").value.trim();
+            const notes = el("event-notes").value;
             validate(data, notes);
+            const time = el("event-time").value;
             const day = el("event-date").value;
             return {
                 site_id: config.site_id, bed_id: config.bed_id,
-                season_id: Number(el("event-season").value),
+                ...(editing ? {entry_id: editing.id, version: editing.version || 0} : {}),
+                season_id: Number(el("event-season").value) || null,
                 plant_id: Number(el("event-plant").value) || null,
                 activity: activity.value, local_date: day,
-                occurred_utc: timestamp(day, el("event-time").value, config.timezone),
+                occurred_utc: editing && editing.local_date === day && time === entryTime(editing)
+                    ? editing.occurred_utc : timestamp(day, time, config.timezone),
                 notes, details: data
             };
         }
@@ -375,7 +438,7 @@ const Journal = (() => {
             let body;
             try { body = payload(); }
             catch (ex) { error.textContent = ex.message; return; }
-            const files = Array.from(photoPicker?.input.files || []);
+            const files = editing ? [] : Array.from(photoPicker?.input.files || []);
             const invalid = files.map(file => JournalPhotos.problem(file)).find(Boolean);
             if (invalid || files.length > 12) {
                 error.textContent = invalid || "Choose up to 12 photos.";
@@ -421,10 +484,14 @@ const Journal = (() => {
                 el("journal-heading").focus();
             } catch (ex) {
                 if (ex.status === 422) pending.uncertain = false;
+                if (editing && ex.status === 409) {
+                    error.textContent = "This entry changed. Copy your changes, cancel and refresh before editing again.";
+                    return;
+                }
                 error.textContent = ex.status ? ex.message : "Could not confirm save. Keep this form open and retry unchanged.";
             } finally {
                 saving = fields.disabled = save.disabled = el("event-cancel").disabled = false;
-                save.textContent = "Save entry";
+                save.textContent = editing ? "Save changes" : "Save entry";
             }
         };
         refresh();

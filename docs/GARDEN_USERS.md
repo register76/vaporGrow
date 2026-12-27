@@ -16,8 +16,7 @@ There is no journal-only account or per-person note privacy.
 | gardener | Yes | Yes | No |
 | administrator | Yes | Yes | Yes |
 
-No role grants irrigation control, user management in the browser, editing
-or deletion. These permissions cover the API. The GJ-003C form is pending.
+Gardeners may edit their own manual entries. Administrators may edit any manual entry in the configured bed. All readers can see previous versions. No role grants irrigation control, user management in the browser or deletion.
 
 ## 1. Check Cloudflare Access
 
