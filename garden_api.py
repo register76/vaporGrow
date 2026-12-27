@@ -10,7 +10,7 @@ import garden_photos as photos
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
-from garden_journal import Activity, Conflict, Entry, Source, history, save
+from garden_journal import Activity, Conflict, Entry, Source, history, save, Edit, revise, revisions
 
 
 def identify(request):
@@ -87,18 +87,33 @@ def garden_router(database):
     @router.get("/entries")
     def entries(request: Request, season_id: int | None = None, plant_id: int | None = None,
                 activity: Activity | None = None, source: Source | None = None,
-                limit: int = 50, before_date: str | None = None, before_id: int | None = None):
+                limit: int = 50, before_date: str | None = None, before_id: int | None = None,
+                revisions_for: int | None = None):
         user = request.state.gardener
+        if revisions_for is not None:
+            changes = revisions(database, revisions_for, user.access.site_id, user.access.bed_id)
+            return [{"previous": present(row, user), "edited_utc": instant,
+                     "editor": editor if user.role == "administrator" else
+                     ("You" if editor == user.email else "Another gardener")}
+                    for row, editor, instant in changes]
         page = history(database, site_id=user.access.site_id, bed_id=user.access.bed_id,
                        season_id=season_id, plant_id=plant_id, activity=activity, source=source,
                        limit=limit, before_date=before_date, before_id=before_id)
         return {"items": [present(row, user) for row in page["items"]], "next": page["next"]}
 
     @router.post("/entries")
-    def submit(request: Request, entry: Entry):
+    def submit(request: Request, entry: Entry | Edit):
         user = request.state.gardener
         if (entry.site_id, entry.bed_id) != (user.access.site_id, user.access.bed_id):
             raise HTTPException(403, "Garden write denied")
+        if isinstance(entry, Edit):
+            try:
+                return present(revise(database, entry, actor=user.email,
+                                      administrator=user.role == "administrator"), user)
+            except PermissionError:
+                raise HTTPException(403, "Garden edit denied")
+            except Conflict:
+                raise HTTPException(409, "Entry changed. Refresh before editing again.")
         return present(save(database, entry.model_dump(), actor=user.email), user)
 
     def key(request, entry):
