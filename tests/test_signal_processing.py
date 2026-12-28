@@ -2,7 +2,7 @@ import math
 import random
 import unittest
 
-from vaporgrow.signal_processing import (
+from backend.signal_processing import (
     analyze_sampling_intervals,
     resample_time_series,
     analyze_data_continuity,
@@ -23,7 +23,7 @@ from vaporgrow.signal_processing import (
     assess_environmental_telemetry,
 )
 
-from vaporgrow.weather_intelligence import (
+from backend.weather_intelligence import (
     saturation_vapor_pressure,
 )
 

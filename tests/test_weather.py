@@ -1,6 +1,6 @@
 import unittest
 
-from vaporgrow.weather_intelligence import (
+from backend.weather_intelligence import (
     saturation_vapor_pressure,
     dew_point,
     vapor_pressure_deficit,

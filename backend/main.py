@@ -5,7 +5,7 @@ from contextlib import closing
 from pathlib import Path
 from fastapi import HTTPException, Query
 
-from vaporgrow.weather_service import (
+from backend.weather_service import (
     generate_cached_weather_report,
     SensorNotFoundError,
     TelemetryDataError,
@@ -16,9 +16,9 @@ import logging
 import json
 import os
 
-from vaporgrow import solar
-from vaporgrow.garden_api import garden_router
-from vaporgrow.cameras import router as camera_router
+from backend import solar
+from backend.garden_api import garden_router
+from backend.cameras import router as camera_router
 
 app = FastAPI(title="VaporGrow API", version="0.3")
 app.include_router(camera_router)
@@ -203,9 +203,9 @@ def get_history(
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
-from vaporgrow.garden_setup import registry
-from vaporgrow.garden_panel import panel
-from vaporgrow.dashboard_assets import version_assets
+from backend.garden_setup import registry
+from backend.garden_panel import panel
+from backend.dashboard_assets import version_assets
 
 STATIC_DIR = Path(__file__).resolve().parents[1] / "static"
 

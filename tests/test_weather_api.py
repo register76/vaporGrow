@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-from vaporgrow.weather_engine import REPORT_SECTIONS
+from backend.weather_engine import REPORT_SECTIONS
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -81,7 +81,7 @@ class TestWeatherAPI(unittest.TestCase):
                 python_executable,
                 "-m",
                 "uvicorn",
-                "vaporgrow.main:app",
+                "backend.main:app",
                 "--host",
                 "127.0.0.1",
                 "--port",

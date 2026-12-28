@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vaporgrow.dashboard_assets import version_assets
+from backend.dashboard_assets import version_assets
 
 
 class DashboardAssets(unittest.TestCase):

@@ -2390,7 +2390,7 @@ test("section navigation includes two garden links and eight monitoring links in
         ["atmosphere-heading", "Atmosphere"], ["risks-heading", "Risks"],
         ["analytics-heading", "Analytics"], ["health-heading", "Health"]
     ]);
-    const panel = readFileSync(join(__dirname, "../vaporgrow/garden_panel.py"), "utf8");
+    const panel = readFileSync(join(__dirname, "../backend/garden_panel.py"), "utf8");
     const configured = html.replace("<!-- garden-panel -->", panel.slice(panel.indexOf('<section id="garden"')));
     const ids = [...configured.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length);

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from vaporgrow.garden_migrations import connect
+from backend.garden_migrations import connect
 
 Id = Annotated[int, Field(gt=0, le=2**63 - 1)]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]

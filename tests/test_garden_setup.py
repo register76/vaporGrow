@@ -4,9 +4,9 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from vaporgrow.garden_migrations import connect, migrate
-from vaporgrow.garden_panel import panel
-from vaporgrow.garden_setup import SPRING, TOMATOES, registry, setup
+from backend.garden_migrations import connect, migrate
+from backend.garden_panel import panel
+from backend.garden_setup import SPRING, TOMATOES, registry, setup
 
 
 class SetupTests(unittest.TestCase):

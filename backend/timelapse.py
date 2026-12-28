@@ -8,8 +8,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from vaporgrow import camera_archive as archive
-from vaporgrow import solar
+from backend import camera_archive as archive
+from backend import solar
 
 ZONE = solar.ZONE
 CAMERA = "VL-001"

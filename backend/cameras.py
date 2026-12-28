@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from vaporgrow.camera_archive import archive
+from backend.camera_archive import archive
 
 router = APIRouter(prefix="/api/cameras")
 MAX_BYTES = 5 * 1024 * 1024
@@ -126,7 +126,7 @@ def latest(camera: str, captured_ms: int):
 
 @router.get("/VL-001/timelapse")
 def movies(response: Response):
-    from vaporgrow import playback
+    from backend import playback
 
     if "VL-001" not in keys():
         raise HTTPException(404)
@@ -136,7 +136,7 @@ def movies(response: Response):
 
 @router.api_route("/VL-001/timelapse/{key}.mp4", methods=["GET", "HEAD"])
 def movie(key: str, generated: int):
-    from vaporgrow import playback
+    from backend import playback
 
     if "VL-001" not in keys():
         raise HTTPException(404)

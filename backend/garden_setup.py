@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from vaporgrow.garden_migrations import V1, check, connect, snapshot
+from backend.garden_migrations import V1, check, connect, snapshot
 
 SITE = "Home Garden"
 ZONE = "America/New_York"

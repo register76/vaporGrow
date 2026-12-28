@@ -557,7 +557,7 @@ def analyze_thermodynamics(
     the existing atmospheric physics algorithms.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         dew_point,
         saturation_vapor_pressure,
         vapor_pressure_deficit,
@@ -643,7 +643,7 @@ def analyze_pressure_intelligence(
     Each observation window is evaluated independently.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         sea_level_pressure,
         pressure_trend,
         pressure_tendency,
@@ -832,7 +832,7 @@ def analyze_forecast(
 
     from zoneinfo import ZoneInfo
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         zambretti_forecast,
     )
 
@@ -963,7 +963,7 @@ def analyze_environmental_risks(
     using validated environmental conditions.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         condensation_risk,
         evaluate_fog_risk,
     )
@@ -1033,7 +1033,7 @@ def analyze_saturation_prediction(
     and experimental saturation prediction.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         analyze_saturation,
     )
 
@@ -1165,7 +1165,7 @@ def analyze_atmospheric_dynamics(
     into the unified weather intelligence engine.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         analyze_atmospheric_change,
     )
 
@@ -1292,7 +1292,7 @@ def analyze_atmospheric_tides(
     outside the unified weather engine.
     """
 
-    from vaporgrow.weather_intelligence import (
+    from backend.weather_intelligence import (
         characterize_atmospheric_tides,
         compensate_atmospheric_pressure,
     )
@@ -1580,7 +1580,7 @@ def analyze_signal_intelligence(
     unified weather intelligence engine.
     """
 
-    from vaporgrow.signal_processing import (
+    from backend.signal_processing import (
         assess_environmental_telemetry,
     )
 

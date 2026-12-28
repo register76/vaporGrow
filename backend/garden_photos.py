@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 
 import pillow_heif
 
-from vaporgrow import camera_archive
+from backend import camera_archive
 
 MAX_BYTES = 12 * 1024 * 1024
 MAX_PHOTOS = 12

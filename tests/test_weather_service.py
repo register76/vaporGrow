@@ -6,7 +6,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from vaporgrow.weather_service import (
+from backend.weather_service import (
     load_sensor_telemetry,
     create_sensor_weather_config,
     generate_weather_report,

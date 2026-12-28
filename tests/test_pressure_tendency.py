@@ -1,6 +1,6 @@
 import unittest
 
-from vaporgrow.weather_intelligence import (
+from backend.weather_intelligence import (
     pressure_tendency,
     validate_pressure_window,
 )

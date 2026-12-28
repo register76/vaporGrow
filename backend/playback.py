@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 
-from vaporgrow import camera_archive
+from backend import camera_archive
 
 DAILY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 

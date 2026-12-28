@@ -134,9 +134,9 @@ The outdoor station and journal can progress independently. The [VG-CTRL-001 Rev
 
 ## System architecture
 
-The Python application lives in [vaporgrow/](vaporgrow/). Run commands from the repository root. The default databases and static assets remain at their existing locations.
+The Python application lives in [backend/](backend/). Run commands from the repository root. The default databases and static assets remain at their existing locations.
 
-**Upgrading an existing installation.** Before restarting, change the Uvicorn target from `main:app` to `vaporgrow.main:app` in the installed service. Preserve its working directory, interpreter, environment and flags. Update any installed time-lapse service to use `-m vaporgrow.timelapse`. Check local overrides and scheduled jobs as well. Reload systemd with `sudo systemctl daemon-reload`, restart VaporGrow and verify the dashboard, existing readings and next scheduled render. If rolling back, restore the matching service commands with the previous checkout.
+**Upgrading an existing installation.** Follow the [backend deployment and rollback procedure](docs/BACKEND_DEPLOYMENT.md) to update both systemd launch commands together.
 
 The ESP32 sends measurements over the trusted LAN to FastAPI. Uvicorn runs under systemd in production. SQLite stores telemetry, power samples and the journal. The camera uses a separate latest-frame database and a dedicated media filesystem for archived images and movies. Journal photos use a separate directory on that filesystem. Remote browsers reach the application through Cloudflare Access, a tunnel and Nginx.
 
@@ -188,7 +188,7 @@ export VG_DEV_DIR="$(mktemp -d)"
 export VAPORGROW_DB_PATH="$VG_DEV_DIR/vaporgrow.db"
 export VAPORGROW_CAMERA_DB="$VG_DEV_DIR/cameras.db"
 unset VAPORGROW_GARDEN_ACCESS VAPORGROW_CAMERA_KEYS VAPORGROW_JOURNAL_PHOTOS
-.venv/bin/python -m uvicorn vaporgrow.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open [the dashboard](http://127.0.0.1:8000/dashboard) or [API docs](http://127.0.0.1:8000/docs). In a second terminal, try the requests below. On a fresh database the sensor list and history are empty and the weather request returns 404 until the sensor reports. The journal API returns 503 until configured. Stop the development server before following the journal setup guides on a disposable database.
