@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from weather_engine import WeatherEngineConfig
+from backend.weather_engine import WeatherEngineConfig
 
 
 DEFAULT_SENSOR_ID = "vg-001"
@@ -205,7 +205,7 @@ def generate_weather_report(
     Does not modify the telemetry database.
     """
 
-    from weather_engine import analyze_weather
+    from backend.weather_engine import analyze_weather
 
     config = create_sensor_weather_config(
         reporting_interval=reporting_interval,

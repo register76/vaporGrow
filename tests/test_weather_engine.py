@@ -4,7 +4,7 @@ import unittest
 
 from dataclasses import replace
 
-from weather_engine import (
+from backend.weather_engine import (
     WeatherEngineConfig,
     ENGINE_VERSION,
     REPORT_SCHEMA_VERSION,
@@ -16,7 +16,7 @@ from weather_engine import (
     analyze_weather,
 )
 
-from weather_intelligence import (
+from backend.weather_intelligence import (
     fit_atmospheric_tides,
 )
 

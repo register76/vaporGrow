@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import pressure_trend
+from backend.weather_intelligence import pressure_trend
 
 class TestPressureTrend(unittest.TestCase):
 

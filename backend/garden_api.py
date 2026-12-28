@@ -6,18 +6,18 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-import garden_photos as photos
+from backend import garden_photos as photos
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
-from garden_journal import Activity, Conflict, Entry, Source, history, save, Edit, revise, revisions
+from backend.garden_journal import Activity, Conflict, Entry, Source, history, save, Edit, revise, revisions
 
 
 def identify(request):
     path = os.environ.get("VAPORGROW_GARDEN_ACCESS")
     if not path:
         raise HTTPException(503, "Garden access unavailable")
-    from garden_access import authenticate, load_access
+    from backend.garden_access import authenticate, load_access
     return authenticate(load_access(path), request.headers.getlist("cf-access-jwt-assertion"))
 
 

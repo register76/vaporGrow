@@ -77,7 +77,7 @@ and retry. Do not paste the file or credentials into chat or tickets.
   .venv/bin/python - "$cfg" "$candidate" <<'PY'
 from dataclasses import replace
 from sys import argv
-from garden_access import load_access
+from backend.garden_access import load_access
 
 old, new = map(load_access, argv[1:])
 if replace(new, users=old.users) != old:

@@ -4,9 +4,9 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from garden_migrations import connect, migrate
-from garden_panel import panel
-from garden_setup import SPRING, TOMATOES, registry, setup
+from backend.garden_migrations import connect, migrate
+from backend.garden_panel import panel
+from backend.garden_setup import SPRING, TOMATOES, registry, setup
 
 
 class SetupTests(unittest.TestCase):

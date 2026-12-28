@@ -12,7 +12,7 @@ VAPORGROW_CAMERA_KEYS='{"VL-001":"REPLACE_WITH_KEY"}'
 VAPORGROW_CAMERA_DB=/var/lib/vaporgrow/cameras.db
 ```
 
-3. Create the database directory writable by the service account, outside static files. Without an override the file is cameras.db beside main.py. Keep this separate from the sensor database. Restart the application during a maintenance window. GET /api/cameras should return VL-001 with null capture fields.
+3. Create the database directory writable by the service account, outside static files. Without an override the file is cameras.db in the repository root. Keep this separate from the sensor database. Restart the application during a maintenance window. GET /api/cameras should return VL-001 with null capture fields.
 4. Configure the [VaporLens sender](https://github.com/register76/vaporLens) after the receiver is available. Check for a current simulation frame within one minute of a successful upload. Confirm sensor selection, history and weather still refresh.
 
 ## Network boundaries

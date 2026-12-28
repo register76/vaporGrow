@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import condensation_risk
+from backend.weather_intelligence import condensation_risk
 
 
 class TestCondensationRisk(unittest.TestCase):

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-import timelapse as tl
+from backend import timelapse as tl
 
 
 class Movies(unittest.TestCase):

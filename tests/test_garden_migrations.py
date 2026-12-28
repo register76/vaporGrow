@@ -4,7 +4,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from garden_migrations import check, connect, migrate
+from backend.garden_migrations import check, connect, migrate
 
 
 class MigrationTests(unittest.TestCase):

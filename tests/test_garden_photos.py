@@ -20,8 +20,8 @@ class PhotoTests(unittest.TestCase):
         (self.root / "journal").mkdir()
         self.enterContext(patch.dict(os.environ, VAPORGROW_ARCHIVE_UUID="test",
                                      VAPORGROW_JOURNAL_PHOTOS="1", VAPORGROW_ARCHIVE_MIN_FREE_MIB="0"))
-        self.enterContext(patch("camera_archive.MEDIA", self.root))
-        self.mount = self.enterContext(patch("camera_archive._verify_media"))
+        self.enterContext(patch("backend.camera_archive.MEDIA", self.root))
+        self.mount = self.enterContext(patch("backend.camera_archive._verify_media"))
         self.client = case.client
         self.h = case.headers() | {"Content-Type": "image/jpeg"}
         self.reader = case.headers("reader") | {"Content-Type": "image/jpeg"}
@@ -94,7 +94,7 @@ class PhotoTests(unittest.TestCase):
     def test_scope_and_limit(self):
         from types import SimpleNamespace
         from fastapi import HTTPException
-        import garden_photos
+        from backend import garden_photos
         with self.assertRaises(HTTPException) as error:
             garden_photos.entry_key(self.root / "db", 1, SimpleNamespace(site_id=1, bed_id=2))
         self.assertEqual(error.exception.status_code, 404)

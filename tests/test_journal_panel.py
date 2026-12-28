@@ -7,9 +7,9 @@ from contextlib import closing
 from html import unescape
 from pathlib import Path
 
-from garden_migrations import migrate
-from garden_panel import panel
-from garden_setup import SPRING, registry, setup
+from backend.garden_migrations import migrate
+from backend.garden_panel import panel
+from backend.garden_setup import SPRING, registry, setup
 
 
 class JournalPanelTests(unittest.TestCase):

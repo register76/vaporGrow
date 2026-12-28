@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import detect_atmospheric_change
+from backend.weather_intelligence import detect_atmospheric_change
 
 
 class TestAtmosphericChange(unittest.TestCase):

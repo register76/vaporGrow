@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import solar
+from backend import solar
 
 
 class Sun(unittest.TestCase):
@@ -36,7 +36,7 @@ class Sun(unittest.TestCase):
 
     def test_api_and_configuration(self):
         with patch.dict(os.environ, VAPORGROW_DB_PATH=":memory:"):
-            from main import app
+            from backend.main import app
             with TestClient(app) as client:
                 data = client.get("/api/solar").json()
                 self.assertEqual(data["timezone"], "America/New_York")
