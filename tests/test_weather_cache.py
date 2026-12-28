@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
 
-from weather_service import WeatherReportCache
+from vaporgrow.weather_service import WeatherReportCache
 
 
 class TestWeatherReportCache(unittest.TestCase):
@@ -138,7 +138,7 @@ class TestWeatherReportCache(unittest.TestCase):
         )
 
         with patch(
-            "weather_service.time.monotonic",
+            "vaporgrow.weather_service.time.monotonic",
             return_value=1000.0,
         ):
 
@@ -148,7 +148,7 @@ class TestWeatherReportCache(unittest.TestCase):
             )
 
         with patch(
-            "weather_service.time.monotonic",
+            "vaporgrow.weather_service.time.monotonic",
             return_value=1059.0,
         ):
 
@@ -158,7 +158,7 @@ class TestWeatherReportCache(unittest.TestCase):
             )
 
         with patch(
-            "weather_service.time.monotonic",
+            "vaporgrow.weather_service.time.monotonic",
             return_value=1060.0,
         ):
 
@@ -174,7 +174,7 @@ class TestWeatherReportCache(unittest.TestCase):
     def test_expired_entry_statistics(self):
 
         with patch(
-            "weather_service.time.monotonic",
+            "vaporgrow.weather_service.time.monotonic",
             return_value=1000.0,
         ):
 
@@ -184,7 +184,7 @@ class TestWeatherReportCache(unittest.TestCase):
             )
 
         with patch(
-            "weather_service.time.monotonic",
+            "vaporgrow.weather_service.time.monotonic",
             return_value=1061.0,
         ):
 

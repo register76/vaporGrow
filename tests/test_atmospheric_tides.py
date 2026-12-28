@@ -2,7 +2,7 @@ import math
 import random
 import unittest
 
-from weather_intelligence import (
+from vaporgrow.weather_intelligence import (
     atmospheric_tide_basis,
     least_squares_qr,
     fit_atmospheric_tides,

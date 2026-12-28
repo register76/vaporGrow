@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import analyze_atmospheric_change
+from vaporgrow.weather_intelligence import analyze_atmospheric_change
 
 
 class TestHistoricalAtmosphericChange(unittest.TestCase):

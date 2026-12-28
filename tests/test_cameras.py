@@ -4,7 +4,7 @@ import io
 import os
 import tempfile
 from pathlib import Path
-import camera_archive
+from vaporgrow import camera_archive
 import unittest
 from unittest.mock import patch
 
@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-import cameras
+from vaporgrow import cameras
 
 
 class CameraTests(unittest.TestCase):
@@ -121,7 +121,7 @@ class CameraTests(unittest.TestCase):
             with self.assertLogs("uvicorn.error", level="ERROR"):
                 self.assertEqual(self.send(mode="live").json()["archive"], "failed")
         os.environ["VAPORGROW_ARCHIVE_MIN_FREE_MIB"] = "0"
-        with patch("camera_archive.os.link", side_effect=OSError("disk full")), \
+        with patch("vaporgrow.camera_archive.os.link", side_effect=OSError("disk full")), \
                 self.assertLogs("uvicorn.error", level="ERROR"):
             self.assertEqual(self.send(mode="live").json()["archive"], "failed")
         self.assertFalse(list(self.media.rglob("*.tmp")))

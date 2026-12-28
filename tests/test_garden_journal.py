@@ -5,9 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 
-from garden_journal import Conflict, Entry, FIELDS, history, save
-from garden_migrations import connect, migrate
-from garden_setup import setup
+from vaporgrow.garden_journal import Conflict, Entry, FIELDS, history, save
+from vaporgrow.garden_migrations import connect, migrate
+from vaporgrow.garden_setup import setup
 
 
 class JournalTests(unittest.TestCase):

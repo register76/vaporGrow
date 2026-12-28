@@ -8,8 +8,8 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import camera_archive
-import cameras
+from vaporgrow import camera_archive
+from vaporgrow import cameras
 
 
 class Playback(unittest.TestCase):

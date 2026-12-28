@@ -1709,7 +1709,7 @@ def assess_environmental_telemetry(
     relative humidity percent and station pressure hPa.
     """
 
-    from weather_intelligence import dew_point
+    from vaporgrow.weather_intelligence import dew_point
 
     result = {
         "status": "insufficient_data",

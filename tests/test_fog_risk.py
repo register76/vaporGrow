@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import evaluate_fog_risk
+from vaporgrow.weather_intelligence import evaluate_fog_risk
 
 
 class TestFogRisk(unittest.TestCase):

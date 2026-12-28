@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from camera_archive import archive
+from vaporgrow.camera_archive import archive
 
 router = APIRouter(prefix="/api/cameras")
 MAX_BYTES = 5 * 1024 * 1024
@@ -36,7 +36,7 @@ def keys():
 
 
 def database():
-    path = os.getenv("VAPORGROW_CAMERA_DB", str(Path(__file__).with_name("cameras.db")))
+    path = os.getenv("VAPORGROW_CAMERA_DB", str(Path(__file__).resolve().parents[1] / "cameras.db"))
     db = sqlite3.connect(path, timeout=3)
     db.execute("""CREATE TABLE IF NOT EXISTS latest (
         camera TEXT PRIMARY KEY, captured INTEGER, mode TEXT, jpeg BLOB)""")
@@ -126,7 +126,7 @@ def latest(camera: str, captured_ms: int):
 
 @router.get("/VL-001/timelapse")
 def movies(response: Response):
-    import playback
+    from vaporgrow import playback
 
     if "VL-001" not in keys():
         raise HTTPException(404)
@@ -136,7 +136,7 @@ def movies(response: Response):
 
 @router.api_route("/VL-001/timelapse/{key}.mp4", methods=["GET", "HEAD"])
 def movie(key: str, generated: int):
-    import playback
+    from vaporgrow import playback
 
     if "VL-001" not in keys():
         raise HTTPException(404)

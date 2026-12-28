@@ -7,9 +7,9 @@ from contextlib import closing
 from html import unescape
 from pathlib import Path
 
-from garden_migrations import migrate
-from garden_panel import panel
-from garden_setup import SPRING, registry, setup
+from vaporgrow.garden_migrations import migrate
+from vaporgrow.garden_panel import panel
+from vaporgrow.garden_setup import SPRING, registry, setup
 
 
 class JournalPanelTests(unittest.TestCase):

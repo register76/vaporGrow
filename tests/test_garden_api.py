@@ -12,10 +12,10 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from garden_access import signing_keys
-from garden_api import garden_router
-from garden_migrations import migrate
-from garden_setup import setup
+from vaporgrow.garden_access import signing_keys
+from vaporgrow.garden_api import garden_router
+from vaporgrow.garden_migrations import migrate
+from vaporgrow.garden_setup import setup
 
 ISSUER = "https://example.cloudflareaccess.com"
 AUD = "a" * 64
@@ -142,7 +142,7 @@ class GardenAPI(unittest.TestCase):
         self.assertEqual(self.client.get(ENTRIES+"?limit=101", headers=h).status_code, 422)
 
     def test_rotation_and_outage(self):
-        with patch("garden_access.monotonic", side_effect=[1, 18, 400]):
+        with patch("vaporgrow.garden_access.monotonic", side_effect=[1, 18, 400]):
             self.assertEqual(self.client.get(ME, headers=self.headers()).status_code, 200)
             self.fetch.return_value = self.jwks(self.other, "b")
             self.assertEqual(self.client.get(ME, headers=self.headers(key=self.other, kid="b")).status_code, 200)

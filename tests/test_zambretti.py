@@ -1,6 +1,6 @@
 import unittest
 
-from weather_intelligence import zambretti_forecast
+from vaporgrow.weather_intelligence import zambretti_forecast
 
 class TestZambretti(unittest.TestCase):
 

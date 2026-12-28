@@ -2,7 +2,7 @@
 import json
 from html import escape
 
-from garden_setup import BED, SITE, SPRING, TOMATOES, ZONE
+from vaporgrow.garden_setup import BED, SITE, SPRING, TOMATOES, ZONE
 
 
 def panel(seasons, targets=None):
