@@ -92,6 +92,16 @@ The [garden and dashboard design](docs/GARDEN_JOURNAL.md) describes the field tr
 | GJ-009 · Harvest | Aggregate recorded harvest weights and flavor notes by plant or batch using compatible units. |
 | GJ-010 · Season report | Reconstruct the season from sowing to harvest and identify gaps. |
 
+### Photo Album and VaporLens (planned)
+
+Keep **VL-001 (SkyCam)** at the second-floor window for sky and weather observations. **VL-002 (GardenCam)** is a proposed indoor window camera overlooking the raised bed. It has not been built. The first album can launch with journal photos and VL-001 alone.
+
+1. **Build a read-only Photo Album.** Group thumbnails by capture date and filter by source, date range and season. Open a photo full screen, swipe or use navigation controls, and follow manual photos back to their journal entries. Reuse stored images and enforce the existing access rules for each source.
+2. **Support multiple cameras.** Give each camera a name, purpose and independent capture history. The Garden view combines manual photos with garden cameras. Sky shows sky cameras. Everything includes both views. Default to Highlights with all manual photos and one frame per camera per day. Offer All photos for every available capture.
+3. **Commission VL-002.** Verify the bed framing and capture history before enabling GardenCam in the album. Keep SkyCam running independently.
+
+Later, explore side-by-side comparisons, plant histories and custom time-lapses. Evaluate whether VaporAI can use dated journal observations, garden photos, sky conditions and VG-001 readings together. Keep sky imagery separate from evidence of plant growth.
+
 ### Soil chemistry
 
 Use the [UF/IFAS soil testing guide](https://ask.ifas.ufl.edu/publication/SS187) for sample preparation and submission. Record the lab, method and units for pH, phosphorus, potassium, calcium, magnesium, sulfur and any reported micronutrients. Leave missing measurements blank. Compare seasons using compatible methods. Keep lab findings separate from live readings and recommendations separate from actual applications.
