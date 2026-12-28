@@ -4,7 +4,7 @@ VaporGrow keeps one JPEG per camera in a separate SQLite database. The Pi retain
 
 ## Stage the VM first
 
-1. Install the updated requirements.txt in the service environment. Pillow is required even when cameras are disabled. For development, install requirements-test.txt and run `python -m unittest discover -s tests -q` and `node --test tests/*.cjs` in an isolated checkout.
+1. Install the updated requirements.txt in the service environment. Pillow is required even when cameras are disabled. For development, install tests/requirements.txt and run `python -m unittest discover -s tests -q` and `node --test tests/*.cjs` in an isolated checkout.
 2. Generate a separate key per camera with `openssl rand -hex 32`. Transfer it privately. Keep secrets outside the repository, logs and screenshots. Supply these environment variables to the VaporGrow service through a protected systemd EnvironmentFile. Replace the placeholder with the 64 lowercase hex characters.
 
 ```ini

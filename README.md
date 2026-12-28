@@ -205,7 +205,7 @@ Run from the repository root in a development checkout. Test requirements includ
 
 ```bash
 python3 -m venv .venv-test
-.venv-test/bin/python -m pip install -r requirements-test.txt
+.venv-test/bin/python -m pip install -r tests/requirements.txt
 .venv-test/bin/python -m pip check
 .venv-test/bin/python -m unittest discover -s tests -q
 node --test tests/*.cjs
