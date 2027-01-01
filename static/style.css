@@ -706,3 +706,20 @@ main > section > section {
 }
 .solar-card dt { font-size: .85rem; margin-bottom: .3rem; }
 .solar-card dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.device-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+.device-grid h4 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+}
+.device-grid small { color: var(--muted); }
+.device-grid .reporting { color: var(--accent); }

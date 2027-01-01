@@ -29,6 +29,7 @@ The first two entries in BED-001 document soil preparation on December 26 and a 
 | --- | --- | --- |
 | Home Garden | BED-001, Spring 2027, America/New_York. The selector offers the whole bed. | TOM-001 through TOM-003 are planned. No transplants were registered at commissioning. Basil IDs start at BAS-001. |
 | Garden Journal | Deployed through GJ-003C with filtering, corrections, revision history, photo attachments and photo counts. | Verify a second user's session and exercise lost-response retries on a disposable database. |
+| Devices | Open `#/devices` to compare all stations and cameras. Station status refreshes every 30 seconds and camera captures every minute. | Read-only inventory. The sensor selector does not filter this page. |
 | Dashboard | Dedicated views, collapsible desktop navigation and mobile controls. The Journal uses the available width. | The shared full-width header merged in [PR #50](https://github.com/register76/vaporGrow/pull/50). Production verification is pending. |
 | VG-001 | ESP32 and BME280 readings at roughly five-minute intervals. Dashboard shows sensor status, history and available battery samples. | Rev A carrier assembly, charge and endurance checks, then permanent installation beside the bed. |
 | VL-001 | Rev C window-mounted camera, latest JPEG, archive and time-lapse playback. Daylight-only rendering configured. | Confirm a consistent view of BED-001 before transplanting. Journal photos are attached manually. |

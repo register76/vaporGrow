@@ -1330,6 +1330,7 @@ async function refreshDashboard() {
     sensorDiscoveryLoading = false;
 
     if (result.outcome !== "success") {
+        globalThis.renderDevices?.("stations", null);
         setStatus("discovery-status", result.outcome === "timeout" ?
             "Sensor discovery timed out" : "Sensor discovery unavailable", "warning");
         if (selectedSensor) globalThis.powerPanel?.refresh(selectedSensor, discoveredSensor?.reporting_interval_seconds);
@@ -1347,6 +1348,7 @@ async function refreshDashboard() {
 
     setStatus("discovery-status", "");
     lastDiscoveredSensors = result.data;
+    globalThis.renderDevices?.("stations", lastDiscoveredSensors);
     updateSensorSelector(lastDiscoveredSensors);
     updateSelection(document.getElementById("sensor").value);
     await refreshHistory();

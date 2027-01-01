@@ -78,7 +78,9 @@
                 }
             }
             cameras.forEach(render);
+            globalThis.renderDevices?.("cameras", cameras);
         } catch {
+            globalThis.renderDevices?.("cameras", null);
             section.hidden = link.hidden = false;
             message.textContent = "Camera status unavailable. Retrying shortly.";
             grid.replaceChildren();

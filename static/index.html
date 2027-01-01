@@ -49,6 +49,7 @@
             <a href="#risks-heading" title="Risks"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 3 2 21h20zM12 9v5M12 17v.3"/></svg><span>Risks</span></a>
             <a href="#analytics-heading" title="Analytics"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3v18h18M7 16l5-6 4 3 5-8"/></svg><span>Analytics</span></a>
             <a href="#health-heading" title="Health"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><span>Health</span></a>
+            <a href="#devices-heading" title="Devices"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3h18v7H3zM3 14h18v7H3zM7 6.5h2M7 17.5h2"/></svg><span>Devices</span></a>
         </div>
     </nav>
 
@@ -905,6 +906,16 @@
                     <div><dt>Operational forecast compensation</dt><dd><span id="health-forecast-compensation" data-unavailable>Unavailable</span></dd></div>
                 </dl>
             </section>
+        </section>
+        <section aria-labelledby="devices-heading">
+            <h2 class="section-heading" id="devices-heading" tabindex="-1">Devices</h2>
+            <p class="section-description">All stations and cameras, regardless of the selected sensor. Times are local to this browser.</p>
+            <h3 class="subsection-heading tide-block">Environmental stations</h3>
+            <p id="stations-summary" class="section-description" role="status">Checking stations…</p>
+            <div class="device-grid" id="stations-list"></div>
+            <h3 class="subsection-heading tide-block">Cameras</h3>
+            <p id="cameras-summary" class="section-description" role="status">Checking cameras…</p>
+            <div class="device-grid" id="cameras-list"></div>
         </section>
     </main>
 
