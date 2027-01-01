@@ -66,5 +66,74 @@ function startViews() {
     show(false);
 }
 
-if (typeof module !== "undefined") module.exports = selectView;
+function deviceTime(ms) {
+    const date = new Date(ms);
+    return Number.isFinite(date.getTime()) ? date.toLocaleString() : "Unavailable";
+}
+
+function deviceInventory(group, items) {
+    if (!items) return {summary: "Discovery unavailable. Retrying automatically.", rows: []};
+    if (!items.length) return {summary: "No " + group + " found.", rows: []};
+    if (group === "cameras") {
+        return {
+            summary: items.length + " detected",
+            rows: items.map(camera => ({
+                name: camera.id,
+                status: camera.mode === "simulation" ? "Simulation" :
+                    camera.mode === "live" ? "Physical camera" : "Unknown mode",
+                fields: {"Last capture": camera.captured_ms ? deviceTime(camera.captured_ms) : "Waiting for first capture"}
+            }))
+        };
+    }
+    const online = items.filter(item => item.online === true).length;
+    return {
+        summary: online + " of " + items.length + " online",
+        rows: items.map(sensor => {
+            const seconds = sensor.reporting_interval_seconds;
+            const interval = Number.isFinite(seconds) && seconds > 0
+                ? (seconds % 60 === 0 ? seconds / 60 + " min" : seconds + " s") : "Unavailable";
+            return {
+                name: sensor.sensor_id.toUpperCase(),
+                status: sensor.online === true ? "Online" : sensor.online === false ? "Offline" : "Unknown",
+                fields: {
+                    "Last reading": deviceTime(Date.parse(sensor.timestamp)),
+                    "Report interval": interval,
+                    "Temperature": Number.isFinite(sensor.temperature_f) ? sensor.temperature_f.toFixed(1) + " °F" : "Unavailable",
+                    "Humidity": Number.isFinite(sensor.humidity) ? sensor.humidity.toFixed(1) + "%" : "Unavailable"
+                }
+            };
+        })
+    };
+}
+
+function renderDevices(group, items) {
+    const {summary, rows} = deviceInventory(group, items);
+    const message = document.getElementById(group + "-summary");
+    if (message.textContent !== summary) message.textContent = summary;
+    document.getElementById(group + "-list").replaceChildren(...rows.map(row => {
+        const card = document.createElement("article");
+        card.className = "card";
+        const title = document.createElement("h4");
+        title.textContent = row.name;
+        const status = document.createElement("small");
+        status.textContent = row.status;
+        if (row.status === "Online") status.className = "reporting";
+        title.append(status);
+        const details = document.createElement("dl");
+        details.className = "overview-details";
+        for (const [label, value] of Object.entries(row.fields)) {
+            const field = document.createElement("div");
+            const term = document.createElement("dt");
+            term.textContent = label;
+            const data = document.createElement("dd");
+            data.textContent = value;
+            field.append(term, data);
+            details.append(field);
+        }
+        card.append(title, details);
+        return card;
+    }));
+}
+
+if (typeof module !== "undefined") module.exports = Object.assign(selectView, {deviceInventory});
 else startViews();

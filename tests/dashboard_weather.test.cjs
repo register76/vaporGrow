@@ -2379,7 +2379,7 @@ test("health preserves independent metadata when telemetry or compensation field
     assert.equal(healthText(app, "compensation"), "Unavailable");
 });
 
-test("section navigation includes two garden links and eight monitoring links in document order", () => {
+test("section navigation includes two garden links and nine monitoring links in document order", () => {
     const html = readFileSync(join(__dirname, "../static/index.html"), "utf8");
     const nav = html.match(/<\/header>\s*<nav class="section-nav" aria-label="Dashboard sections">([\s\S]*?)<\/nav>\s*<main\b/);
     const links = [...nav[1].matchAll(/<a href="#([^"]+)"[^>]*><svg [^>]*aria-hidden="true"[^>]*><path [^>]+><\/svg><span>([^<]+)<\/span><\/a>/g)];
@@ -2388,7 +2388,7 @@ test("section navigation includes two garden links and eight monitoring links in
         ["overview-heading", "Overview"], ["history-heading", "History"],
         ["camera-heading", "Camera"], ["power-heading", "Power"],
         ["atmosphere-heading", "Atmosphere"], ["risks-heading", "Risks"],
-        ["analytics-heading", "Analytics"], ["health-heading", "Health"]
+        ["analytics-heading", "Analytics"], ["health-heading", "Health"], ["devices-heading", "Devices"]
     ]);
     const panel = readFileSync(join(__dirname, "../backend/garden_panel.py"), "utf8");
     const configured = html.replace("<!-- garden-panel -->", panel.slice(panel.indexOf('<section id="garden"')));
