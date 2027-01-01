@@ -16,7 +16,7 @@ import logging
 import json
 import os
 
-from backend import solar
+from backend import devices, solar
 from backend.garden_api import garden_router
 from backend.cameras import router as camera_router
 
@@ -33,12 +33,6 @@ DB_PATH = Path(
 
 app.include_router(garden_router(DB_PATH))
 
-# Sensor reporting intervals
-DEFAULT_REPORTING_INTERVAL = 30
-
-SENSOR_REPORTING_INTERVALS = {
-    "vg-001": 300,
-}
 # Sensor-specific weather configuration
 
 DEFAULT_SENSOR_ELEVATION_M = 3.0
@@ -68,6 +62,7 @@ class SensorReading(BaseModel):
 
 def init_db():
     with closing(sqlite3.connect(DB_PATH)) as conn:
+        devices.initialize(conn)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS readings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -233,6 +228,7 @@ def dashboard():
 def get_sensors():
     with closing(sqlite3.connect(DB_PATH)) as conn:
         conn.row_factory = sqlite3.Row
+        profiles = devices.station_settings(conn)
 
         rows = conn.execute("""
             SELECT r.*
@@ -253,11 +249,9 @@ def get_sensors():
     for row in rows:
         sensor = dict(row)
 
-        interval = SENSOR_REPORTING_INTERVALS.get(
-            sensor["sensor_id"],
-            DEFAULT_REPORTING_INTERVAL
-        )
-
+        key = sensor["sensor_id"]
+        interval, lifecycle, _ = profiles.get(key, (devices.default_interval(key), "operational", 1))
+        sensor["lifecycle"] = lifecycle
         sensor["reporting_interval_seconds"] = interval
 
         try:
@@ -303,10 +297,14 @@ def get_weather(
     for the requested environmental sensor.
     """
 
-    reporting_interval = SENSOR_REPORTING_INTERVALS.get(
-        sensor_id,
-        DEFAULT_REPORTING_INTERVAL,
-    )
+    try:
+        with closing(sqlite3.connect(DB_PATH)) as db:
+            reporting_interval, lifecycle, cutoff = devices.station_settings(db).get(
+                sensor_id, (devices.default_interval(sensor_id), "operational", 1))
+    except sqlite3.Error as error:
+        raise HTTPException(503, "Telemetry database unavailable") from error
+    if lifecycle != "operational":
+        raise HTTPException(409, f"Analysis paused ({lifecycle})")
 
     elevation_m = SENSOR_ELEVATIONS_M.get(
         sensor_id,
@@ -319,6 +317,7 @@ def get_weather(
             DB_PATH,
             sensor_id,
             reporting_interval=reporting_interval,
+            after_id=cutoff,
             elevation_m=elevation_m,
         )
 

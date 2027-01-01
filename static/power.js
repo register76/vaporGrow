@@ -73,7 +73,7 @@ globalThis.powerPanel = (() => {
         const stale = Date.now() - last.time > active.interval * 2000;
         const state = add(box, "strong", last.voltage_v.toFixed(3) + " V · " +
             powerDirections.get(last.direction));
-        if (stale) state.className = "late";
+        if (stale && !active.paused) state.className = "late";
         add(box, "div", last.current_ma.toFixed(2) + " mA  ·  " + last.power_mw.toFixed(2) + " mW");
         add(box, "small", (stale ? "Stale · " : "Latest · ") + new Date(last.time).toLocaleString());
         add(box, "small", phase.samples.length + " samples · " + phase.gaps + " gaps over " +
@@ -154,7 +154,7 @@ globalThis.powerPanel = (() => {
         byId("power-plots").replaceChildren();
     }
 
-    async function refresh(sensor, interval) {
+    async function refresh(sensor, interval, paused = active?.paused) {
         const hours = Number(range.value);
         if (sensor !== active?.sensor || hours !== active?.hours) {
             active?.request?.cancel();
@@ -165,6 +165,7 @@ globalThis.powerPanel = (() => {
             status.className = "";
             status.textContent = sensor ? "Loading power samples…" : "Waiting for sensor";
         }
+        active.paused = paused;
         if (!sensor || active.request) return;
         active.interval = Number.isFinite(interval) && interval > 0 ? interval : 300;
         const request = requestJson("/api/power?sensor_id=" + encodeURIComponent(sensor) +

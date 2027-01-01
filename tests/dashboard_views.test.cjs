@@ -51,3 +51,11 @@ test("camera mode is distinct from connectivity and missing discovery clears res
         assert.deepEqual(inventory(group, null).rows, []);
     }
 });
+
+test("camera freshness uses three expected intervals independently of lifecycle", () => {
+    const {captureStatus} = require("../static/devices.js");
+    assert.equal(captureStatus(null, 300), "Waiting for first capture");
+    assert.equal(captureStatus(1000, 300, 900999), "Current");
+    assert.equal(captureStatus(1000, 300, 901000), "Stale");
+    assert.equal(captureStatus(1000, 600, 901000), "Current");
+});

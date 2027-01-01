@@ -29,7 +29,7 @@ The first two entries in BED-001 document soil preparation on December 26 and a 
 | --- | --- | --- |
 | Home Garden | BED-001, Spring 2027, America/New_York. The selector offers the whole bed. | TOM-001 through TOM-003 are planned. No transplants were registered at commissioning. Basil IDs start at BAS-001. |
 | Garden Journal | Deployed through GJ-003C with filtering, corrections, revision history, photo attachments and photo counts. | Verify a second user's session and exercise lost-response retries on a disposable database. |
-| Devices | Open `#/devices` to compare all stations and cameras. Station status refreshes every 30 seconds and camera captures every minute. | Read-only inventory. The sensor selector does not filter this page. |
+| Devices | Open `#/devices` to compare all stations and cameras. Station status refreshes every 30 seconds and camera captures every minute. | [Administrator profiles and lifecycle controls](docs/DEVICES.md). The sensor selector does not filter this page. |
 | Dashboard | Dedicated views, collapsible desktop navigation and mobile controls. The Journal uses the available width. | The shared full-width header merged in [PR #50](https://github.com/register76/vaporGrow/pull/50). Production verification is pending. |
 | VG-001 | ESP32 and BME280 readings at roughly five-minute intervals. Dashboard shows sensor status, history and available battery samples. | Rev A carrier assembly, charge and endurance checks, then permanent installation beside the bed. |
 | VL-001 | Rev C window-mounted camera, latest JPEG, archive and time-lapse playback. Daylight-only rendering configured. | Confirm a consistent view of BED-001 before transplanting. Journal photos are attached manually. |
@@ -159,7 +159,7 @@ The ESP32 sends measurements over the trusted LAN to FastAPI. Uvicorn runs under
 
 ### REST API
 
-These are application routes. The production proxy permits selected reads and POST requests for journal entries and photo uploads. Use the trusted ingestion path for devices. Keep interactive API documentation local.
+These are application routes. The production proxy permits selected reads and POST requests for journal entries, photo uploads and administrator device edits after the Devices proxy update. Use the trusted ingestion path for devices. Keep interactive API documentation local.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -170,6 +170,7 @@ These are application routes. The production proxy permits selected reads and PO
 | POST | `/api/cameras/{camera}/frames` | Authenticated camera upload. |
 | GET | `/api/cameras`, `/api/cameras/{camera}/latest.jpg` | Camera status and latest image. |
 | GET | `/api/cameras/VL-001/timelapse` | Movie catalog. Use GET or HEAD on the same path with `/{key}.mp4` appended for playback. |
+| GET / POST | `/api/garden/devices` | Installation device profiles. Administrators can edit settings and see maintenance notes. |
 | GET | `/api/garden/me` | Verified identity, role, write permission, photo availability and configured garden scope. |
 | GET / POST | `/api/garden/entries` | Read filtered history with available photo counts. Use `?revisions_for={id}` for prior versions. POST creates an entry or edits one with `entry_id`, `version` and a fresh `request_id`. |
 | GET / POST | `/api/garden/entries/{id}/photos` | List attachments or upload one still image. |

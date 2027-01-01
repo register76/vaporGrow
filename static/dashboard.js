@@ -102,7 +102,7 @@ function validateWeatherReport(report, sensorId) {
 async function refreshWeather() {
     const state = weatherState;
     const { sensorId } = state;
-    if (!sensorId || state.request) return;
+    if (!sensorId || state.request || state.paused) return;
 
     state.requestStatus = "loading";
     const request = requestJson(
@@ -129,15 +129,17 @@ async function refreshWeather() {
 }
 
 function selectWeatherSensor(sensorId) {
-    if (weatherState.sensorId !== sensorId) {
+    const lifecycle = discoveredSensor?.lifecycle || "operational";
+    const paused = lifecycle === "operational" ? "" : lifecycle;
+    if (weatherState.sensorId !== sensorId || weatherState.paused !== paused) {
         weatherState.request?.cancel();
-        weatherState = createWeatherState(sensorId);
+        weatherState = {...createWeatherState(sensorId), paused};
         renderWeatherPanel(() => {
             document.getElementById("health-warning-details").open = false;
         });
         refreshWeather();
     }
-    if (!sensorId) {
+    if (!sensorId || paused) {
         renderWeather();
     }
 }
@@ -190,7 +192,9 @@ function renderWeatherOverview() {
         metadata?.analysis_timestamp * 1000
     ));
 
-    if (metadata) {
+    if (weatherState.paused) {
+        setStatus("weather-status", "Analysis paused · " + weatherState.paused);
+    } else if (metadata) {
         const [label, tone] = weatherPresentation[metadata.status];
         const detail = error ? " · retained after failed refresh"
             : requestStatus === "loading" ? " · refreshing" : "";
@@ -846,7 +850,9 @@ function renderHealthOverview() {
     const { report, requestStatus, retrievedAt } = weatherState;
     const quality = report?.data_quality.data;
     const online = discoveredSensor?.online;
-    const connectivity = online === true ? ["Online", "good"]
+    const connectivity = monitoringPaused(discoveredSensor)
+        ? [discoveredSensor.lifecycle + (online ? " · online" : " · offline")]
+        : online === true ? ["Online", "good"]
         : online === false ? ["Offline", "warning"]
         : [sensorDiscoveryLoading ? "Loading…" : "Unavailable"];
     setStatus("health-sensor", ...connectivity);
@@ -855,7 +861,8 @@ function renderHealthOverview() {
 
     const stale = report?.metadata.status === "stale_data" ||
         quality?.telemetry_status === "stale_data";
-    const retrieval = requestStatus === "error"
+    const retrieval = weatherState.paused ? "Analysis paused · " + weatherState.paused
+        : requestStatus === "error"
         ? (retrievedAt ? "Report retained after failed refresh" : "Weather report retrieval failed")
         : requestStatus === "loading"
             ? (report ? "Refreshing weather report…" : "Loading weather report…")
@@ -1179,14 +1186,24 @@ function updateSensorSelector(sensors) {
 
         option.value = sensor.sensor_id;
         option.textContent = sensor.sensor_id.toUpperCase();
+        if (sensor.lifecycle && sensor.lifecycle !== "operational")
+            option.textContent += " · " + sensor.lifecycle;
 
         selector.appendChild(option);
     });
 
     if (sensors.some(s => s.sensor_id === selected)) {
         selector.value = selected;
+    } else if (sensors.length) {
+        const preferred = sensors.find(s => !s.lifecycle || s.lifecycle === "operational")
+            || sensors.find(s => s.lifecycle === "commissioning") || sensors[0];
+        selector.value = preferred.sensor_id;
     }
     renderSelectedSensor(selector.value);
+}
+
+function monitoringPaused(sensor) {
+    return ["standby", "retired"].includes(sensor?.lifecycle);
 }
 
 function renderObservation(latest) {
@@ -1202,7 +1219,9 @@ function renderObservation(latest) {
         typeof latest?.timestamp === "string" ? Date.parse(latest.timestamp) : NaN
     ));
 
-    if (latest?.online === true) {
+    if (monitoringPaused(latest)) {
+        setStatus("status", latest.lifecycle + (latest.online ? " · online" : " · offline"));
+    } else if (latest?.online === true) {
         setStatus("status", "Online", "good");
     } else if (latest?.online === false) {
         setStatus("status", "Offline · latest reading may be stale", "warning");
@@ -1315,7 +1334,7 @@ function updateSelection(sensorId) {
     renderWeatherPanel(renderTelemetryHealth);
     if (changed || !historyState) resetHistory();
     selectWeatherSensor(sensorId);
-    globalThis.powerPanel?.refresh(sensorId, discoveredSensor?.reporting_interval_seconds);
+    globalThis.powerPanel?.refresh(sensorId, discoveredSensor?.reporting_interval_seconds, monitoringPaused(discoveredSensor));
 }
 
 async function refreshDashboard() {
