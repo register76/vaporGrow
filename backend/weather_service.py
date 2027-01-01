@@ -43,6 +43,7 @@ def load_sensor_telemetry(
     *,
     now: float,
     history_hours: float = DEFAULT_HISTORY_HOURS,
+    after_id: int = 1,
 ) -> list[tuple[float, float, float, float]]:
     """
     Retrieve historical telemetry for one sensor.
@@ -117,7 +118,7 @@ def load_sensor_telemetry(
                 pressure_hpa
             FROM readings
             WHERE sensor_id = ?
-              AND id > 1
+              AND id > ?
               AND (
                   julianday(timestamp) >= julianday(?)
                   OR julianday(timestamp) IS NULL
@@ -125,6 +126,7 @@ def load_sensor_telemetry(
             ORDER BY timestamp ASC
         """, (
             sensor_id,
+            after_id,
             cutoff_iso,
         )).fetchall()
 
@@ -193,6 +195,7 @@ def generate_weather_report(
     reporting_interval: float = 300.0,
     elevation_m: float = DEFAULT_ELEVATION_M,
     history_hours: float = DEFAULT_HISTORY_HOURS,
+    after_id: int = 1,
     now: float | None = None,
 ) -> dict:
     """
@@ -226,6 +229,7 @@ def generate_weather_report(
             sensor_id,
             now=retrieval_time,
             history_hours=history_hours,
+            after_id=after_id,
         )
 
         analysis_time = datetime.now(
@@ -247,6 +251,7 @@ def generate_weather_report(
             sensor_id,
             now=analysis_time,
             history_hours=history_hours,
+            after_id=after_id,
         )
 
         # Explicit historical analysis must not
@@ -435,6 +440,7 @@ def generate_cached_weather_report(
     reporting_interval: float = 300.0,
     elevation_m: float = DEFAULT_ELEVATION_M,
     history_hours: float = DEFAULT_HISTORY_HOURS,
+    after_id: int = 1,
 ) -> dict:
     """
     Generate or retrieve a cached live weather report.
@@ -446,6 +452,7 @@ def generate_cached_weather_report(
         reporting_interval,
         elevation_m,
         history_hours,
+        after_id,
     )
 
     return weather_report_cache.get_or_generate(
@@ -456,5 +463,6 @@ def generate_cached_weather_report(
             reporting_interval=reporting_interval,
             elevation_m=elevation_m,
             history_hours=history_hours,
+            after_id=after_id,
         ),
     )

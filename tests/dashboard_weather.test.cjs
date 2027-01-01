@@ -2772,3 +2772,24 @@ test("failed refresh after empty success clears the retrieval time without claim
     assert.equal(app.element("history-retrieved-at").textContent, "Unavailable");
     assert.equal(app.charts[0].data.datasets[0].data.length, 0);
 });
+
+test("commissioning clears retained analysis and retired sensors stay selectable", async () => {
+    const app = loadDashboard();
+    await settle();
+    app.requests[0].respond(healthReport(sensorA));
+    await settle();
+    app.setSensors([{...sensors[0], lifecycle: "commissioning"},
+        {...sensors[1], lifecycle: "retired", online: false}]);
+    await app.intervals.get(30000)();
+    assert.equal(app.state().report, null);
+    assert.match(app.element("weather-status").textContent, /paused/);
+    await app.intervals.get(60000)();
+    assert.equal(app.requests.length, 1);
+    app.change("sensor", sensorB);
+    await settle();
+    assert.equal(app.element("status").dataset.tone, "neutral");
+    assert.equal(app.requests.length, 1);
+    app.setSensors(sensors);
+    await app.intervals.get(30000)();
+    assert.equal(app.requests.length, 2);
+});

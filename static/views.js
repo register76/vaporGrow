@@ -24,6 +24,7 @@ function startViews() {
     }
     let current;
     const dialog = document.getElementById("journal-dialog");
+    const deviceDialog = document.getElementById("device-dialog");
 
     function show(focus) {
         const available = [...pages.keys()].filter(key => !pages.get(key).link.hidden);
@@ -34,6 +35,7 @@ function startViews() {
                 document.getElementById("camera-view").close();
             }
             if (dialog.open && key !== "journal") dialog.close();
+            if (deviceDialog?.open && key !== "devices") deviceDialog.close();
             current = key;
             for (const [id, page] of pages) {
                 page.section.classList.toggle("active-view", id === key);
@@ -107,12 +109,14 @@ function deviceInventory(group, items) {
 }
 
 function renderDevices(group, items) {
+    globalThis.deviceRegistry?.inventories.set(group, items);
     const {summary, rows} = deviceInventory(group, items);
     const message = document.getElementById(group + "-summary");
     if (message.textContent !== summary) message.textContent = summary;
-    document.getElementById(group + "-list").replaceChildren(...rows.map(row => {
+    document.getElementById(group + "-list").replaceChildren(...rows.map((row, index) => {
         const card = document.createElement("article");
         card.className = "card";
+        globalThis.deviceRegistry?.decorate(group, items[index], row, card);
         const title = document.createElement("h4");
         title.textContent = row.name;
         const status = document.createElement("small");
@@ -130,7 +134,7 @@ function renderDevices(group, items) {
             field.append(term, data);
             details.append(field);
         }
-        card.append(title, details);
+        card.prepend(title, details);
         return card;
     }));
 }

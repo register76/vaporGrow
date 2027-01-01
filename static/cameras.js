@@ -28,7 +28,9 @@
             return;
         }
         const minutes = Math.max(0, Math.floor((Date.now() - stamp) / 60000));
-        const late = minutes >= 30;
+        const profile = globalThis.deviceRegistry?.profile("cameras", id);
+        const paused = ["retired", "standby"].includes(profile?.lifecycle);
+        const late = Date.now() - stamp >= (profile?.interval ?? 600) * 3000;
         const title = id + (mode === "simulation" ? " · Simulation" : " · Physical camera");
         if (card.dataset.stamp !== String(stamp)) {
             card.dataset.stamp = String(stamp);
@@ -56,8 +58,8 @@
             image.src = "/api/cameras/" + encodeURIComponent(id) + "/latest.jpg?captured_ms=" + stamp;
         }
         const status = card.querySelector("p");
-        status.className = late ? "late" : "fresh";
-        status.textContent = (late ? "Stale" : "Current") + " · " + minutes +
+        status.className = paused ? "" : late ? "late" : "fresh";
+        status.textContent = (paused ? profile.lifecycle : late ? "Stale" : "Current") + " · " + minutes +
             " min ago · " + new Date(stamp).toLocaleString();
     }
 

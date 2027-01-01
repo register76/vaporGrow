@@ -9,6 +9,7 @@
     <script defer src="/static/photos.js"></script>
     <script defer src="/static/journal.js"></script>
     <script defer src="/static/views.js"></script>
+    <script defer src="/static/devices.js"></script>
     <script defer src="/static/solar.js"></script>
     <script defer src="/static/power.js"></script>
     <script defer src="/static/cameras.js"></script>
@@ -910,12 +911,37 @@
         <section aria-labelledby="devices-heading">
             <h2 class="section-heading" id="devices-heading" tabindex="-1">Devices</h2>
             <p class="section-description">All stations and cameras, regardless of the selected sensor. Times are local to this browser.</p>
+            <p id="device-message" role="status"></p>
             <h3 class="subsection-heading tide-block">Environmental stations</h3>
             <p id="stations-summary" class="section-description" role="status">Checking stations…</p>
             <div class="device-grid" id="stations-list"></div>
             <h3 class="subsection-heading tide-block">Cameras</h3>
             <p id="cameras-summary" class="section-description" role="status">Checking cameras…</p>
             <div class="device-grid" id="cameras-list"></div>
+            <dialog id="device-dialog" aria-labelledby="device-heading">
+                <form id="device-form">
+                    <h3 id="device-heading">Edit device</h3>
+                    <label>Friendly name<input name="name" maxlength="80"></label>
+                    <label>Installation location<input name="location" maxlength="120"></label>
+                    <label>Hardware model<input name="model" maxlength="80"></label>
+                    <label>Revision<input name="revision" maxlength="32"></label>
+                    <label>Firmware version<input name="firmware" maxlength="48"></label>
+                    <label>Expected interval (seconds)<input name="interval" type="number" min="1" max="86400" required></label>
+                    <label>Lifecycle<select name="lifecycle">
+                        <option value="commissioning">Commissioning</option>
+                        <option value="operational">Operational</option>
+                        <option value="standby">Standby</option>
+                        <option value="retired">Retired</option>
+                    </select></label>
+                    <p class="section-description">Only operational stations contribute to weather analysis. Reactivating a station starts a fresh analysis window. Raw history stays available. Interval changes affect monitoring only.</p>
+                    <label>Commissioning date<input name="commissioned" type="date"></label>
+                    <label>Retirement date<input name="retired" type="date"></label>
+                    <label class="wide">Maintenance notes (admins only)<textarea name="notes" maxlength="2000" rows="3"></textarea></label>
+                    <p class="wide" id="device-error" role="alert"></p>
+                    <div class="wide"><button type="button" id="device-cancel">Cancel</button>
+                    <button id="device-save" type="submit">Save changes</button></div>
+                </form>
+            </dialog>
         </section>
     </main>
 
