@@ -6,6 +6,41 @@ const GardenCalendar = (() => {
         fertilizer: "Fertilizing", harvest: "Harvest", other: "Other", journal: "Journal"};
     const statusNames = {planned: "Planned", completed: "Completed", cancelled: "Cancelled"};
 
+    // Authored outline glyphs in the dashboard's 24px icon style. All path
+    // data is static; journal values select a known glyph or the note fallback.
+    const activityIcons = Object.freeze({
+        soil_preparation: "M15.5 3.5l2-2 4 4-2 2z M17.5 5.5L9 14 M7 12l5 5-3 3c-2 2-6 2-8 1-1-2-1-6 1-8z",
+        soil_test: "M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M7 15h10 M10 18h.1 M14 17h.1",
+        sowing: "M12 21v-9 M12 14C5 14 3 9 3 5c6 0 9 3 9 9 M12 10c0-5 4-7 9-7 0 5-3 8-9 8 M6 21h12",
+        transplanting: "M7 14h10l-2 7H9z M5 14h14 M12 14V7 M12 10C6 10 5 6 5 3c5 0 7 3 7 7 M12 8c0-4 3-6 7-6 0 4-3 6-7 6",
+        watering: "M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z M8 15a4 4 0 0 0 3 4",
+        fertilizer: "M8 3h8l-1 4 3 4 2 10H4l2-10 3-4z M9 7h6 M12 11v6 M9 14h6",
+        pruning: "M6 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M6 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M8 9l12 12 M8 15L20 3 M12 12h.1",
+        fungicide: "M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5z M8 10h8 M12 6v8",
+        neem_oil: "M4 20l8-8 M5 17C0 8 9 3 19 3c0 6-3 10-7 12 M17 11c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7z",
+        growth_observation: "M5 3h8v18H5z M9 6h4 M10 10h3 M9 14h4 M10 18h3 M17 17V5 M15 7l2-2 2 2",
+        harvest: "M3 10h18l-2 10H5z M7 10l5-7 5 7 M8 13v4 M12 13v4 M16 13v4",
+        note: "M6 3h9l4 4v14H6z M15 3v5h4 M9 12h7 M9 16h7"
+    });
+
+    function journalIconPath(activity) {
+        return typeof activity === "string" && Object.hasOwn(activityIcons, activity)
+            ? activityIcons[activity] : activityIcons.note;
+    }
+
+    function journalIcon(activity, doc = document) {
+        const ns = "http://www.w3.org/2000/svg";
+        const icon = doc.createElementNS(ns, "svg");
+        icon.setAttribute("class", "calendar-journal-icon");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("focusable", "false");
+        const path = doc.createElementNS(ns, "path");
+        path.setAttribute("d", journalIconPath(activity));
+        icon.append(path);
+        return icon;
+    }
+
     function gardenDay(instant, zone) {
         const parts = new Intl.DateTimeFormat("en-US", {timeZone: zone, year: "numeric",
             month: "2-digit", day: "2-digit"}).formatToParts(instant);
@@ -108,27 +143,37 @@ const GardenCalendar = (() => {
                 const button = node("button", "calendar-cell");
                 button.type = "button";
                 button.dataset.day = day;
+                const previewNames = records.slice(0, 3).map(title).join("; ");
                 button.setAttribute("aria-label", dayLabel(day) + (data ? ", " + records.length +
-                    (records.length === 1 ? " activity" : " activities") : ", activity data unavailable"));
+                    (records.length === 1 ? " activity" : " activities") +
+                    (previewNames ? ": " + previewNames : "") +
+                    (records.length > 3 ? "; " + (records.length - 3) + " more" : "") :
+                    ", activity data unavailable"));
                 button.setAttribute("aria-pressed", String(day === selected));
                 if (day === today) button.setAttribute("aria-current", "date");
                 const head = node("span", "calendar-cell-head");
                 head.append(node("span", "calendar-number", Number(day.slice(-2))));
                 if (records.length) head.append(node("span", "calendar-count", records.length));
                 button.append(head);
+                const previews = node("span", "calendar-previews");
                 for (const record of records.slice(0, 3)) {
                     const item = record.item;
-                    const marker = record.type === "task" ? (item.status === "completed" ? "✓ " :
-                        item.status === "cancelled" ? "× " : overdue(item, today) ? "! " : "") : "";
-                    const chip = node("span", "calendar-chip", marker + title(record));
+                    const chip = node("span", "calendar-chip");
                     chip.dataset.category = displayCategory(record);
                     if (record.type === "task") {
+                        const marker = item.status === "completed" ? "✓ " :
+                            item.status === "cancelled" ? "× " : overdue(item, today) ? "! " : "";
+                        chip.textContent = marker + title(record);
                         chip.dataset.status = item.status;
                         chip.dataset.overdue = String(overdue(item, today));
+                    } else {
+                        chip.append(journalIcon(item.activity), node("span", "calendar-chip-label", activityName(item.activity)));
+                        chip.title = title(record);
                     }
                     chip.setAttribute("aria-hidden", "true");
-                    button.append(chip);
+                    previews.append(chip);
                 }
+                if (records.length) button.append(previews);
                 if (records.length > 3) button.append(node("span", "calendar-overflow", "+" + (records.length - 3) + " more"));
                 button.onclick = () => {
                     selected = day;
@@ -157,7 +202,11 @@ const GardenCalendar = (() => {
                 const row = node("article", "calendar-event");
                 const info = node("div", "calendar-event-info");
                 info.dataset.category = displayCategory(record);
-                info.append(node("strong", "", title(record)));
+                const heading = node("strong", record.type === "journal" ? "calendar-journal-title" : "");
+                if (record.type === "journal") {
+                    heading.append(journalIcon(item.activity), node("span", "", title(record)));
+                } else heading.textContent = title(record);
+                info.append(heading);
                 if (record.type === "task") {
                     const late = overdue(item, today);
                     const label = node("small", "", categories[item.category] + " · " +
@@ -302,7 +351,7 @@ const GardenCalendar = (() => {
         viewChanged();
     }
 
-    return {monthCells, shiftMonth, gardenDay, groupItems, overdue, start};
+    return {monthCells, shiftMonth, gardenDay, groupItems, overdue, journalIconPath, journalIcon, start};
 })();
 
 if (typeof module !== "undefined") module.exports = GardenCalendar;

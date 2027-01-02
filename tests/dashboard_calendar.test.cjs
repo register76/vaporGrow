@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const {monthCells, shiftMonth, gardenDay, groupItems, overdue} = require("../static/calendar.js");
+const {monthCells, shiftMonth, gardenDay, groupItems, overdue, journalIconPath, journalIcon} = require("../static/calendar.js");
 
 test("Sunday-first month grids preserve leap years and seven columns", () => {
     const january = monthCells("2027-01");
@@ -37,4 +37,43 @@ test("only planned tasks before today's garden date are overdue", () => {
     assert.equal(overdue({status:"planned", due_date:"2027-01-01"}, "2027-01-02"), true);
     assert.equal(overdue({status:"planned", due_date:"2027-01-02"}, "2027-01-02"), false);
     assert.equal(overdue({status:"planned", due_date:"2027-01-03"}, "2027-01-02"), false);
+});
+
+test("every supported backend journal activity maps to its own outline glyph", () => {
+    const fs = require("node:fs");
+    const source = fs.readFileSync(require.resolve("../backend/garden_journal.py"), "utf8");
+    const declaration = source.match(/Activity = Literal\[([\s\S]*?)\]/)[1];
+    const activities = [...declaration.matchAll(/"([a-z_]+)"/g)].map(match => match[1]);
+    assert.equal(activities.length, 12);
+    const paths = activities.map(journalIconPath);
+    assert.equal(new Set(paths).size, activities.length);
+    for (const path of paths) assert.match(path, /^M[0-9]/);
+});
+
+test("unknown or untrusted journal activity values fall back to the note glyph", () => {
+    const note = journalIconPath("note");
+    for (const activity of [null, undefined, "", "future_activity", "__proto__", "constructor", "<svg onload=alert(1)>", 42, {}]) {
+        assert.equal(journalIconPath(activity), note);
+    }
+});
+
+test("calendar icons use static SVG paths and are decorative for assistive technology", () => {
+    const doc = {
+        createElementNS(ns, tag) {
+            assert.equal(ns, "http://www.w3.org/2000/svg");
+            return {tag, attributes: {}, children: [],
+                setAttribute(key, value) { this.attributes[key] = value; },
+                append(child) { this.children.push(child); }
+            };
+        }
+    };
+    const icon = journalIcon("sowing", doc);
+    assert.equal(icon.tag, "svg");
+    assert.equal(icon.attributes["aria-hidden"], "true");
+    assert.equal(icon.attributes.focusable, "false");
+    assert.equal(icon.attributes.viewBox, "0 0 24 24");
+    assert.equal(icon.children.length, 1);
+    assert.equal(icon.children[0].tag, "path");
+    assert.equal(icon.children[0].attributes.d, journalIconPath("sowing"));
+    assert.equal(journalIcon("unexpected", doc).children[0].attributes.d, journalIconPath("note"));
 });

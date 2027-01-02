@@ -7,7 +7,10 @@ and Refresh to check changes from other gardeners.
 
 - Select any date to see its agenda, including planned work and recorded
   journal entries. On small screens the seven columns remain visible;
-  colored marks indicate activities and the agenda shows full details.
+  colored bars indicate scheduled tasks, while outlined icons distinguish
+  recorded journal activity types. Desktop calendar chips and the selected-day
+  agenda show the journal icon and its activity label together. Unknown activity
+  types use the generic note icon. Select a date to see full labels and details.
 - Gardeners and administrators can add a task with a title, category, due
   date and optional notes. Edit its date, title, category or notes, mark
   it complete, reopen it, or set it to Cancelled. The completion action
