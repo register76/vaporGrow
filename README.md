@@ -4,7 +4,7 @@
 
 VaporGrow is a self-hosted garden journal and monitoring system. The first garden is a single 4 × 8 ft raised bed in Tampa Bay. The goal is to keep a record of what grew, what we did and how the plants responded, alongside sensor readings and photographs.
 
-**The Garden Journal is live.** Gardeners can log events from a phone, attach photos and correct entries with revision history. The next software milestone is **GJ-004**, a Garden view that shows what needs attention today.
+**The Garden Journal is live.** Gardeners can log events from a phone, attach photos and correct entries with revision history. The [Garden Calendar](docs/GARDEN_CALENDAR.md) adds shared garden tasks and a monthly view of journal records (deployment requires the explicit calendar migration).
 
 [Project status](#project-status) · [Garden Journal](#garden-journal) · [Manage users](docs/GARDEN_USERS.md) · [Roadmap](#development-roadmap) · [Local development](#local-development) · [Verification](#verification)
 
@@ -85,7 +85,7 @@ The [garden and dashboard design](docs/GARDEN_JOURNAL.md) describes the field tr
 
 | Milestone | Outcome |
 | --- | --- |
-| **GJ-004 · Today and tasks (next)** | Show upcoming and overdue garden work, due dates and recently completed activities. Link completed tasks to journal entries. |
+| **GJ-004 · Today and tasks (in progress)** | [Garden Calendar](docs/GARDEN_CALENDAR.md): seven-column month, due dates, overdue and completed tasks, journal entries and photo counts. Today dashboard and explicit task-to-journal linkage remain planned. |
 | GJ-005 · Soil and fertilizer | Compare lab results and recommendations with dated applications, amounts, units and treated area. |
 | GJ-006 · Plant history | Trace each selected transplant back to its sowing batch and follow its development. |
 | GJ-007 · Environmental context | Associate events with relevant observations and flag missing or stale readings. |
@@ -151,7 +151,7 @@ The ESP32 sends measurements over the trusted LAN to FastAPI. Uvicorn runs under
 
 ### Reading the dashboard
 
-- **Navigation.** Garden opens by default after setup. Overview is the fallback without a configured garden. Each menu link opens a dedicated view. Bookmark `/#/journal` or `/#/history` to return directly. Choose a sensor and history range to inspect temperature, humidity and measured station pressure.
+- **Navigation.** Garden opens by default after setup. Overview is the fallback without a configured garden. Each menu link opens a dedicated view. Bookmark `/#/calendar`, `/#/journal` or `/#/history` to return directly. Choose a sensor and history range to inspect temperature, humidity and measured station pressure.
 - **Conditions.** The dashboard checks telemetry every 30 seconds and weather every 60 seconds. VG-001 normally reports every five minutes. Check observation age and analysis time separately. A successful request can still return partial, stale or insufficient data.
 - **Weather.** The [weather and telemetry reference](docs/WEATHER_AND_TELEMETRY.md) explains thermodynamics, pressure trends, experimental forecasts, fog and condensation risks, disturbances, saturation, tide modeling, signal analysis, charts and diagnostics. Weather estimates require outdoor validation and are unsuitable as the sole basis for safety decisions.
 - **Power and daylight.** Power compares connected and sleep-entry snapshots. Positive current indicates discharge and negative current indicates charging. Snapshot averages cannot establish battery life. [Solar Intelligence](docs/SOLAR.md) estimates sunrise, sunset and elevation independently of battery measurements.
@@ -159,7 +159,7 @@ The ESP32 sends measurements over the trusted LAN to FastAPI. Uvicorn runs under
 
 ### REST API
 
-These are application routes. The production proxy permits selected reads and POST requests for journal entries, photo uploads and administrator device edits after the Devices proxy update. Use the trusted ingestion path for devices. Keep interactive API documentation local.
+These are application routes. The production proxy permits selected reads and POST requests for journal entries, photo uploads, administrator device edits and garden tasks after their respective proxy updates. Use the trusted ingestion path for devices. Keep interactive API documentation local.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -170,6 +170,7 @@ These are application routes. The production proxy permits selected reads and PO
 | POST | `/api/cameras/{camera}/frames` | Authenticated camera upload. |
 | GET | `/api/cameras`, `/api/cameras/{camera}/latest.jpg` | Camera status and latest image. |
 | GET | `/api/cameras/VL-001/timelapse` | Movie catalog. Use GET or HEAD on the same path with `/{key}.mp4` appended for playback. |
+| GET / POST | `/api/garden/calendar` | Scoped monthly garden tasks and journal summaries; create or update a shared task. Requires [calendar migration](docs/GARDEN_CALENDAR.md). |
 | GET / POST | `/api/garden/devices` | Installation device profiles. Administrators can edit settings and see maintenance notes. |
 | GET | `/api/garden/me` | Verified identity, role, write permission, photo availability and configured garden scope. |
 | GET / POST | `/api/garden/entries` | Read filtered history with available photo counts. Use `?revisions_for={id}` for prior versions. POST creates an entry or edits one with `entry_id`, `version` and a fresh `request_id`. |

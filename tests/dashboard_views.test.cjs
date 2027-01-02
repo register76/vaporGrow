@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const selectView = require("../static/views.js");
-const pages = ["garden", "journal", "album", "overview", "history", "camera", "power",
+const pages = ["garden", "calendar", "journal", "album", "overview", "history", "camera", "power",
     "atmosphere", "risks", "analytics", "health", "devices"];
 
 test("all menu views support direct links and old bookmarks", () => {

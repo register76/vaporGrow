@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from backend import devices, garden_photos as photos, photo_album
+from backend import devices, garden_calendar, garden_photos as photos, photo_album
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
@@ -80,6 +80,7 @@ def garden_router(database):
 
     devices.install(router, database)
     photo_album.install(router, database)
+    garden_calendar.install(router, database)
 
     @router.get("/me")
     def me(request: Request):
