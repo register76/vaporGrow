@@ -41,8 +41,15 @@ main.shell:has(> #calendar.active-view) { max-width: none; }
 #calendar [data-category=harvest] { --category: var(--harvest); }
 #calendar [data-category=other] { --category: var(--other); }
 #calendar [data-category=journal] { --category: var(--journal); }
+.calendar-previews { display: grid; gap: 4px; min-width: 0; }
 .calendar-chip { color: var(--category); border-left: 3px solid var(--category); padding: 2px 4px; border-radius: 3px;
     background: #10171399; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendar-chip[data-category=journal] { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.calendar-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.calendar-journal-icon { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor;
+    stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.calendar-journal-title { display: flex; align-items: center; gap: 7px; }
+.calendar-journal-title .calendar-journal-icon { width: 20px; height: 20px; color: var(--journal); }
 .calendar-chip[data-status=completed], .calendar-chip[data-status=cancelled] { opacity: .75; text-decoration: line-through; }
 .calendar-chip[data-overdue=true] { border-left-color: var(--error); }
 .calendar-overflow { color: var(--muted); font-size: .74rem; }
@@ -73,7 +80,11 @@ main.shell:has(> #calendar.active-view) { max-width: none; }
     .calendar-toolbar h3 { order: -1; grid-column: 1 / -1; text-align: left; }
     #calendar .calendar-cell, #calendar .calendar-blank { padding: 4px; min-height: 66px; gap: 3px; }
     .calendar-cell-head { flex-direction: column; align-items: start; }
-    .calendar-chip { font-size: 0; height: 5px; border-left-width: 0; background: var(--category); padding: 0; }
+    .calendar-previews { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+    .calendar-chip { font-size: 0; height: 5px; border-left-width: 0; background: var(--category); padding: 0; flex: 0 0 100%; }
+    .calendar-chip[data-category=journal] { height: 19px; background: transparent; flex: 0 0 auto; }
+    .calendar-chip[data-category=journal] .calendar-journal-icon { width: 17px; height: 17px; }
+    .calendar-chip-label { display: none; }
     .calendar-overflow { font-size: .65rem; }
     .calendar-count { display: none; }
     .calendar-legend { gap: 3px 10px; }
