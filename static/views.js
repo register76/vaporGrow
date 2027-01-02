@@ -26,6 +26,7 @@ function startViews() {
     const dialog = document.getElementById("journal-dialog");
     const deviceDialog = document.getElementById("device-dialog");
     const albumDialog = document.getElementById("album-view");
+    const calendarDialog = document.getElementById("calendar-dialog");
 
     function show(focus) {
         const available = [...pages.keys()].filter(key => !pages.get(key).link.hidden);
@@ -38,6 +39,7 @@ function startViews() {
             if (dialog.open && key !== "journal") dialog.close();
             if (deviceDialog?.open && key !== "devices") deviceDialog.close();
             if (albumDialog?.open && key !== "album") albumDialog.close();
+            if (calendarDialog?.open && key !== "calendar") calendarDialog.close();
             current = key;
             for (const [id, page] of pages) {
                 page.section.classList.toggle("active-view", id === key);

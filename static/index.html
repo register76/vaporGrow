@@ -7,9 +7,11 @@
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/journal.css">
     <link rel="stylesheet" href="/static/album.css">
+    <link rel="stylesheet" href="/static/calendar.css">
     <script defer src="/static/photos.js"></script>
     <script defer src="/static/journal.js"></script>
     <script defer src="/static/album.js"></script>
+    <script defer src="/static/calendar.js"></script>
     <script defer src="/static/views.js"></script>
     <script defer src="/static/devices.js"></script>
     <script defer src="/static/solar.js"></script>
@@ -41,6 +43,7 @@
         <div class="journal-nav">
             <button id="nav-toggle" type="button" aria-expanded="true" aria-controls="monitor-links" title="Collapse menu"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 5h18v14H3z M10 5v14 M17 9l-3 3 3 3"/></svg><span>Menu</span></button>
             <a href="#garden-heading" id="garden-link" hidden title="Garden"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 21v-6Q3 15 3 6q9 0 9 9 M12 12Q12 3 21 3q0 9-9 9 M6 21h12"/></svg><span>Garden</span></a>
+            <a href="#calendar-heading" id="calendar-link" hidden title="Garden Calendar"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M7 14h2 M12 14h2 M7 17h2"/></svg><span>Calendar</span></a>
             <a href="#journal-heading" id="journal-link" hidden title="Journal"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M5 3h15v18H5z M3 7h4M3 12h4M3 17h4M11 8h5M11 12h5"/></svg><span>Journal</span></a>
             <a href="#album-heading" id="album-link" hidden title="Photo Album"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4M16 7h.01"/></svg><span>Album</span></a>
         </div>
@@ -59,6 +62,66 @@
 
     <main class="shell">
         <!-- garden-panel -->
+        <section id="calendar" aria-labelledby="calendar-heading" hidden>
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="calendar-heading" tabindex="-1">Garden Calendar</h2>
+                <button id="calendar-add" class="calendar-primary" type="button" hidden>+ Add task</button>
+            </div>
+            <div class="calendar-toolbar">
+                <div class="calendar-controls">
+                    <button id="calendar-prev" type="button" aria-label="Previous month">‹</button>
+                    <button id="calendar-next" type="button" aria-label="Next month">›</button>
+                    <button id="calendar-today" type="button">Today</button>
+                </div>
+                <h3 id="calendar-month" aria-live="polite"></h3>
+                <button id="calendar-refresh" type="button">Refresh</button>
+            </div>
+            <p id="calendar-status" role="status" aria-live="polite"></p>
+            <div class="calendar-frame" aria-labelledby="calendar-month">
+                <div class="calendar-week" aria-hidden="true">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+                <div id="calendar-grid" class="calendar-grid"></div>
+            </div>
+            <div class="calendar-legend" aria-label="Calendar categories">
+                <span data-category="planting">Planting</span><span data-category="watering">Watering</span>
+                <span data-category="maintenance">Maintenance</span><span data-category="fertilizer">Fertilizing</span>
+                <span data-category="harvest">Harvest</span><span data-category="other">Other</span>
+                <span data-category="journal">Journal</span>
+            </div>
+            <div class="card calendar-agenda" id="calendar-agenda">
+                <h3 id="calendar-day" tabindex="-1">Select a day</h3>
+                <div id="calendar-events"></div>
+            </div>
+            <dialog id="calendar-dialog" aria-labelledby="calendar-task-heading">
+                <form id="calendar-form" method="dialog">
+                    <h3 id="calendar-task-heading">Add task</h3>
+                    <fieldset id="calendar-fields">
+                        <label>Task<input id="calendar-title" required maxlength="120" autocomplete="off"></label>
+                        <div class="calendar-pair">
+                            <label>Date<input type="date" id="calendar-date" min="1900-01-01" max="9998-12-31" required></label>
+                            <label>Category<select id="calendar-category">
+                                <option value="planting">Planting &amp; growth</option>
+                                <option value="watering">Watering</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="fertilizer">Fertilizing</option>
+                                <option value="harvest">Harvest</option>
+                                <option value="other">Other</option>
+                            </select></label>
+                        </div>
+                        <label>Status<select id="calendar-task-status">
+                            <option value="planned">Planned</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+                        </select></label>
+                        <label>Notes<textarea id="calendar-notes" maxlength="2000" rows="3"></textarea></label>
+                    </fieldset>
+                    <p id="calendar-error" role="alert"></p>
+                    <div class="calendar-form-actions">
+                        <button id="calendar-cancel" type="button">Cancel</button>
+                        <button id="calendar-save" class="calendar-primary" type="submit">Save task</button>
+                    </div>
+                </form>
+            </dialog>
+        </section>
         <section id="journal" aria-labelledby="journal-heading" hidden>
             <div class="section-toolbar">
                 <h2 class="section-heading" id="journal-heading" tabindex="-1">Garden journal</h2>
