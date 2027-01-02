@@ -66,6 +66,7 @@ const Journal = (() => {
             const messages = {
                 401: "Sign in again in a separate tab, then retry.",
                 403: "Journal access denied. Check your role.",
+                404: "Journal entry unavailable.",
                 409: "This request ID was already used. Check the history before logging again.",
                 422: "Check the date, plant and activity details.",
                 503: "Journal unavailable. Check the garden configuration or try again later."
@@ -94,6 +95,10 @@ const Journal = (() => {
     function preview(item) {
         return item.notes?.trim().replace(/\s+/g, " ") ||
             detailLines(item.details).join(" · ") || "View entry #" + item.id;
+    }
+
+    function linkedEntry(hash) {
+        return /^#\/journal\?entry=([1-9][0-9]{0,18})$/.exec(hash)?.[1] || null;
     }
 
     function start() {
@@ -134,12 +139,12 @@ const Journal = (() => {
         const fields = el("event-fields");
         const save = el("event-save");
         const error = el("event-error");
-        let user, cursor, generation = 0, pending, saving = false;
+        let user, cursor, generation = 0, pending, saving = false, shownLink = null;
         let photoPicker, editing;
         let chosen = seasons[0][1].id;
         let chosenPlant = "";
         let drafts = new Map();
-        for (const id of ["garden-link", "journal-link", "journal"]) el(id).hidden = false;
+        for (const id of ["garden-link", "journal-link", "journal", "album-link", "album"]) el(id).hidden = false;
 
         for (const prefix of ["filter", "event"]) {
             const season = el(prefix + "-season");
@@ -303,6 +308,8 @@ const Journal = (() => {
 
         async function load(next = false) {
             const ticket = ++generation;
+            const linked = next ? null : linkedEntry(location.hash);
+            if (!next) shownLink = linked;
             const params = new URLSearchParams({limit: "10", ...(next ? cursor : {})});
             for (const key of ["season", "plant", "activity", "source"]) {
                 const value = el("filter-" + key).value;
@@ -315,13 +322,18 @@ const Journal = (() => {
             more.hidden = true;
             status.textContent = "Loading journal…";
             try {
-                const page = await api("entries?" + params);
+                const page = linked ? {items: [await api("album/entries/" + linked)], next: null}
+                    : await api("entries?" + params);
                 if (ticket !== generation) return;
                 rows.append(...page.items.flatMap(render));
+                if (linked) {
+                    rows.firstElementChild.click();
+                    status.textContent = "Entry #" + linked + " · Select Journal in the menu to return to history.";
+                }
                 cursor = page.next;
                 more.hidden = !cursor;
                 table.hidden = !rows.children.length;
-                status.textContent = !table.hidden ? "" : params.size > 1 ?
+                if (!linked) status.textContent = !table.hidden ? "" : params.size > 1 ?
                     "No entries match these filters." : "No entries yet. Record the first bed activity when it happens.";
             } catch (e) {
                 if (ticket !== generation) return;
@@ -365,7 +377,12 @@ const Journal = (() => {
         }
         el("journal-refresh").onclick = refresh;
         more.onclick = () => load(true);
+        window.addEventListener("vaporgrow:viewchange", () => {
+            if (user && /^#\/journal(?:\?|$)/.test(location.hash) &&
+                linkedEntry(location.hash) !== shownLink) load();
+        });
         filters.onchange = () => {
+            if (linkedEntry(location.hash)) history.replaceState(null, "", "#/journal");
             chosen = Number(el("filter-season").value) || seasons[0][1].id;
             chosenPlant = el("filter-plant").value;
             if (chosenPlant) chosen = seasons.find(([, s]) => Object.values(s.plants).includes(+chosenPlant))[1].id;
@@ -526,7 +543,7 @@ const Journal = (() => {
         };
         refresh();
     }
-    return {activities, local, timestamp, units, validate, preview, detailLines, displayNotes, start};
+    return {activities, local, timestamp, units, validate, preview, detailLines, displayNotes, linkedEntry, start};
 })();
 if (typeof module !== "undefined") module.exports = Journal;
 else Journal.start();

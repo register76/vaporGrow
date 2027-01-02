@@ -93,12 +93,12 @@ The [garden and dashboard design](docs/GARDEN_JOURNAL.md) describes the field tr
 | GJ-009 · Harvest | Aggregate recorded harvest weights and flavor notes by plant or batch using compatible units. |
 | GJ-010 · Season report | Reconstruct the season from sowing to harvest and identify gaps. |
 
-### Photo Album and VaporLens (planned)
+### Photo Album and VaporLens
 
 Keep **VL-001 (SkyCam)** at the second-floor window for sky and weather observations. **VL-002 (GardenCam)** is a proposed indoor window camera overlooking the raised bed. It has not been built. The first album can launch with journal photos and VL-001 alone.
 
-1. **Build a read-only Photo Album.** Group thumbnails by capture date and filter by source, date range and season. Open a photo full screen, swipe or use navigation controls, and follow manual photos back to their journal entries. Reuse stored images and enforce the existing access rules for each source.
-2. **Support multiple cameras.** Give each camera a name, purpose and independent capture history. The Garden view combines manual photos with garden cameras. Sky shows sky cameras. Everything includes both views. Default to Highlights with all manual photos and one frame per camera per day. Offer All photos for every available capture.
+1. **Read-only Photo Album (implemented; deployment pending).** Open Album to browse archived live camera captures and journal photo attachments together. Filters include source, capture-date range and journal season. The expanded viewer supports previous/next, swipe, JPEG download and exact journal-entry links. Highlights include every journal attachment and the camera frame closest to local noon for each camera/day. See [Photo Album](docs/PHOTO_ALBUM.md) for access, limitations and deployment checks.
+2. **Expand camera organization (planned).** The album already includes each configured camera independently by ID. Add explicit camera purposes and Garden/Sky grouping in a later increment. All photos includes every available archived capture.
 3. **Commission VL-002.** Verify the bed framing and capture history before enabling GardenCam in the album. Keep SkyCam running independently.
 
 Later, explore side-by-side comparisons, plant histories and custom time-lapses. Evaluate whether VaporAI can use dated journal observations, garden photos, sky conditions and VG-001 readings together. Keep sky imagery separate from evidence of plant growth.
@@ -175,6 +175,9 @@ These are application routes. The production proxy permits selected reads and PO
 | GET / POST | `/api/garden/entries` | Read filtered history with available photo counts. Use `?revisions_for={id}` for prior versions. POST creates an entry or edits one with `entry_id`, `version` and a fresh `request_id`. |
 | GET / POST | `/api/garden/entries/{id}/photos` | List attachments or upload one still image. |
 | GET | `/api/garden/entries/{id}/photos/{digest}/{size}` | Retrieve a protected `thumb` or `image`. |
+| GET | `/api/garden/album` | Authenticated, paginated read-only album catalog. |
+| GET | `/api/garden/album/cameras/{camera}/{captured_ms}/{size}` | Protected archived camera JPEG or on-demand thumbnail. |
+| GET | `/api/garden/album/entries/{id}` | Read the exact authorized journal entry linked to an album photo. |
 
 ## Local development
 

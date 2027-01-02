@@ -44,7 +44,7 @@ The receiver commits the latest frame to SQLite first. For authenticated live
 uploads it can then store the same re-encoded JPEG on a dedicated Linux disk.
 The camera retains the original. Simulation, malformed images and rejected
 uploads never enter the archive. No database migration or sender change is
-required. Archive files are private and have no HTTP route.
+required. Archive files are private; only the separately authenticated Photo Album can serve historical stills.
 
 Each file uses capture time in UTC, for example
 `images/VL-001/2026/12/20/VL-001_1797777907608.jpg`. Older uploads can fill
@@ -107,7 +107,7 @@ Existing photographs remain on disk.
 Install the separate renderer from PR #23 first and generate a rolling movie.
 On Linux, the panel under the latest image offers native controls, seeking and
 MP4 download. It reads only movies with renderer metadata on the configured
-archive UUID. The manual experiment and raw JPEG archive stay private.
+archive UUID. The manual experiment and media directories stay private.
 Capture times and generation time use the viewer's clock. Daily labels refer
 to Tampa dates. Rolling footage is marked stale after two hours without a frame.
 The catalog refreshes every five minutes without replacing playing video.
@@ -138,3 +138,6 @@ Check a Range request for bytes=0-1 returns 206 and two bytes through the
 proxy, then verify play, seek, date selection and download on desktop and
 iPhone. Confirm live JPEG refresh still works. To roll back remove only these
 locations and revert playback code. No archive changes required.
+
+See [Photo Album](PHOTO_ALBUM.md) for the separate authenticated read-only
+archive browser. The camera capture and time-lapse contracts are unchanged.

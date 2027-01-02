@@ -214,6 +214,21 @@ def history(path, **filters):
     return {"items": items, "next": cursor}
 
 
+def get_entry(path, entry, site_id, bed_id):
+    """Read one scoped entry, independent of its position in the journal."""
+    with closing(connect(path)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        columns = "*"
+        if _has_edits(db):
+            columns += """, COALESCE((SELECT MAX(version) FROM journal_edits
+                WHERE entry_id=garden_entries.id), 0) AS version"""
+        row = db.execute(f"SELECT {columns} FROM garden_entries WHERE id=? AND site_id=? AND bed_id=?",
+                         (entry, site_id, bed_id)).fetchone()
+        return _record(row) if row else None
+
+
 class Edit(Entry):
     entry_id: Id
     version: int = Field(ge=0, le=2**63-2)
