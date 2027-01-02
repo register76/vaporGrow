@@ -6,8 +6,10 @@
     <title>VaporGrow | VaporWare Labs</title>
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="/static/journal.css">
+    <link rel="stylesheet" href="/static/album.css">
     <script defer src="/static/photos.js"></script>
     <script defer src="/static/journal.js"></script>
+    <script defer src="/static/album.js"></script>
     <script defer src="/static/views.js"></script>
     <script defer src="/static/devices.js"></script>
     <script defer src="/static/solar.js"></script>
@@ -40,6 +42,7 @@
             <button id="nav-toggle" type="button" aria-expanded="true" aria-controls="monitor-links" title="Collapse menu"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 5h18v14H3z M10 5v14 M17 9l-3 3 3 3"/></svg><span>Menu</span></button>
             <a href="#garden-heading" id="garden-link" hidden title="Garden"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M12 21v-6Q3 15 3 6q9 0 9 9 M12 12Q12 3 21 3q0 9-9 9 M6 21h12"/></svg><span>Garden</span></a>
             <a href="#journal-heading" id="journal-link" hidden title="Journal"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M5 3h15v18H5z M3 7h4M3 12h4M3 17h4M11 8h5M11 12h5"/></svg><span>Journal</span></a>
+            <a href="#album-heading" id="album-link" hidden title="Photo Album"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4M16 7h.01"/></svg><span>Album</span></a>
         </div>
         <div class="shell section-links" id="monitor-links">
             <a href="#overview-heading" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Overview</span></a>
@@ -102,6 +105,48 @@
                         <button type="submit" id="event-save">Save entry</button>
                     </div>
                 </form>
+            </dialog>
+        </section>
+        <section id="album" aria-labelledby="album-heading" hidden>
+            <div class="section-toolbar">
+                <h2 class="section-heading" id="album-heading" tabindex="-1">Photo Album</h2>
+                <button type="button" id="album-refresh">Refresh</button>
+            </div>
+            <div class="album-filters" aria-label="Photo filters">
+                <label>View<select id="album-mode">
+                    <option value="highlights">Highlights</option>
+                    <option value="all">All photos</option>
+                </select></label>
+                <label>Source<select id="album-source">
+                    <option value="all">All sources</option>
+                </select></label>
+                <label>Journal season<select id="album-season">
+                    <option value="">All seasons</option>
+                </select></label>
+                <label>From<input id="album-start" type="date"></label>
+                <label>To<input id="album-end" type="date"></label>
+                <button type="button" id="album-clear">Clear filters</button>
+            </div>
+            <p class="album-hint" id="album-hint">Highlights include all journal photos and one frame per camera per day.</p>
+            <p id="album-status" role="status" aria-live="polite"></p>
+            <p id="album-warnings" role="status"></p>
+            <div id="album-grid"></div>
+            <button id="album-more" type="button" hidden>Load older photos</button>
+            <dialog id="album-view" aria-labelledby="album-photo-title">
+                <div class="album-view-header">
+                    <div><h3 id="album-photo-title"></h3><p id="album-photo-details"></p></div>
+                    <button id="album-close" type="button" autofocus aria-label="Close photo">Close</button>
+                </div>
+                <div class="album-image-area"><img id="album-photo" alt=""><p id="album-photo-error" role="status" hidden>Image unavailable.</p></div>
+                <div class="album-view-controls">
+                    <button type="button" id="album-prev" aria-label="Previous photo">← Previous</button>
+                    <span id="album-position" aria-live="polite"></span>
+                    <button type="button" id="album-next" aria-label="Next photo">Next →</button>
+                </div>
+                <div class="album-view-actions">
+                    <a id="album-entry" hidden>Open journal entry</a>
+                    <a id="album-download" download>Download JPEG</a>
+                </div>
             </dialog>
         </section>
         <section aria-labelledby="overview-heading">

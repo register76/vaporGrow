@@ -56,3 +56,6 @@ On vaporcore inspect qm config 105 and the successful nightly vzdump task log. C
 Restore both disks from the same generation in an isolated VM. Verify the media mount and UUID before starting the service, then check the expected entry's thumbnail and full image through authenticated access. Record the result. No cloud copy is configured here.
 
 To disable, remove only the photos drop-in, daemon-reload, restart the service and restore the previous Nginx file after validation. Leave the journal directory intact. No database migration is required.
+
+See [Photo Album](PHOTO_ALBUM.md) for browsing attachments across journal
+entries. The existing attachment storage and upload contracts are unchanged.

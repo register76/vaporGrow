@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 
-from backend import devices, garden_photos as photos
+from backend import devices, garden_photos as photos, photo_album
 from fastapi.routing import APIRoute
 from starlette.concurrency import run_in_threadpool
 
@@ -79,6 +79,7 @@ def garden_router(database):
     router = APIRouter(prefix="/api/garden", route_class=GardenRoute)
 
     devices.install(router, database)
+    photo_album.install(router, database)
 
     @router.get("/me")
     def me(request: Request):
@@ -103,6 +104,16 @@ def garden_router(database):
                        limit=limit, before_date=before_date, before_id=before_id)
         photos.add_counts(page["items"])
         return {"items": [present(row, user) for row in page["items"]], "next": page["next"]}
+
+    @router.get("/album/entries/{entry}")
+    def album_entry(request: Request, entry: int):
+        from backend.garden_journal import get_entry
+        user = request.state.gardener
+        row = get_entry(database, entry, user.access.site_id, user.access.bed_id)
+        if row is None:
+            raise HTTPException(404, "Entry unavailable")
+        photos.add_counts([row])
+        return present(row, user)
 
     @router.post("/entries")
     def submit(request: Request, entry: Entry | Edit):

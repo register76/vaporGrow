@@ -1,7 +1,7 @@
 "use strict";
 
 function selectView(hash, available) {
-    const requested = hash.replace(/^#\/?/, "").replace(/-heading$/, "");
+    const requested = hash.replace(/^#\/?/, "").split("?")[0].replace(/-heading$/, "");
     return available.includes(requested) ? requested :
         available.includes("garden") ? "garden" : "overview";
 }
@@ -25,6 +25,7 @@ function startViews() {
     let current;
     const dialog = document.getElementById("journal-dialog");
     const deviceDialog = document.getElementById("device-dialog");
+    const albumDialog = document.getElementById("album-view");
 
     function show(focus) {
         const available = [...pages.keys()].filter(key => !pages.get(key).link.hidden);
@@ -36,6 +37,7 @@ function startViews() {
             }
             if (dialog.open && key !== "journal") dialog.close();
             if (deviceDialog?.open && key !== "devices") deviceDialog.close();
+            if (albumDialog?.open && key !== "album") albumDialog.close();
             current = key;
             for (const [id, page] of pages) {
                 page.section.classList.toggle("active-view", id === key);
@@ -49,6 +51,7 @@ function startViews() {
         }
         if (focus) pages.get(key).heading.focus({preventScroll: true});
         window.scrollTo(0, 0);
+        window.dispatchEvent(new Event("vaporgrow:viewchange"));
     }
 
     function navigate(key) {
